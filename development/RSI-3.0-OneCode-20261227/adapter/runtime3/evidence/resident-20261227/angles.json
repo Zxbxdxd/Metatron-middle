@@ -1,0 +1,368 @@
+[
+  {
+    "run": "x2svvja5",
+    "reason": "operator_exit",
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "host": "02137bb063f9456962197682bd719b3c0d205527f7ad98f013f1b6f9f03b2e93",
+    "hashes": {
+      "native.json": "043ddd58c423160164989e1499339c2c41977fd68f95a6c7cb51b2eac5b012de",
+      "writes.bin": "b14e50db2c3804462b5ab6c25e1d2c67c32547be3dd906e84ac5ecba16cacfbf",
+      "policy.bin": "442991fa8f9790e2e74d19dd0ee88887b32d8265d53ff17bdfa37f5b07bea171",
+      "initialization.json": "d1e98d4c04535ec5cfc0777fc94c183a891e0ec0e073a5da3960b937d4446d4b",
+      "submission.json": "ef51967348d32d782add70adea2e37b90d7ca7cb6fbff6dfafd610928908bac7",
+      "return-audit.json": "49df27db486411197348ea773b10919c370fff738da50d94aec193da7996b4c2",
+      "receipt.json": "46591db95d88d62fd40a7dcf3c73d8ca302e66b5f3264645b6a1b9f32b78e79f"
+    },
+    "measured_foot_load": null,
+    "receipt_tilt_peak_deg": 2.56078819333,
+    "start_A_s": null,
+    "complete_A_s": null,
+    "stop_s": 26.352742348,
+    "since_A_s": null,
+    "since_completed_s": null,
+    "progress": 0,
+    "length": 150,
+    "measured_peak_deg": [
+      2.5607881933270105,
+      1.729847598957421
+    ],
+    "measured_stop_deg": [
+      2.327413509339082,
+      0.3718159154151386
+    ],
+    "stop_sequence": 31076,
+    "stop_invalid_mask": 0,
+    "stop_body_age_ms": 0.575011,
+    "stop_to_damping_us": 11.991,
+    "projected_peak_deg": 5.282319222061925,
+    "headroom_deg": 24.507680777938074,
+    "last_position_sequence": 31074,
+    "last_torso_target_deg": 1.2666842604024182,
+    "last_target_pitch_roll_deg": [
+      1.0725481318144772,
+      0.6739306890958912
+    ],
+    "last_waist_feedback_deg": [
+      -0.6867326722799109,
+      -1.0636186153389535,
+      2.0946224370608615
+    ],
+    "last_waist_target_deg": [
+      -0.6731398487796451,
+      -0.03868871942935792,
+      3.288369176136663
+    ],
+    "requested_markers_m": null,
+    "measured_stop_markers_m": [
+      0.057758260894642026,
+      0.22623953528900287,
+      -0.24278530772679865,
+      0.05486834075864315,
+      -0.24033584135203861,
+      -0.24047726353485863
+    ],
+    "last_proposal_target_if_unlogged": null,
+    "unlogged_replies": 0,
+    "timely": 1315,
+    "late": 4,
+    "commits": 1313,
+    "n_limit": 0,
+    "damping": 20,
+    "captures": 0,
+    "finger_writes": 0,
+    "physical_acceptance": null,
+    "phases": {
+      "before_A": {
+        "proposals_sent": 1313,
+        "measured_torso_peak": 1.729847598957421,
+        "projected_target_peak": 5.282319222061925,
+        "peak_at_s": 0.132769365,
+        "pitch_target_deg": [
+          -3.3045609933378244,
+          5.78563596052483
+        ],
+        "at_joint_bound": {}
+      },
+      "last_500ms": {
+        "proposals_sent": 25,
+        "measured_torso_peak": 0.3705116137680472,
+        "projected_target_peak": 1.307159060802116,
+        "peak_at_s": 26.184056848,
+        "pitch_target_deg": [
+          3.2536765109080528,
+          3.3339284588913523
+        ],
+        "at_joint_bound": {}
+      }
+    }
+  },
+  {
+    "run": "oqhap1jf",
+    "reason": "hardware_angle_protection",
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "host": "02137bb063f9456962197682bd719b3c0d205527f7ad98f013f1b6f9f03b2e93",
+    "hashes": {
+      "native.json": "5b23685560cbea7787140bce169dec6e49322a91497bf3e844937d7176a376ac",
+      "writes.bin": "c7760dc8b8b2d276b09a9c5e754a692a5ca41d84f25072b3c62c70239bb87b87",
+      "policy.bin": "c3f14b56c4e52b481eaeb6badd75471a2fc3694d09ff0a58b87c87d009402894",
+      "initialization.json": "35c696e8407a5dcde109fabe97125f59cf242e5f3c5f74a9c64cfad3f0f90a76",
+      "submission.json": "5942a603ac3dc7707a5b05bba2170872cac26ddff5b07a0220532d534e2a7cc8",
+      "return-audit.json": "3576deab0c6cbf39d2e019c353f53efcd327799fa13f7a7c2eeb6d1cb980924c",
+      "receipt.json": "6f8f8f2ede1961478b120e0a4116001638fbabb91a78a12388af2862c7cda3b4"
+    },
+    "measured_foot_load": null,
+    "receipt_tilt_peak_deg": 12.2480041629,
+    "start_A_s": 2.824869767,
+    "complete_A_s": 5.850759287,
+    "stop_s": 25.326098051,
+    "since_A_s": 22.501228,
+    "since_completed_s": 19.475339,
+    "progress": 150,
+    "length": 150,
+    "measured_peak_deg": [
+      10.965849642491968,
+      12.248004162939655
+    ],
+    "measured_stop_deg": [
+      9.132025374119356,
+      7.954152444797427
+    ],
+    "stop_sequence": 36971,
+    "stop_invalid_mask": 0,
+    "stop_body_age_ms": 1.154644,
+    "stop_to_damping_us": 15.596,
+    "projected_peak_deg": 29.59866755441508,
+    "headroom_deg": 0.19133244558491924,
+    "last_position_sequence": 36968,
+    "last_torso_target_deg": 29.27769227064813,
+    "last_target_pitch_roll_deg": [
+      -27.133166115755795,
+      -11.442775147209154
+    ],
+    "last_waist_feedback_deg": [
+      5.00278998682241,
+      1.2131960229025303,
+      -0.318588677667397
+    ],
+    "last_waist_target_deg": [
+      -4.552298883698696,
+      -1.257443375728048,
+      -29.793804253972542
+    ],
+    "requested_markers_m": [
+      0.36382495102872264,
+      0.17822650042095387,
+      -0.057931232365193756,
+      0.3658707269663111,
+      -0.20099313520967776,
+      -0.05122017835446793
+    ],
+    "measured_stop_markers_m": [
+      0.3737948687737852,
+      0.1477558567636425,
+      -0.0606727480303381,
+      0.35250574885776664,
+      -0.20609744346278322,
+      -0.09326357770982283
+    ],
+    "last_proposal_target_if_unlogged": null,
+    "unlogged_replies": 1,
+    "timely": 1264,
+    "late": 3,
+    "commits": 1263,
+    "n_limit": 309,
+    "damping": 20,
+    "captures": 0,
+    "finger_writes": 0,
+    "physical_acceptance": null,
+    "phases": {
+      "before_A": {
+        "proposals_sent": 140,
+        "measured_torso_peak": 1.6655508469062987,
+        "projected_target_peak": 5.212304969102368,
+        "peak_at_s": 0.129229277,
+        "pitch_target_deg": [
+          -4.245129055023944,
+          6.070840754602468
+        ],
+        "at_joint_bound": {}
+      },
+      "raise": {
+        "proposals_sent": 151,
+        "measured_torso_peak": 3.906733071115065,
+        "projected_target_peak": 26.422839006381707,
+        "peak_at_s": 5.687989973,
+        "pitch_target_deg": [
+          -29.793804253972542,
+          3.4998898894482027
+        ],
+        "at_joint_bound": {
+          "left_ankle_pitch_joint": 10,
+          "right_ankle_pitch_joint": 3,
+          "waist_pitch_joint": 2
+        }
+      },
+      "hold": {
+        "proposals_sent": 972,
+        "measured_torso_peak": 12.248004162939655,
+        "projected_target_peak": 29.59866755441508,
+        "peak_at_s": 25.30547362,
+        "pitch_target_deg": [
+          -29.793804253972542,
+          -13.659938646597682
+        ],
+        "at_joint_bound": {
+          "left_knee_joint": 1,
+          "left_ankle_pitch_joint": 109,
+          "left_ankle_roll_joint": 20,
+          "right_ankle_pitch_joint": 90,
+          "waist_pitch_joint": 69
+        }
+      },
+      "last_500ms": {
+        "proposals_sent": 24,
+        "measured_torso_peak": 12.248004162939655,
+        "projected_target_peak": 29.59866755441508,
+        "peak_at_s": 25.30547362,
+        "pitch_target_deg": [
+          -29.793804253972542,
+          -22.414353469022167
+        ],
+        "at_joint_bound": {
+          "left_knee_joint": 1,
+          "left_ankle_pitch_joint": 10,
+          "left_ankle_roll_joint": 15,
+          "waist_pitch_joint": 5
+        }
+      }
+    }
+  },
+  {
+    "run": "ks0_mhdb",
+    "reason": "hardware_angle_protection",
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "host": "02137bb063f9456962197682bd719b3c0d205527f7ad98f013f1b6f9f03b2e93",
+    "hashes": {
+      "native.json": "580e42ec6ffb829f10ffcb4560b24cc4cba7b62b0eb15d5c0cb0052953e61af3",
+      "writes.bin": "3e7ece853a53265bec2462ef1a95f24f1f7f4c12e0c2f328c4c054abe3f219c9",
+      "policy.bin": "dec7d69fa728120e901be0760b5da00b5616255110f7c6dbfe67b2e5972dd6fb",
+      "initialization.json": "b2337a0c6887734c969bf47ad1b897bd385ccf1e854e340c7645bbddde9e9d8b",
+      "submission.json": "38d9632b2c1772f0650c7e177eab6b4c9a12f759c136a65040cf331f4f5bf9b3",
+      "return-audit.json": "e91de82ebecff0936550eb9204fd9cf377b480fe76822a46c98211b065d539a0",
+      "receipt.json": "56414c1591f5aef502557981df73a38a5b23dc9044545ec8d7ffcb27e664cc33"
+    },
+    "measured_foot_load": null,
+    "receipt_tilt_peak_deg": 9.61133895889,
+    "start_A_s": 11.54711685,
+    "complete_A_s": null,
+    "stop_s": 14.550227825,
+    "since_A_s": 3.003111,
+    "since_completed_s": null,
+    "progress": 149,
+    "length": 150,
+    "measured_peak_deg": [
+      9.145530706646094,
+      9.610662273154384
+    ],
+    "measured_stop_deg": [
+      5.0162552083074505,
+      6.7044588189698775
+    ],
+    "stop_sequence": 18619,
+    "stop_invalid_mask": 0,
+    "stop_body_age_ms": 1.407043,
+    "stop_to_damping_us": 12.455,
+    "projected_peak_deg": 29.779999576838076,
+    "headroom_deg": 0.010000423161923067,
+    "last_position_sequence": 18615,
+    "last_torso_target_deg": 29.477376567932925,
+    "last_target_pitch_roll_deg": [
+      -29.176542926886107,
+      4.398602228803309
+    ],
+    "last_waist_feedback_deg": [
+      -4.33140330886449,
+      -2.3136625483183506,
+      -1.1347099989847964
+    ],
+    "last_waist_target_deg": [
+      -5.967218247156912,
+      4.083229239145723,
+      -24.15749970747946
+    ],
+    "requested_markers_m": [
+      0.36382495102872264,
+      0.17822650042095387,
+      -0.057931232365193756,
+      0.3658707269663111,
+      -0.20099313520967776,
+      -0.05122017835446793
+    ],
+    "measured_stop_markers_m": [
+      0.3603791997258692,
+      0.15455103819806648,
+      -0.09301195737677406,
+      0.33541015390336043,
+      -0.1944170952404737,
+      -0.1174788512991761
+    ],
+    "last_proposal_target_if_unlogged": null,
+    "unlogged_replies": 1,
+    "timely": 728,
+    "late": 0,
+    "commits": 727,
+    "n_limit": 161,
+    "damping": 20,
+    "captures": 0,
+    "finger_writes": 0,
+    "physical_acceptance": null,
+    "phases": {
+      "before_A": {
+        "proposals_sent": 577,
+        "measured_torso_peak": 5.698034318220302,
+        "projected_target_peak": 12.064234334324214,
+        "peak_at_s": 3.229420497,
+        "pitch_target_deg": [
+          -7.561211510274522,
+          9.927846444474552
+        ],
+        "at_joint_bound": {
+          "left_ankle_pitch_joint": 51,
+          "right_ankle_pitch_joint": 65
+        }
+      },
+      "raise": {
+        "proposals_sent": 150,
+        "measured_torso_peak": 9.610662273154384,
+        "projected_target_peak": 29.779999576838076,
+        "peak_at_s": 14.529071337,
+        "pitch_target_deg": [
+          -24.15749970747946,
+          8.32477372551588
+        ],
+        "at_joint_bound": {
+          "left_knee_joint": 1,
+          "left_ankle_pitch_joint": 12,
+          "left_ankle_roll_joint": 3,
+          "right_knee_joint": 2,
+          "right_ankle_pitch_joint": 27
+        }
+      },
+      "last_500ms": {
+        "proposals_sent": 24,
+        "measured_torso_peak": 9.610662273154384,
+        "projected_target_peak": 29.779999576838076,
+        "peak_at_s": 14.529071337,
+        "pitch_target_deg": [
+          -24.15749970747946,
+          -8.58858807466033
+        ],
+        "at_joint_bound": {
+          "left_knee_joint": 1,
+          "right_knee_joint": 2,
+          "right_ankle_pitch_joint": 5
+        }
+      }
+    }
+  }
+]

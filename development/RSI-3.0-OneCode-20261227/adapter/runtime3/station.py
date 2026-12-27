@@ -226,23 +226,27 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None):
             if live:
                 import reboot
                 reboot.before_services(fd,out,wire,record)
-            first=station_snapshot(fd,out,wire,maintenance,record,vision=bool(entry and live))
-            import console
-            if live and reboot.incomplete_discovery(first):
-                import dependencies
-                record["events"].append("post_boot_endpoint_recheck")
-                print("首次命令计数和端点发现不一致。仅重新观测一次，尚未恢复服务或接管。",flush=True)
-                first,_=dependencies.collect_again(first,fd,out/"endpoint-recheck",record)
-            console.display(first)
-            state=first
-            if maintenance:
-                import dependencies
-                if "hands" in first["decision"]["eligible_repairs"]:
-                    print("确认手部维护时请输入 M 并回车。若出现 [sudo] 提示，仅在本机终端输入机载密码。"
-                          "手指可能在 S 前初始化，复查通过后本流程会继续。",flush=True)
-                state,_=dependencies.recover(first,fd,out,record,hands_clear=hands_clear)
-                if state is not first:console.display(state)
-            record["dependencies_ok"]=state["decision"]["dependencies_ok"]
+            from resident_services import inputs
+            sources = (inputs(shared,record,vision=bool(entry and live),release_vio=live)
+                       if maintenance else contextlib.nullcontext())
+            with sources:
+                first=station_snapshot(fd,out,wire,maintenance,record,vision=bool(entry and live))
+                import console
+                if live and reboot.incomplete_discovery(first):
+                    import dependencies
+                    record["events"].append("post_boot_endpoint_recheck")
+                    print("首次命令计数和端点发现不一致。仅重新观测一次，尚未恢复服务或接管。",flush=True)
+                    first,_=dependencies.collect_again(first,fd,out/"endpoint-recheck",record)
+                console.display(first)
+                state=first
+                if maintenance:
+                    import dependencies
+                    if "hands" in first["decision"]["eligible_repairs"]:
+                        print("确认手部维护时请输入 M 并回车。若出现 [sudo] 提示，仅在本机终端输入机载密码。"
+                              "手指可能在 S 前初始化，复查通过后本流程会继续。",flush=True)
+                    state,_=dependencies.recover(first,fd,out,record,hands_clear=hands_clear)
+                    if state is not first:console.display(state)
+                record["dependencies_ok"]=state["decision"]["dependencies_ok"]
             ensure(record["dependencies_ok"] and state["pairing"]["full"] and
                    set(state["onboard"]["bound"])=={"left","right"} and
                    not any(v["samples"] for v in state["activity"].values()),"not_ready "+str(state["decision"]["blockers"]))

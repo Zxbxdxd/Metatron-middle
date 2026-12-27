@@ -1,0 +1,154 @@
+"""Pinned A4 model service. Reuse weights; issue a new one-frame lease per run."""
+import hashlib
+import io
+import json
+import re
+import subprocess as sp
+import tarfile
+import time
+from functools import lru_cache
+from pathlib import Path
+
+import vision
+import a4_gpu3
+from vision import need, save, GPU3, BASE
+
+HERE = Path(__file__).resolve().parent
+COLD_READ = a4_gpu3.read
+
+
+@lru_cache(maxsize=1)
+def bundle():
+    original, raw = vision.payload()
+    with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+        files = {i.name:archive.extractfile(i).read() for i in archive}
+    for name in ("a4_resident.py","resident_ipc.py"):
+        files[name] = (HERE/name).read_bytes()
+    hashes = {n:hashlib.sha256(b).hexdigest() for n,b in files.items()}
+    need(all(hashes[n]==h for n,h in original.items()),"provider_files")
+    checks = "".join(f"{hashes[n]}  {n}\n" for n in sorted(hashes)).encode()
+    version = hashlib.sha256(checks).hexdigest()
+    path = vision.CHECKS+"/onecode-g3f-"+version[:18]
+    packed = io.BytesIO()
+    with tarfile.open(fileobj=packed,mode="w") as z:
+        for name,data in dict(files,SHA256SUMS=checks).items():
+            item = tarfile.TarInfo(name)
+            item.mode = 0o600
+            item.size = len(data)
+            z.addfile(item,io.BytesIO(data))
+    return version,path,packed.getvalue(),hashes
+
+
+def command(op, scope=None):
+    version,path,_,_ = bundle()
+    need(op in ("status","start","stop","session"),"vision_action")
+    args = op
+    if op=="session":
+        need(re.fullmatch("onecode-g3f-[a-f0-9]{14}",scope),"vision_scope")
+        args += " "+scope
+    return [*vision.ssh(),
+        f"set -eu; umask 077; if [ ! -e {path} ]; then exit 44; fi; "
+        f"cd {path}; test \"$(pwd -P)\" = {path}; "
+        f"echo '{version}  SHA256SUMS' | sha256sum -c --quiet; sha256sum -c --quiet SHA256SUMS; "
+        f"exec python3 -I -B -u a4_resident.py {args}"]
+
+
+def install():
+    version,path,body,_ = bundle()
+    # Publish a verified new directory by rename; never update a running copy.
+    cmd = (f"set -eu; umask 077; cd {vision.CHECKS}; test \"$(pwd -P)\" = {vision.CHECKS}; "
+           f"if [ -d {path} ]; then cat >/dev/null; exit 0; fi; "
+           "stage=$(mktemp -d .g3f-XXXXXXXX); cd \"$stage\"; tar -xf -; "
+           f"echo '{version}  SHA256SUMS' | sha256sum -c --quiet; sha256sum -c --quiet SHA256SUMS; "
+           f"cd ..; mv -Tn \"$stage\" {path}; test -d {path}")
+    sp.run([*vision.ssh(),cmd],input=body,timeout=45,check=True)
+
+
+def validate(status):
+    need(status["version"]==bundle()[0] and status["gpu"]==GPU3 and status["gpu_index"]==3 and
+         status["provider_original"]==vision.NATIVE and set(status["roles"])=={"sam3","wapr"} and
+         len(set(status["workers"].values()))==2 and all(type(p)==int and p>0 for p in status["workers"].values()),
+         "resident_vision_binding")
+    for role in ("sam3","wapr"):
+        item = status["roles"][role]
+        need(item["device"]==GPU3 and item["role"]==role and
+             item["assets"]["weights"]==vision.read(BASE/"parents/provenance"/(role+".json"))["assets"]["weights"],
+             "resident_weights_"+role)
+
+
+def control(op):
+    need(op in ("start","status","stop"),"vision_control")
+    p = sp.run(command(op),stdin=sp.DEVNULL,capture_output=True,timeout=200 if op=="start" else 65)
+    if p.returncode==44:
+        if op!="start":
+            return dict(running=False,installed=False)
+        install()
+        p = sp.run(command(op),stdin=sp.DEVNULL,capture_output=True,timeout=200)
+    if p.returncode:
+        raise RuntimeError("A4 GPU3 "+(p.stderr.decode(errors="replace").strip().splitlines() or ["SSH unavailable"])[-1][:180])
+    result = json.loads(p.stdout)
+    if result["running"]:
+        validate(result)
+    return result
+
+
+def read():
+    result = control("status")
+    if not result["running"]:
+        return COLD_READ()
+    need(not result["busy"],"A4_GPU3_lease_busy")
+    return dict(result["resource"],resident=dict(pid=result["pid"],workers=result["workers"],version=result["version"]))
+
+
+class Once(vision.Once):
+    """Inherit the signed single-exposure request and every frame identity check."""
+    def __enter__(self):
+        t = time.monotonic()
+        prior = control("status")
+        if prior.get("installed") is False:
+            install()
+        version,path,_,hashes = bundle()
+        save(self.out/"remote-input.json",dict(scope=self.scope,files=hashes,host="A4",gpu=GPU3,
+                                               gpu_index=3,version=version,deployment=path))
+        save(self.out/"gpu-wait.json",dict(readings=[prior.get("resource") or COLD_READ()],lease=False))
+        self.err = (self.out/"remote.log").open("xb")
+        try:
+            self.proc = sp.Popen(command("session",self.scope),stdin=sp.PIPE,stdout=sp.PIPE,stderr=self.err)
+            boot,_ = self.receive(self.proc)
+            validate(boot)
+            need(boot["event"]=="ready" and boot["scope"]==self.scope,"resident_scope")
+            self.boot = dict(boot,launch_wall_s=time.monotonic()-t)
+            save(self.out/"remote-boot.json",self.boot)
+            print("A4 GPU3", "复用" if boot["reused"] else "启动",
+                  "SAM3 和 WAPR",boot["workers"],"本轮只允许一次显式观测。",flush=True)
+            return self
+        except BaseException:
+            self.__exit__(RuntimeError,None,None)
+            raise
+
+    def __exit__(self,kind,*_):
+        try:
+            if self.proc is None:
+                return
+            try:
+                self.proc.stdin.close()
+            except BrokenPipeError:
+                pass
+            if hasattr(self,"boot") and (not self.used or self.received):
+                self.closed,_ = self.receive(self.proc)
+                need(self.closed["event"]=="closed" and self.closed["scope"]==self.scope and
+                     self.closed["exposures"]==int(self.received) and self.closed["frame_present"] is False and
+                     self.closed["worker_pids"]==self.boot["workers"],"resident_session_not_closed")
+                save(self.out/"remote-closed.json",self.closed)
+        finally:
+            if self.proc is not None:
+                try:
+                    rc = self.proc.wait(timeout=36)
+                except sp.TimeoutExpired:
+                    self.proc.terminate()
+                    rc = self.proc.wait(timeout=10)
+                self.proc.stdout.close()
+            self.err.close()
+        if not kind:
+            need(rc==0,"vision_session_failed")
+

@@ -12,7 +12,7 @@ sys.path.insert(0,str(HERE))
 def toolkit_identity():
     root=HERE.parents[3]
     manifest=(HERE/"toolkit.sha256").read_bytes()
-    if hashlib.sha256(manifest).hexdigest()!="8eea992083b4fff7a6707ed919d73d0d29371092fea1204c8aa6ef7dac30f3d3":
+    if hashlib.sha256(manifest).hexdigest()!="1abfb9cbf10cd767a635d3d030bd9f9c9fc6c6694b06b2dfde01a458fec2fa38":
         raise ValueError("toolkit_manifest_changed")
     for line in manifest.decode().splitlines():
         expected,name=line.split("  ",1)
@@ -26,6 +26,9 @@ def main():
     os.umask(0o077)
     p=argparse.ArgumentParser(prog="onecode-live.sh",allow_abbrev=False)
     sub=p.add_subparsers(dest="action",required=True)
+    services=sub.add_parser("services",help="查看、预热或停止本机只读反馈与 A4 GPU3 模型，无控制或取景",allow_abbrev=False)
+    services.add_argument("operation",choices=("start","status","stop"))
+    services.add_argument("--only",choices=("all","vision","feedback"),default="all")
     read=sub.add_parser("listen",help="原生 S0 无写端连续联调",allow_abbrev=False)
     read.add_argument("--login",action="store_true")
     sub.add_parser("standby",help="仅验证发布端匹配和五秒待命，S 禁用，无运动写入",allow_abbrev=False)
@@ -46,6 +49,10 @@ def main():
         if name=="preview":
             tool.add_argument("--resume",metavar="RUN",help="双手抬起并停稳后，从等待记录重新观测")
     args=p.parse_args()
+    if args.action=="services":
+        toolkit_identity()
+        from resident_services import command
+        return command(args)
     package=None
     if hasattr(args,"package"):
         identity=toolkit_identity()

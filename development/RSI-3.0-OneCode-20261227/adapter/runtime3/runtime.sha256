@@ -1,7 +1,7 @@
 7eaf3ce89bda04d59271fbc576cca2443ee638d1d0d1d18c5f0bfcc98b5a9242  development/RSI-3.0-OneCode-20261227/adapter/onecode-live.sh
 c28877d24e174ac37e56a78cb56edfd859aeec195c06b2c43d597c0f1f061426  development/RSI-3.0-OneCode-20261227/adapter/runtime3/headers.py
-1724d373d255830d7fb02e1ce0dfd1b829ec1a9f4489f952d8077e767ff2df29  development/RSI-3.0-OneCode-20261227/adapter/runtime3/main.py
-32de08c7c4f1ce8c5896e75ef716c19ff97f6cddbd2ada973685e5e96e9806b7  development/RSI-3.0-OneCode-20261227/adapter/runtime3/station.py
+29dc5a7639f46a45e2ee5db53b98afa2d4c986e262a6188e8375444c52c98b1c  development/RSI-3.0-OneCode-20261227/adapter/runtime3/main.py
+9ff2ae852c2b32dbadeb47d81248e2da9119904fdb17470854c9c7ea62e9ed38  development/RSI-3.0-OneCode-20261227/adapter/runtime3/station.py
 8ac942104cb2a115ab05bd65f6cc721b8770c1171dbeabba09a1dfe1603cd0fc  development/RSI-3.0-OneCode-20261227/adapter/runtime3/station.cpp
 cf348fbc456a58324dd7a8362ef6418da2e725f535ea6d020b59f22f007cdb89  development/RSI-3.0-OneCode-20261227/adapter/runtime3/axes.hpp
 ed14ea907efafe3a01cd6e59e80c3507ff4e2e3fd8e7510217759c90ae3fa93b  development/RSI-3.0-OneCode-20261227/adapter/runtime3/feedback.hpp
@@ -139,3 +139,9 @@ dfa7f590c6a70094eb3624ced36151e1d284cdca5b518e7e5585ca04a61d7066  data/hardware/
 26abf28d5bba837ca01b84e310e3a8a2a59a07c8fa6d83447f02fbb079e79019  data/hardware/put_cup-20261217/metatron/fk.yaml
 c04b3cbc7d55fdb6b5b3ea69fc508b9fc449d5ed43d2daf9b1d0a1b2ad646c22  data/hardware/put_cup-20261217/metatron/fk.onnx
 5c11352a4160508511f44e23c4bd5016e73c876f2ee0270af37ad5286953477b  data/hardware/put_cup-20261217/metatron/engine37.cpp
+a55a20d20e9e657debfbe50e908e6388cb251abbc6e42df04c07705e5d6fd6d0  development/RSI-3.0-OneCode-20261227/adapter/runtime3/resident_ipc.py
+048438548a90249e480c85ef71859ca9c1f77494917bbb8e8dbb2ced84eca7b7  development/RSI-3.0-OneCode-20261227/adapter/runtime3/resident_feedback.py
+e8dcdecb8f92fb2ca1d6243f47f60c500ba16c183ccba0e4627b6e0f643f43f5  development/RSI-3.0-OneCode-20261227/adapter/runtime3/resident_services.py
+e61c67b78b38290c40fb28410b11b69c3bb3a9c35b17f7ea836c9cfb725c5742  development/RSI-3.0-OneCode-20261227/adapter/runtime3/build-feedback.sh
+1896b0bb6c32e2809ffbeb1b0498b9eb7150d72aa9d8e056fee196fd374fada4  development/RSI-3.0-OneCode-20261227/adapter/runtime3/feedback_reader.cpp
+2ea007d2cfa80ea6d82af0f0726acb80528c2f6f6a504736e6a0a11c4daad369  development/RSI-3.0-OneCode-20261227/adapter/runtime3/feedback-reader

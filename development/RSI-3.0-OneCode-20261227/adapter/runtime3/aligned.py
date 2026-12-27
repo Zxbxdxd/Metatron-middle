@@ -21,7 +21,8 @@ from planning import bindings, digest, dump
 from taskport import FieldPort, load, registered
 from single_frame import SingleFrame, pair_once, READER
 from geometry_preview import evaluate, placement
-from vision import Once, payload
+from vision import payload
+from resident_vision import Once
 from grip_report import write_report
 from alignment_wait import pause, pending, last_arm
 from hand_view import readiness, describe
@@ -214,7 +215,9 @@ def attempt(info,login,resume):
         with operator_session(record) as fd:
             if resume:
                 prior=pending(out.parent,resume,info["program_version"])
-            ready(fd,out,record,login)
+            from resident_services import inputs
+            with inputs(preflight,record,vision=True,release_vio=True):
+                ready(fd,out,record,login)
             if resume:
                 status=record["projected_view"]=readiness(bundle,prior,last_arm(out))
                 describe(status)
@@ -224,7 +227,7 @@ def attempt(info,login,resume):
                     print("无动作预演保留等待记录。要由 Metatron 抬手请使用 live --rig，现场分段确认。")
                     rc=4
                     return rc,resume
-            print("正在装入 A4 GPU3 视觉模型。确认 V 之前不会采集图像。",flush=True)
+            print("正在连接 A4 GPU3 视觉服务。确认 V 之前不会采集图像。",flush=True)
             with Once(out) as worker:
                 survey = Survey(fd,out,bundle,worker,record)
                 port = PreviewPort(out,survey)
@@ -309,7 +312,7 @@ def attempt(info,login,resume):
 def run(info,login,resume=None):
     code,waiting=attempt(info,login,resume)
     while code==4:
-        print("已暂停，GPU、相机和操作锁均已释放。稍后可用 --resume "+waiting+" 继续。")
+        print("已暂停，单帧会话、相机和操作锁均已释放。常驻服务按空闲期限退出。稍后可用 --resume "+waiting+" 继续。")
         if not prepare.foreground():break
         termios.tcflush(0,termios.TCIFLUSH)
         try:

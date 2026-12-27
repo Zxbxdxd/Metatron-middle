@@ -44,6 +44,16 @@ pending/
 **/runtime3/onecode-owner
 **/runtime3/listen
 **/runtime3/shutter
+**/runtime3/feedback-reader
+**/r1/r1-owner
+**/r1/tests/packet
+**/teleop_trial/teleop-owner
+**/teleop_trial/tests/input.json
+**/teleop_trial/third_party/json-*/nlohmann/
+**/adapter/.teleop-*/
+**/adapter/.deepseek-backups/
+**/adapter/.r1-*/
+**/adapter/r1/evidence/
 **/g0001_field/host/owner
 **/g0001_field/host/listen
 **/g0001_field/host/engine

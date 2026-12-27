@@ -2,10 +2,20 @@
 
 本次发布从 RSI 3.0 工作区按文件选择，保留工作区相对目录，便于核对原始源码与依赖。以 [runtime3 的部署复盘](development/RSI-3.0-OneCode-20261227/adapter/runtime3/S0_DEPLOYMENT_REVIEW.zh-CN.md)为主要现场说明。原开发文档中部分附件仅在原工作区存在，公开版将这些链接改为文字。
 
+## 2026-12-28 适配层快照
+
+- [R1](development/RSI-3.0-OneCode-20261227/adapter/r1/README.zh-CN.md) 和 [Teleop](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/README.zh-CN.md) 是独立入口。Teleop 的双臂 IK 对照只限该入口。R1 采用独立的包身份、起姿与设备范围，不能套用旧 g0001 的证明。
+- [常驻服务及角度复核](development/RSI-3.0-OneCode-20261227/adapter/runtime3/RESIDENT_AND_ANGLE.zh-CN.md)保留分阶段汇总与分析代码，未发布逐帧数据和现场图像。R1 的安装几何仅描述原安装方式，换设备时需重新核验。
+- R1 所需的原始任务 ZIP、仿真运行目录与完整站点依赖由部署方单独管理。Teleop 的 nlohmann/json 3.10.5 仅提供头文件校验清单，不重复分发第三方源码。现场回归的原始输入不在本仓库。
+- 公开版新增 R1 静态工具摘要对照，独立于现场执行器及其准入判断。应用代码中的现场绑定仍使用原始清单，脱敏副本不能直接通过现场校验。
+
 ## 原始身份
 
-- 原始 [runtime.sha256](development/RSI-3.0-OneCode-20261227/adapter/runtime3/runtime.sha256) 文件摘要为 `56eefefa52822d6130d672d4f70221625a0501634842552d371f6a24a65a6ac7`。
-- 原始 [toolkit.sha256](development/RSI-3.0-OneCode-20261227/adapter/runtime3/toolkit.sha256) 文件摘要为 `8eea992083b4fff7a6707ed919d73d0d29371092fea1204c8aa6ef7dac30f3d3`。
+- [R1 运行清单](development/RSI-3.0-OneCode-20261227/adapter/r1/runtime.sha256) 文件摘要为 `15d869701dbe2f05da2722c68898746c20b823efffcbd3f5282b156d56f110df`。
+- [Teleop 运行清单](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/runtime.sha256) 文件摘要为 `3c1721a01c84e7757049da8f50402389de0c07772c8788fef1fc08db2c481c5a`。
+
+- 原始 [runtime.sha256](development/RSI-3.0-OneCode-20261227/adapter/runtime3/runtime.sha256) 文件摘要为 `84282a11e2d1a609785c496e7d453cc08d600d5b3ceb3d5f77fdda55270f4e00`。
+- 原始 [toolkit.sha256](development/RSI-3.0-OneCode-20261227/adapter/runtime3/toolkit.sha256) 文件摘要为 `1abfb9cbf10cd767a635d3d030bd9f9c9fc6c6694b06b2dfde01a458fec2fa38`。
 - [robot37.json](data/hardware/put_cup-20261217/metatron/robot37.json) 记录关节顺序、动作映射、版本和模型摘要，不包含神经网络权重。
 
 原始部署清单按原件保存，用于追溯完整部署。它们引用未公开的资产和原现场文件，不能当作本公开快照的完整性检查。仓库根目录的 `SHA256SUMS` 覆盖本次发布的文件。现场绑定与历史证据不能通过重算公开摘要恢复。

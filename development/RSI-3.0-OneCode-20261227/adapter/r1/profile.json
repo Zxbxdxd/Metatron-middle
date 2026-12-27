@@ -1,0 +1,74 @@
+{
+  "shell": "deba4106ece76348e4371f1f840455bfd2605e03a84e3bf697f58691934a9f62",
+  "controllers": [
+    "ffad51b216b9add571ab9d2e3c4ff0048f426a6272cb406ae60bb6edf0c79a00"
+  ],
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "simulation_space": "rgbd",
+    "task": "chair_approach_grip",
+    "tool_contract": "2760b70498819aede63174d7da6e643452505325d56dbebd4992868120004d80"
+  },
+  "view_ready": {
+    "first_motion": "view_ready",
+    "foot_force_feedback": false,
+    "hand_slots": [
+      3,
+      4
+    ],
+    "helper": "94afb9eba0ad8a16c1b7d0ef1fef019ca464ab2c80073625c56f13ba6996d3dd",
+    "hold_ticks": 100,
+    "natural_start": "natural-inward/2",
+    "prefix_ticks": 35,
+    "reference": "R1-direct-pose",
+    "requires_bound_preview": true,
+    "stance": "fixed",
+    "terminal": "grip",
+    "version": "fixed-stance-view/1"
+  },
+  "feedback_policy": {
+    "foot_force_estimation": false,
+    "foot_force_feedback": false,
+    "force_derived_readiness": false,
+    "force_fields_required": [],
+    "hand_fields": [
+      "fk",
+      "wrist_fk",
+      "encoder_rad",
+      "command_rad"
+    ],
+    "independent_scoring": "original_environment_only",
+    "pressure_admission": false,
+    "robot_fields": [
+      "time_s",
+      "base_T",
+      "q_rad",
+      "dq_rad_s",
+      "hands",
+      "control_phase",
+      "kinematic_ready"
+    ],
+    "source_sha256": "820323c37b633ff7317dff756710d98a338369d68dc7cfc9d8dccdb476e901d4",
+    "version": "kinematic-feedback/1"
+  },
+  "field_hand_mount": {
+    "id": "revo2-site-20261225",
+    "scope": "same G1, unchanged left and right Revo2 adapters",
+    "owner_reconfirmed_on": "2026-12-27",
+    "origin": "live20-coldseed-20261225-r2/site",
+    "origin_binding_sha256": "b23da0b7b5be75de3581574803f27033f0abbd63664d5b74b70720339b2ba305",
+    "origin_geometry_sha256": "593240ec4f0174b7c01d12d7d2cbe55ed4cbe53341e3f77252e73b532f00d057",
+    "wrist_T_hand_wxyz": {
+      "left": [0.5, -0.5, 0.5, -0.5],
+      "right": [0.5, 0.5, 0.5, 0.5]
+    }
+  },
+  "camera_profile": "ef0d06f612e0cd2c03e2bc0ea8bcbbb6536bf4b36a2ff91d2003e47cee50713a",
+  "chair": "10d96d776e00e251bcc80c04f82f9cad9771fe8e89c75763ba952dd387598dc5"
+}

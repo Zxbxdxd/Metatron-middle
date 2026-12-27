@@ -13,7 +13,7 @@ e49f7fa7dd5555f5235e7eab029f532d3ac4a271e3a8d73918f54f7925525ccc  development/RS
 d167fc1d37a643f6b1d0b7e83d246ac5e3ea8a6879c5eacc10f1a06496d76587  development/RSI-3.0-OneCode-20261227/adapter/runtime3/build-shutter.sh
 f02668806a8591346785f47632f8f54c2b25fff90c4757b9226daceb6692ace4  development/RSI-3.0-OneCode-20261227/adapter/runtime3/packages.py
 bdfe247dcc96e50686cf82a57923bec5b17d58415badee7f4ca47462d0183ac2  development/RSI-3.0-OneCode-20261227/adapter/runtime3/capabilities.json
-456bb6537dae59ec39e7d6440865b2ac5f20ab24af42ad8670bf16556e145d64  development/RSI-3.0-OneCode-20261227/adapter/runtime3/aligned.py
+7ee75aba8c17609c2288b223e674049e48e870ff419faf99b46f596a5ebbef52  development/RSI-3.0-OneCode-20261227/adapter/runtime3/aligned.py
 4f3e4dea73beeefa1e6ee8f5fa24932620ecc4ed90905a3debd5ade39bcf4d8d  development/RSI-3.0-OneCode-20261227/adapter/runtime3/single_frame.py
 35399bf0523400b41dcce65f098f6cfc9311ccb06b297cf83f768a0ee3c4f339  development/RSI-3.0-OneCode-20261227/adapter/runtime3/geometry_preview.py
 0115f82c84115f4db786fae6b99bfd40e476df8d90aa7b76df1c70c2a6bea0c5  development/RSI-3.0-OneCode-20261227/adapter/runtime3/grip_report.py
@@ -56,3 +56,5 @@ fc66219014813a10f0649f2c2b0e45b418d52304aa7071ef9f3dfdc97d333018  src/rsi_code/b
 eae01116fa6bfe077d4eba2fd5b7ea016946be22e61f6e0ea17f7584062692aa  src/rsi_code/store.py
 cf16da5b66b7b92a890b5ef32c7c4968a7965ce3eb8c34feb6f32e892a73b64e  src/rsi_code/observation_feedback.py
 5189f52e4b7e2af86d3b2927f645c1a92cab5ec95d01316f20d64467b04aa401  src/rsi_code/planning.py
+bf8afd5cc8b9ea251bfec6d7c543e70361503b4627308d7ffd2b2a08743ccb12  development/RSI-3.0-OneCode-20261227/adapter/runtime3/resident_vision.py
+77770993086d527876655b3098dbaf1a5fa2375a32f4419b846ce22c64e028d8  development/RSI-3.0-OneCode-20261227/adapter/runtime3/a4_resident.py

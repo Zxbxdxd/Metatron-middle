@@ -4,13 +4,19 @@
 
 首次使用先做[离线收件](DEPLOYMENT.zh-CN.md#package)。构建本机引擎后请查看[受控站点的依赖清单](DEPLOYMENT.zh-CN.md#site)，确认哪些步骤还需要现场发布包。
 
-RSI 3.0 的 G1 真机中间层源码快照，包含 Metatron S0 公共站姿宿主、OneCode v2 收件、实测反馈配对、原生位置提交和退出对账。对应 2026-12-27 台北时间 21:29 的主线资料。
+**2026-12-28 · G1 适配层更新**　新增 [R1 自然垂臂握椅](development/RSI-3.0-OneCode-20261227/adapter/r1/README.zh-CN.md)、[常驻反馈与视觉服务](development/RSI-3.0-OneCode-20261227/adapter/runtime3/RESIDENT_AND_ANGLE.zh-CN.md)和[独立 Teleop 对照](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/README.zh-CN.md)。公共站姿宿主继续使用 37 输入 Metatron S0、29 轴原生策略和真实提交历史。
 
-**当前版本完成了本地修订，修订后的真机连续站立尚待复验。** 公开仓库适合源码审阅和无设备测试。网口、地址和 GPU 等现场标识已经替换，模型、运行库、设备配置和控制程序二进制未发布。原有部署校验保留，本仓库不能直接接管机器人。
+| 入口 | 本次发布的源码 | 核验边界 |
+| --- | --- | --- |
+| [onecode-live.sh](development/RSI-3.0-OneCode-20261227/adapter/onecode-live.sh) | 站姿、任务包检查、g0001 非接触初始化和预演，新增常驻读端与视觉会话管理 | 常驻服务复用进程，每次仍须取得新反馈。历史上两轮抬手触发角度保护，见[复核记录](development/RSI-3.0-OneCode-20261227/adapter/runtime3/RESIDENT_AND_ANGLE.zh-CN.md) |
+| [r1-chair.sh](development/RSI-3.0-OneCode-20261227/adapter/r1-chair.sh) | g0010 自然起姿、手部安装方向、入镜和离开髋部的净空检查、可选外展、分阶段参考与回执 | 依赖 R1 专用绑定和外部任务交付物。未取得独立握稳判定时不计成功 |
+| [teleop-trial.sh](development/RSI-3.0-OneCode-20261227/adapter/teleop-trial.sh) | 原地双手参考与双臂 IK 对照实验 | 单独构建和验证，不替换 S0 或 R1 的控制流程 |
+
+**这是脱敏源码快照。** 公开包不含现场网络配置、原始传感器流、完整任务包、权重、TensorRT 引擎或运动二进制。原部署身份与安全检查保留，各入口的承托条件、授权和验收范围不能互换。本次发布验证不涉及机器人。
 
 [部署复盘](development/RSI-3.0-OneCode-20261227/adapter/runtime3/S0_DEPLOYMENT_REVIEW.zh-CN.md) · [仿真与适配契约](development/RSI-3.0-OneCode-20261227/ONECODE_RUNTIME_CONTRACT.zh-CN.md) · [源码范围与版本](RELEASE.md)
 
-## 本次修订
+## 公共模块
 
 | 模块 | 作用 |
 | --- | --- |
@@ -37,7 +43,15 @@ python3 -m venv .venv
 .venv/bin/python -IB tools/offline.py --package /path/to/onecode.zip
 ```
 
-无参数检查覆盖 3 套契约共 12 个不同工具名、34 项模拟依赖检查和 7 项临时文件与执行锁测试。依赖原始设备采样的历史用例未纳入公开检查。原生代码的现场部署还需要独立的模型、软硬件依赖和站点核验。
+无参数检查覆盖 runtime3 的 3 套契约及独立 R1 工具声明，共 12 个不同工具名，另执行 34 项模拟依赖检查和 7 项临时文件与执行锁测试。依赖原始设备采样的历史用例未纳入公开检查。原生代码的现场部署还需要独立的模型、软硬件依赖和站点核验。
+
+同名 `chair_approach_grip` 的 g0001 与 g0010 使用不同的工具摘要。`protocol_known` 只反映 runtime3 注册表。`r1_tool_schema_match` 只核对 [R1 工具声明](development/RSI-3.0-OneCode-20261227/candidates/ready_grip/tools.json)及任务 ID，未核对现场执行权、仿真闭合凭据和安装资格。
+
+另有 5 项常驻进程通信测试，使用临时目录中的模拟服务与 Unix 套接字，无需 G1、DDS、SSH 或 GPU。只在支持本机 Unix 套接字的 Linux 环境单独运行。
+
+```bash
+.venv/bin/python -IB development/RSI-3.0-OneCode-20261227/adapter/runtime3/tests/test_resident.py -v
+```
 
 ## 历史证据与限制
 

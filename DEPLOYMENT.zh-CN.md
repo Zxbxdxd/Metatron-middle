@@ -1,6 +1,8 @@
 # 从下载到 G1 联调｜Metatron Middle 部署教程
 
-适用于本仓库的 [RSI 3.0 公开源码快照 d7cb0a9](https://github.com/Zxbxdxd/Metatron-middle/tree/d7cb0a9faf962e0588f3257c6b5abe8af6c2a986) · Linux x86-64 · G1 29 轴 · Metatron S0 · 37 输入 · TensorRT FP32
+本文以 [RSI 3.0 公开源码快照 d7cb0a9](https://github.com/Zxbxdxd/Metatron-middle/tree/d7cb0a9faf962e0588f3257c6b5abe8af6c2a986) 的 runtime3 为基础，已补充 2026-12-28 更新 · Linux x86-64 · G1 29 轴 · Metatron S0 · 37 输入 · TensorRT FP32
+
+**本教程的真机步骤仅适用于 runtime3。** [R1 自然垂臂握椅](development/RSI-3.0-OneCode-20261227/adapter/r1/README.zh-CN.md) 与 [Teleop 双臂对照](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/README.zh-CN.md) 有各自的执行端、依赖与现场范围。不要把后文的按键或吊架模式直接用于其他入口。
 
 **先确定自己能完成哪一段。** 公开仓库可独立做 OneCode 收件检查。配合上游源码、权重和 NVIDIA 环境，可以生成本机引擎并编译只读探针。实际站姿和 OneCode 预演还需要与本站硬件匹配、经过审核的部署包。公开版已替换现场地址和设备标识，没有可直接使用的真机发布包。[发布范围](RELEASE.md)与[原现场部署复盘](development/RSI-3.0-OneCode-20261227/adapter/runtime3/S0_DEPLOYMENT_REVIEW.zh-CN.md)说明了版本和已知中断。
 
@@ -12,7 +14,7 @@
 | 另有受控站点发布包和现场监护 | [8. 部署交接](#site)、[9. 站姿测试](#stand)、[10. OneCode 非接触测试](#onecode) | 同一轮的真实反馈、提交、退出及独立现场复核可对账 |
 | 需要判断结果或排错 | [11. 回执与故障](#evidence) | 能区分未派发、已提交、部分执行、送达未知和任务验收 |
 
-> **真机范围**　当前公开代码对应的现场测试只覆盖独立吊架全承重下的 29 轴站姿、非接触抬臂、单帧视觉和预演。`live` 不是任意 OneCode 的自由执行入口。没有开放行走、碰椅、合指、推行或入炉。修订后的连续站姿仍需现场复验。若缺少现场发布包，完成第 7 节后停止，不要跳过完整性检查或把模拟结果当作真机授权。
+> **真机范围**　本文描述的 runtime3 现场测试只覆盖独立吊架全承重下的 29 轴站姿、非接触抬臂、单帧视觉和预演。`live` 不是任意 OneCode 的自由执行入口。没有开放行走、碰椅、合指、推行或入炉。修订后的连续站姿仍需现场复验。若缺少现场发布包，完成第 7 节后停止，不要跳过完整性检查或把模拟结果当作真机授权。
 
 **教程核对范围。** 编写时使用固定版本的本地源码和已有模型，核对了离线收件、模型文件及 YAML、SDK2 本地安装、只读探针编译、参考 MJCF 轴序及 20 组 FK 参考样本生成。未在全新系统重装全部 GPU 依赖，未重新导出权重、编译 TensorRT 计划或在 G1 上执行本教程。第 9–10 节按公开提交的入口和回执语义编写，不构成对读者硬件的验收。
 
@@ -50,12 +52,12 @@ python3.10 -m venv .venv
 .venv/bin/python -IB tools/offline.py
 ```
 
-应看到 4、8、9 三套工具数及 `Ran 41 tests`、`OK`。这些是无设备测试，包括预检故障与执行锁的模拟用例。它们不使用模型、网线、相机或机器人。
+应看到 runtime3 的 4、8、9 三套工具数、R1 的 4 项工具声明及 `Ran 41 tests`、`OK`。这些是无设备测试，包括预检故障与执行锁的模拟用例。它们不使用模型、网线、相机或机器人。
 
 <a id="package"></a>
 ## 2. 导入 OneCode，先离线确认程序和能力
 
-准备由任务方交付的 OneCode v2 ZIP 或目录。公开仓库包含三套工具定义，**未附完整任务 ZIP**。把文件放在仓库外，下面的文件名以握椅 g0001 为例。路径含空格也应保留双引号。
+准备由任务方交付的 OneCode v2 ZIP 或目录。公开仓库包含 runtime3 的三套工具定义及独立 R1 声明，**未附完整任务 ZIP**。把文件放在仓库外，下面的文件名以握椅 g0001 为例。路径含空格也应保留双引号。
 
 ```bash
 export PKG="$LAB/packages/OneCode-chair-approach-grip-g0001.zip"
@@ -68,10 +70,11 @@ cd "$REPO"
 | 例子 | 公开任务 ID | 工具数 | 本版能力 |
 | --- | --- | ---: | --- |
 | g0001 | `chair_approach_grip` | 4 | 只有精确登记的原包可进入现场初始化与双手预演 |
+| g0010 | `chair_approach_grip` | 4 | R1 专用协议。离线收件看 `r1_tool_schema_match`。本教程中的 runtime3 现场命令不接收此版本 |
 | c0006 等推椅版本 | `chair_push` | 8 | 可以收件，未开放推行 |
 | 入炉候选 | `cam4_putin_oven2` | 9 | 选择器为 `putin_oven2`，可以收件，未开放实机动作 |
 
-- `protocol_known=true` 表示工具契约可识别。`device_status=not_queried`、`motion_authorized=false`、`dispatchable=false` 是离线检查的正常结果。
+- `protocol_known=true` 表示 runtime3 识别该工具契约。R1 的 g0010 可以同时返回 `protocol_known=false` 和 `r1_tool_schema_match=true`，只说明静态声明匹配 R1，不证明部署完成。`device_status=not_queried`、`motion_authorized=false`、`dispatchable=false` 是离线检查的正常结果。
 - 检查 `needs` 与 `unbound`。即使任务名称一样，重压缩的 ZIP 也可能失去精确绑定。不要通过改名或删除元数据冒充原包。
 - [能力表](development/RSI-3.0-OneCode-20261227/adapter/runtime3/capabilities.json)中原 g0001 ZIP 的 SHA-256 为 `a54e68d8d5781a4463986c90e1a9b59b81e5d4bd82980b32f48f2134f3cbbb09`。只对原文件使用 `sha256sum "$PKG"`。目录形式可供离线验证，不能据此获得同一 ZIP 的现场身份。
 
@@ -543,7 +546,7 @@ ROS_DOMAIN_ID=3 ros2 topic info /camera/camera/depth/image_rect_raw --verbose
 
 ### 8.1 先列出缺件
 
-回到仓库根目录。下方代码只读文件和原始部署清单，**不启动任何设备程序，不修改摘要**。不把构建候选复制进公开仓库。首次对公开提交 `d7cb0a9` 清点时，`runtime.sha256` 的 141 项中有 95 项未打包、10 项因发布处理不同，`toolkit.sha256` 的 58 项中有 3 项未打包、4 项不同。这是下面两张清单的覆盖范围，另有程序内部校验。
+回到仓库根目录。下方代码只读文件和原始部署清单，**不启动任何设备程序，不修改摘要**。不把构建候选复制进公开仓库。在 2026-12-28 的公开快照中，`runtime.sha256` 的 147 项中有 96 项未打包、11 项因发布处理不同，`toolkit.sha256` 的 60 项中有 3 项未打包、5 项不同。这是下面两张清单的覆盖范围，另有程序内部校验。
 
 ```bash
 cd "$REPO"
@@ -611,13 +614,14 @@ export SITE_ADAPTER="$SITE/$ADAPTER"
 export BUILD_OUT="$(mktemp -d "$LAB/site-build.XXXXXXXX")"
 cd "$SITE_ADAPTER"
 bash stationary/ready3/build.sh "$BUILD_OUT/readers"
+bash runtime3/build-feedback.sh "$BUILD_OUT/feedback-reader"
 bash g0001_field/build.sh          "$BUILD_OUT/signals"
 bash g0001_field/build-activity.sh "$BUILD_OUT/activity"
 bash g0001_field/build-mode.sh     "$BUILD_OUT/mode"
 bash g0001_field/build-switch.sh   "$BUILD_OUT/switch_once"
 ```
 
-3. 站点将读端分别发布到 `stationary/ready3/bin` 和 `g0001_field/bin`，核对相应的部署清单和内置绑定。确认 `runtime3/headers.py` 所需的机器人配置与受信任基础头文件齐全。下面的脚本会写入候选工作区的 `runtime3`，应确保该目录独立且没有运行进程。
+3. 站点将新版常驻读端部署到 `runtime3/feedback-reader`，其余读端分别发布到 `stationary/ready3/bin` 和 `g0001_field/bin`，核对相应的部署清单和内置绑定。确认 `runtime3/headers.py` 所需的机器人配置与受信任基础头文件齐全。下面的脚本会写入候选工作区的 `runtime3`，应确保该目录独立且没有运行进程。
 
 ```bash
 cd "$SITE_ADAPTER"
@@ -638,6 +642,8 @@ done
 ## 9. 在已核验站点做独立站姿测试
 
 > **危险提示**　以下命令仅供已了解 G1、完成设备与现场风险评估的操作人员使用。接管瞬间 29 轴可能突然出力。吊架必须独立承托全重，即使所有关节失去主动支撑也不会跌落或碰撞。保持双手空载，整个关节活动空间无人无物，现场有独立监护和可立即操作的物理急停。全程不卸载吊架，不让人员靠近。`H`、`X`、软件退出和拔网线都不能替代独立急停。参考 [Unitree 设备说明](https://support.unitree.com/home/en/G1_developer/quick_start) 和 [上游硬件资格说明](https://github.com/NVlabs/ProtoMotions/blob/main/deployment/native/docs/metatron_v1_native_qualification.md)。
+
+**常驻进程的影响。** 更新版站姿准备可复用本机反馈读端。预演需要新的观测时，还可能使用已绑定的远端视觉进程。会话、反馈有效期和独占权每轮重新核对，进程存活不表示已经取得动作许可。只有完成站点绑定后才使用 [常驻服务说明](development/RSI-3.0-OneCode-20261227/adapter/runtime3/README.zh-CN.md)中的管理命令。运行中的控制和视觉会话不能被其他任务主动停止。
 
 ### 9.1 启动前只读核验
 
