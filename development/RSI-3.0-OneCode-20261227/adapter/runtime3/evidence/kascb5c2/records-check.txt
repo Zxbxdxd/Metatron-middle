@@ -1,0 +1,7 @@
+o1ywnvhj {'input_seq': 15614, 'ages_ms_at_request': [0.303321, 31.311701, 9.789593, 8.372952], 'ages_ms_at_reply': [10.392305, 41.400685, 19.878577, 18.461936], 'last_write_ages_ms': [0.963144, 37.842657, 6.662122, 7.280943], 'end_minus_last_return_ms': 21.443604, 'sources': ['body', 'left', 'right', 'vio'], 'terminal_feedback_source': 'not_recorded'}
+initial 289 {'left_ankle_pitch_joint': 5} peak torso 2.485
+before_A_1s 50 {} peak torso 0.649
+raising 150 {'left_ankle_pitch_joint': 23, 'right_ankle_pitch_joint': 22, 'waist_pitch_joint': 9} peak torso 4.674
+holding 110 {'left_ankle_pitch_joint': 75, 'left_ankle_roll_joint': 2, 'right_ankle_pitch_joint': 22, 'waist_pitch_joint': 2} peak torso 3.976
+kascb5c2 {'input_seq': 4597, 'dispatch_seq': 4611, 'begin_age_ms': 19.943819, 'end_age_ms': 20.025905, 'write_us': 82.086, 'begin_slack_us': 56.181, 'return_overrun_us': 25.905, 'end_minus_previous_return_ms': 11.541514}
+initial 41 {'left_ankle_pitch_joint': 6, 'right_ankle_pitch_joint': 7} peak torso 3.199

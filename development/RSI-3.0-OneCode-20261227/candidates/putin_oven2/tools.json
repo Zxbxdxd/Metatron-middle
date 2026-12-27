@@ -1,0 +1,1732 @@
+{
+  "change_stance": {
+    "description": "根据当前测得的工作区选择平面调整。使用机器人自身坐标系，前为正 X，左为正 Y。 先预演撤臂、确认退让到位和持物状态。接触操作期锁脚。核对 held_clearance，unverified 时相应手侧只检查了手臂，checked 也不能证明抓牢。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "held": {
+          "items": {
+            "enum": [
+              "left",
+              "right"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "xy_m": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "yaw_rad": {
+          "maximum": 1.6,
+          "minimum": -1.6,
+          "type": "number"
+        }
+      },
+      "required": [
+        "xy_m",
+        "yaw_rad",
+        "held"
+      ],
+      "type": "object"
+    },
+    "returns": {
+      "optional": [
+        "status",
+        "completed",
+        "error",
+        "reason",
+        "physical_state_changed",
+        "observation",
+        "actual_xy_m",
+        "actual_yaw_rad",
+        "held",
+        "vision_stale",
+        "held_clearance",
+        "held_unverified_sides",
+        "held_clearance_reason",
+        "advice"
+      ]
+    }
+  },
+  "generate_grasps": {
+    "description": "按有效注册项原 observation_id 生成 B74 候选。检查 registration、pose_source、frame_time_s、feasible、issues 和 arm_fit.flags。缺失可行性不能视为通过。无解或全不可达看 grasp_guidance。最小伸展比读 grasp_guidance.min_wrist_reach_fraction，弯腕看各候选 arm_fit.straight_wrist_error_m。完整净空仍须预演。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "contact_intent": {
+          "additionalProperties": false,
+          "properties": {
+            "allowed": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "angular_tolerance_rad": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 3.141592653589793,
+                    "type": "number"
+                  },
+                  "digit": {
+                    "enum": [
+                      "thumb",
+                      "index",
+                      "middle",
+                      "ring",
+                      "pinky",
+                      "palm"
+                    ],
+                    "type": "string"
+                  },
+                  "distal_direction_object": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "normal_object": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "point_object_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "surface": {
+                    "enum": [
+                      "pad",
+                      "distal",
+                      "proximal",
+                      "palm",
+                      "any"
+                    ],
+                    "type": "string"
+                  },
+                  "tolerance_m": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 0.08,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "digit"
+                ],
+                "type": "object"
+              },
+              "maxItems": 16,
+              "type": "array"
+            },
+            "avoid_regions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "forbidden": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "angular_tolerance_rad": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 3.141592653589793,
+                    "type": "number"
+                  },
+                  "digit": {
+                    "enum": [
+                      "thumb",
+                      "index",
+                      "middle",
+                      "ring",
+                      "pinky",
+                      "palm"
+                    ],
+                    "type": "string"
+                  },
+                  "distal_direction_object": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "normal_object": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "point_object_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "surface": {
+                    "enum": [
+                      "pad",
+                      "distal",
+                      "proximal",
+                      "palm",
+                      "any"
+                    ],
+                    "type": "string"
+                  },
+                  "tolerance_m": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 0.08,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "digit"
+                ],
+                "type": "object"
+              },
+              "maxItems": 16,
+              "type": "array"
+            },
+            "loads": {
+              "items": {
+                "enum": [
+                  "gravity",
+                  "counter_torque",
+                  "lateral",
+                  "pull",
+                  "push"
+                ],
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "preferred": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "angular_tolerance_rad": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 3.141592653589793,
+                    "type": "number"
+                  },
+                  "digit": {
+                    "enum": [
+                      "thumb",
+                      "index",
+                      "middle",
+                      "ring",
+                      "pinky",
+                      "palm"
+                    ],
+                    "type": "string"
+                  },
+                  "distal_direction_object": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "normal_object": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "point_object_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "surface": {
+                    "enum": [
+                      "pad",
+                      "distal",
+                      "proximal",
+                      "palm",
+                      "any"
+                    ],
+                    "type": "string"
+                  },
+                  "tolerance_m": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 0.08,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "digit"
+                ],
+                "type": "object"
+              },
+              "maxItems": 16,
+              "type": "array"
+            },
+            "required": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "angular_tolerance_rad": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 3.141592653589793,
+                    "type": "number"
+                  },
+                  "digit": {
+                    "enum": [
+                      "thumb",
+                      "index",
+                      "middle",
+                      "ring",
+                      "pinky",
+                      "palm"
+                    ],
+                    "type": "string"
+                  },
+                  "distal_direction_object": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "normal_object": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "point_object_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "surface": {
+                    "enum": [
+                      "pad",
+                      "distal",
+                      "proximal",
+                      "palm",
+                      "any"
+                    ],
+                    "type": "string"
+                  },
+                  "tolerance_m": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 0.08,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "digit"
+                ],
+                "type": "object"
+              },
+              "maxItems": 16,
+              "type": "array"
+            },
+            "role": {
+              "enum": [
+                "stabilize",
+                "lift",
+                "turn",
+                "manipulate",
+                "pull",
+                "push",
+                "transfer"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "grasp_type": {
+          "enum": [
+            "tripod",
+            "tip_pinch",
+            "power_wrap",
+            "hook",
+            "plate_rim"
+          ],
+          "type": "string"
+        },
+        "grip_reference": {
+          "additionalProperties": false,
+          "properties": {
+            "frame": {
+              "enum": [
+                "pelvis",
+                "object",
+                "world"
+              ],
+              "type": "string"
+            },
+            "palm_normal": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "wrist_to_knuckles": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            }
+          },
+          "required": [
+            "frame",
+            "palm_normal",
+            "wrist_to_knuckles"
+          ],
+          "type": "object"
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "object_region": {
+          "type": "string"
+        },
+        "observation_id": {
+          "type": "string"
+        },
+        "pull_direction_object": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "object_id",
+        "grasp_type",
+        "side",
+        "observation_id"
+      ],
+      "type": "object"
+    },
+    "returns": {
+      "optional": [
+        "status",
+        "completed",
+        "error",
+        "reason",
+        "observation",
+        "found",
+        "solver_status",
+        "issue",
+        "starts",
+        "rejections",
+        "available_regions",
+        "candidates",
+        "grasp_guidance"
+      ]
+    }
+  },
+  "hold": {
+    "description": "保持当前指令并推进物理。不会重新拍照或验证持物。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "seconds": {
+          "maximum": 5.0,
+          "minimum": 0.04,
+          "type": "number"
+        }
+      },
+      "required": [
+        "seconds"
+      ],
+      "type": "object"
+    }
+  },
+  "move_bimanual": {
+    "description": "显式执行已预演的 segments，省略一侧沿用原目标。检查 execution_status 与 tracking.stalled。obstructed 时停止推进，核实停稳后再显式观察、预演撤手。核对 hand_readbacks 和编码器，先验证持物再搬运。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "segments": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "left": {
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "contact_object_id": [
+                    "contact_observation_id"
+                  ],
+                  "contact_observation_id": [
+                    "contact_object_id"
+                  ]
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "candidate",
+                        "contact_object_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "candidate",
+                        "joints_rad"
+                      ]
+                    }
+                  ]
+                },
+                "properties": {
+                  "candidate": {
+                    "description": "保留 B74 候选原手型，同段同侧不得传 joints_rad。",
+                    "type": "string"
+                  },
+                  "contact_local_m": {
+                    "description": "手掌坐标系中要跟踪的参考点，范数不超过 0.20 米。零向量表示手基座。",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "contact_object_id": {
+                    "description": "仅最终手部接近时按侧成对给出注册键与对应原帧。候选自动绑定。",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "contact_observation_id": {
+                    "description": "仅最终手部接近时按侧成对给出注册键与对应原帧。候选自动绑定。",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "delta_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "express": {
+                    "enum": [
+                      "world",
+                      "palm"
+                    ],
+                    "type": "string"
+                  },
+                  "index": {
+                    "type": "integer"
+                  },
+                  "joints_rad": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 6,
+                        "minItems": 6,
+                        "type": "array"
+                      },
+                      {
+                        "additionalProperties": {
+                          "type": "number"
+                        },
+                        "type": "object"
+                      }
+                    ],
+                    "description": "手指关节指令，同段同侧不得传 candidate。"
+                  },
+                  "palm_offset_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "pivot_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "rotvec": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "stage": {
+                    "enum": [
+                      "pregrasp",
+                      "grasp",
+                      "squeeze"
+                    ],
+                    "type": "string"
+                  },
+                  "use_measured": {
+                    "type": "boolean"
+                  },
+                  "xyz": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "xyzw": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "pelvis_delta_m": {
+                "description": "本次调用起始骨盆的世界系偏移，米。省略时保留上段参考。",
+                "items": {
+                  "maximum": 0.17,
+                  "minimum": -0.17,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "registration": {
+                "additionalProperties": false,
+                "description": "rigid_hand_path 返回的来源绑定，按段原样保留。",
+                "properties": {
+                  "calibration": {
+                    "type": "string"
+                  },
+                  "depth_time_s": {
+                    "type": "number"
+                  },
+                  "frame_id": {
+                    "type": "string"
+                  },
+                  "frame_time_s": {
+                    "type": "number"
+                  },
+                  "instance_id": {
+                    "type": "string"
+                  },
+                  "object_id": {
+                    "type": "string"
+                  },
+                  "observation_id": {
+                    "type": "string"
+                  },
+                  "pose_source": {
+                    "enum": [
+                      "current",
+                      "historical"
+                    ],
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "object_id",
+                  "instance_id",
+                  "observation_id",
+                  "frame_id",
+                  "source",
+                  "calibration",
+                  "frame_time_s",
+                  "depth_time_s",
+                  "pose_source"
+                ],
+                "type": "object"
+              },
+              "right": {
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "contact_object_id": [
+                    "contact_observation_id"
+                  ],
+                  "contact_observation_id": [
+                    "contact_object_id"
+                  ]
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "candidate",
+                        "contact_object_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "candidate",
+                        "joints_rad"
+                      ]
+                    }
+                  ]
+                },
+                "properties": {
+                  "candidate": {
+                    "description": "保留 B74 候选原手型，同段同侧不得传 joints_rad。",
+                    "type": "string"
+                  },
+                  "contact_local_m": {
+                    "description": "手掌坐标系中要跟踪的参考点，范数不超过 0.20 米。零向量表示手基座。",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "contact_object_id": {
+                    "description": "仅最终手部接近时按侧成对给出注册键与对应原帧。候选自动绑定。",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "contact_observation_id": {
+                    "description": "仅最终手部接近时按侧成对给出注册键与对应原帧。候选自动绑定。",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "delta_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "express": {
+                    "enum": [
+                      "world",
+                      "palm"
+                    ],
+                    "type": "string"
+                  },
+                  "index": {
+                    "type": "integer"
+                  },
+                  "joints_rad": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 6,
+                        "minItems": 6,
+                        "type": "array"
+                      },
+                      {
+                        "additionalProperties": {
+                          "type": "number"
+                        },
+                        "type": "object"
+                      }
+                    ],
+                    "description": "手指关节指令，同段同侧不得传 candidate。"
+                  },
+                  "palm_offset_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "pivot_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "rotvec": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "stage": {
+                    "enum": [
+                      "pregrasp",
+                      "grasp",
+                      "squeeze"
+                    ],
+                    "type": "string"
+                  },
+                  "use_measured": {
+                    "type": "boolean"
+                  },
+                  "xyz": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "xyzw": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "seconds": {
+                "maximum": 15,
+                "minimum": 0.04,
+                "type": "number"
+              },
+              "settle_s": {
+                "description": "显式停稳时长，另计入本段时间，不取像。",
+                "maximum": 0.6,
+                "minimum": 0.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "seconds"
+            ],
+            "type": "object"
+          },
+          "maxItems": 14,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "segments"
+      ],
+      "type": "object"
+    },
+    "returns": {
+      "optional": [
+        "status",
+        "completed",
+        "error",
+        "reason",
+        "physical_state_changed",
+        "observation",
+        "assessment",
+        "arm_fit",
+        "plan_envelope",
+        "planned_duration_s",
+        "registration_bindings",
+        "execution_status",
+        "tracking",
+        "hand_readbacks",
+        "obstruction",
+        "advice"
+      ]
+    }
+  },
+  "observe": {
+    "description": "显式同步采一帧 RGB-D 并用 SAM3＋WAPR 注册所有可见目标。重复静态取景禁止。返回 observation.vision。 回执 registered 只列当帧注册，observation.vision.registered 可含历史项。按类别看 targets 下的 tries 和 reason。核对各项 pose_source、observation_id、measurement_age_s 和同手同物随动。旧帧不能确认持物。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "capture"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "type": "object"
+    },
+    "returns": {
+      "optional": [
+        "status",
+        "completed",
+        "error",
+        "reason",
+        "observation",
+        "observation_id",
+        "registered",
+        "unregistered",
+        "registrations",
+        "targets",
+        "calibration",
+        "pose_drift"
+      ]
+    }
+  },
+  "palm_contact_pose": {
+    "description": "AgentHand B74 用掌、指根或指尖实测几何反求手掌目标，不移动。输入世界坐标接触点、掌心朝向和指向。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "anchor_world": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "clearance_m": {
+          "maximum": 0.25,
+          "minimum": -0.015,
+          "type": "number"
+        },
+        "fingers_world": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "joints_rad": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "type": "array"
+        },
+        "normal_world": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "zone": {
+          "enum": [
+            "palm",
+            "proximal",
+            "fingertips",
+            "thumb",
+            "index",
+            "middle",
+            "ring",
+            "pinky"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "side",
+        "normal_world",
+        "fingers_world",
+        "anchor_world",
+        "zone"
+      ],
+      "type": "object"
+    }
+  },
+  "preview_bimanual": {
+    "description": "双手整段预演，不执行。检查 assessment.feasible、issues、arm_issues（含候选和中段 sample 风险）、arm_fit[side].wrist_reach_fraction、plan_envelope 和 environment.hits。approach/retract 仅在可行且 clear_segments 非空时提供可供核对的整路。",
+    "parameters": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "clearance_mode": {
+                "const": "approach"
+              }
+            },
+            "required": [
+              "clearance_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "segments": {
+                "maxItems": 13,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "registration"
+                    ]
+                  }
+                },
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "left"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "right"
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "left": {
+                        "dependentRequired": {
+                          "xyz": [
+                            "xyzw"
+                          ],
+                          "xyzw": [
+                            "xyz"
+                          ]
+                        },
+                        "oneOf": [
+                          {
+                            "required": [
+                              "candidate"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "xyz",
+                              "xyzw"
+                            ]
+                          }
+                        ],
+                        "propertyNames": {
+                          "enum": [
+                            "candidate",
+                            "stage",
+                            "index",
+                            "xyz",
+                            "xyzw",
+                            "joints_rad",
+                            "contact_local_m",
+                            "contact_object_id",
+                            "contact_observation_id"
+                          ]
+                        }
+                      },
+                      "right": {
+                        "dependentRequired": {
+                          "xyz": [
+                            "xyzw"
+                          ],
+                          "xyzw": [
+                            "xyz"
+                          ]
+                        },
+                        "oneOf": [
+                          {
+                            "required": [
+                              "candidate"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "xyz",
+                              "xyzw"
+                            ]
+                          }
+                        ],
+                        "propertyNames": {
+                          "enum": [
+                            "candidate",
+                            "stage",
+                            "index",
+                            "xyz",
+                            "xyzw",
+                            "joints_rad",
+                            "contact_local_m",
+                            "contact_object_id",
+                            "contact_observation_id"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "clearance_mode": {
+                "const": "retract"
+              }
+            },
+            "required": [
+              "clearance_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "segments": {
+                "maxItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "registration"
+                    ]
+                  }
+                },
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "left"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "right"
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "left": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "use_measured": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "use_measured"
+                        ]
+                      },
+                      "right": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "use_measured": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "use_measured"
+                        ]
+                      }
+                    },
+                    "propertyNames": {
+                      "enum": [
+                        "seconds",
+                        "label",
+                        "left",
+                        "right"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "clearance_mode": {
+          "default": "direct",
+          "description": "direct 原路，approach 首段绝对姿态或候选，retract 单段按侧 use_measured=true。只预演。",
+          "enum": [
+            "direct",
+            "approach",
+            "retract"
+          ],
+          "type": "string"
+        },
+        "segments": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "left": {
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "contact_object_id": [
+                    "contact_observation_id"
+                  ],
+                  "contact_observation_id": [
+                    "contact_object_id"
+                  ]
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "candidate",
+                        "contact_object_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "candidate",
+                        "joints_rad"
+                      ]
+                    }
+                  ]
+                },
+                "properties": {
+                  "candidate": {
+                    "description": "保留 B74 候选原手型，同段同侧不得传 joints_rad。",
+                    "type": "string"
+                  },
+                  "contact_local_m": {
+                    "description": "手掌坐标系中要跟踪的参考点，范数不超过 0.20 米。零向量表示手基座。",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "contact_object_id": {
+                    "description": "仅最终手部接近时按侧成对给出注册键与对应原帧。候选自动绑定。",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "contact_observation_id": {
+                    "description": "仅最终手部接近时按侧成对给出注册键与对应原帧。候选自动绑定。",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "delta_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "express": {
+                    "enum": [
+                      "world",
+                      "palm"
+                    ],
+                    "type": "string"
+                  },
+                  "index": {
+                    "type": "integer"
+                  },
+                  "joints_rad": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 6,
+                        "minItems": 6,
+                        "type": "array"
+                      },
+                      {
+                        "additionalProperties": {
+                          "type": "number"
+                        },
+                        "type": "object"
+                      }
+                    ],
+                    "description": "手指关节指令，同段同侧不得传 candidate。"
+                  },
+                  "palm_offset_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "pivot_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "rotvec": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "stage": {
+                    "enum": [
+                      "pregrasp",
+                      "grasp",
+                      "squeeze"
+                    ],
+                    "type": "string"
+                  },
+                  "use_measured": {
+                    "type": "boolean"
+                  },
+                  "xyz": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "xyzw": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "pelvis_delta_m": {
+                "description": "本次调用起始骨盆的世界系偏移，米。省略时保留上段参考。",
+                "items": {
+                  "maximum": 0.17,
+                  "minimum": -0.17,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "registration": {
+                "additionalProperties": false,
+                "description": "rigid_hand_path 返回的来源绑定，按段原样保留。",
+                "properties": {
+                  "calibration": {
+                    "type": "string"
+                  },
+                  "depth_time_s": {
+                    "type": "number"
+                  },
+                  "frame_id": {
+                    "type": "string"
+                  },
+                  "frame_time_s": {
+                    "type": "number"
+                  },
+                  "instance_id": {
+                    "type": "string"
+                  },
+                  "object_id": {
+                    "type": "string"
+                  },
+                  "observation_id": {
+                    "type": "string"
+                  },
+                  "pose_source": {
+                    "enum": [
+                      "current",
+                      "historical"
+                    ],
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "object_id",
+                  "instance_id",
+                  "observation_id",
+                  "frame_id",
+                  "source",
+                  "calibration",
+                  "frame_time_s",
+                  "depth_time_s",
+                  "pose_source"
+                ],
+                "type": "object"
+              },
+              "right": {
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "contact_object_id": [
+                    "contact_observation_id"
+                  ],
+                  "contact_observation_id": [
+                    "contact_object_id"
+                  ]
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "candidate",
+                        "contact_object_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "candidate",
+                        "joints_rad"
+                      ]
+                    }
+                  ]
+                },
+                "properties": {
+                  "candidate": {
+                    "description": "保留 B74 候选原手型，同段同侧不得传 joints_rad。",
+                    "type": "string"
+                  },
+                  "contact_local_m": {
+                    "description": "手掌坐标系中要跟踪的参考点，范数不超过 0.20 米。零向量表示手基座。",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "contact_object_id": {
+                    "description": "仅最终手部接近时按侧成对给出注册键与对应原帧。候选自动绑定。",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "contact_observation_id": {
+                    "description": "仅最终手部接近时按侧成对给出注册键与对应原帧。候选自动绑定。",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "delta_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "express": {
+                    "enum": [
+                      "world",
+                      "palm"
+                    ],
+                    "type": "string"
+                  },
+                  "index": {
+                    "type": "integer"
+                  },
+                  "joints_rad": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 6,
+                        "minItems": 6,
+                        "type": "array"
+                      },
+                      {
+                        "additionalProperties": {
+                          "type": "number"
+                        },
+                        "type": "object"
+                      }
+                    ],
+                    "description": "手指关节指令，同段同侧不得传 candidate。"
+                  },
+                  "palm_offset_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "pivot_m": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "rotvec": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "stage": {
+                    "enum": [
+                      "pregrasp",
+                      "grasp",
+                      "squeeze"
+                    ],
+                    "type": "string"
+                  },
+                  "use_measured": {
+                    "type": "boolean"
+                  },
+                  "xyz": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "xyzw": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "seconds": {
+                "maximum": 15,
+                "minimum": 0.04,
+                "type": "number"
+              },
+              "settle_s": {
+                "description": "显式停稳时长，另计入本段时间，不取像。",
+                "maximum": 0.6,
+                "minimum": 0.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "seconds"
+            ],
+            "type": "object"
+          },
+          "maxItems": 14,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "segments"
+      ],
+      "type": "object"
+    },
+    "returns": {
+      "optional": [
+        "status",
+        "completed",
+        "error",
+        "reason",
+        "physical_state_changed",
+        "observation",
+        "assessment",
+        "arm_fit",
+        "plan_envelope",
+        "planned_duration_s",
+        "registration_bindings",
+        "clear_segments",
+        "clear_path_ready",
+        "pose_drift"
+      ]
+    }
+  },
+  "register_support_surface": {
+    "description": "在当前物体同帧深度点中拟合底部附近的可见平面，不重新采集。返回 found 和 patch 或未知。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "object_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "observation_id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "object_id",
+        "observation_id"
+      ],
+      "type": "object"
+    }
+  },
+  "rigid_hand_path": {
+    "description": "用当前或有效历史注册项原 observation_id 换算单手或双手刚体路径。只计算，保留 segments 中的 registration。实际搬运前须验证持物，路径绑定不能证明抓牢。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "hands": {
+          "items": {
+            "enum": [
+              "left",
+              "right"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "observation_id": {
+          "type": "string"
+        },
+        "use_measured": {
+          "type": "boolean"
+        },
+        "via": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "level": {
+                "type": "boolean"
+              },
+              "origin_world_m": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "pelvis_delta_m": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "seconds": {
+                "maximum": 15.0,
+                "minimum": 0.04,
+                "type": "number"
+              },
+              "xyzw": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              "yaw_delta_rad": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "origin_world_m",
+              "seconds"
+            ],
+            "type": "object"
+          },
+          "maxItems": 14,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "observation_id",
+        "object_id",
+        "hands",
+        "via"
+      ],
+      "type": "object"
+    }
+  }
+}
