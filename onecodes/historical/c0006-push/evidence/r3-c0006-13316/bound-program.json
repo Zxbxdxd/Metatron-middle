@@ -1,0 +1,186 @@
+{
+  "code": "for stage_id in task.stage_ids():\n    task.run_stage(stage_id)",
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "controller": "9ee7195be2238e73248a3a5bff3a79e4c740ed543a7402ac6d486df61d1b736e",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "owner": "9ec8710f63b7156712e42f5acc63f357af774aa6222cda59c4f84fa8ba5dde49",
+    "simulation_space": "rgbd",
+    "task": "chair_push",
+    "tool_contract": "d34d1986a9eacf6f7a5a0767e5cf3e65e744e46cbdab6f8d22804a1d4178f6c5"
+  },
+  "execution_policy": "experiment-capabilities/1",
+  "frame_policy": "single_exposure_per_action_state",
+  "initial_observation_required": true,
+  "origin": {
+    "kind": "development_candidate",
+    "simulation_only": true
+  },
+  "planning": {
+    "complete": true,
+    "mode": "stagewise",
+    "overall_intent": "实测换站，预演双手握椅，连续推进两米入桌，释放、撤手、停稳核验。"
+  },
+  "schema_version": 2,
+  "stages": [
+    {
+      "cells": [
+        {
+          "code": "result = robo.call('observe', mode='capture')\nctx['initial_rgb'] = result['observation']['vision']",
+          "id": "capture",
+          "post": {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('capture')",
+      "id": "__initial_rgb",
+      "post": {
+        "eq": [
+          {
+            "path": "ctx.initial_rgb.status"
+          },
+          "captured"
+        ]
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "\"\"\"OneCode v2 cell. A4 chair_push, after the host's single initial capture.\"\"\"\n\n\ndef outcome(status, phase, reason):\n    return {\"status\": status, \"phase\": phase, \"reason\": reason}\n\n\ndef stop_signal(row):\n    # Only explicit owner/receipt fields. Do not inspect historical context\n    # or infer a dispatch from time spent in planning.\n    if not isinstance(row, dict):\n        return \"invalid_receipt\"\n    for key in (\"physical_state_unknown\", \"stop_run\", \"physical_lock\",\n                \"stop_reason\", \"stopped_reason\", \"error\"):\n        if row.get(key):\n            return key\n    for key in (\"status\", \"code\", \"execution_status\", \"reason\"):\n        value = row.get(key)\n        if value in (\"emergency_stop\", \"control_stop\", \"attitude_protection\",\n                     \"predicted_angle_protection\", \"hardware_angle_protection\",\n                     \"simulation_angle_protection\", \"unknown\", \"execution_unknown\",\n                     \"physical_state_unknown\", \"transport_lost\", \"timeout\", \"disconnected\"):\n            return value\n    return None\n\n\ndef issue(reply, phase, expected, motion=False):\n    # The worker also sets completed=True on declined. Never infer dispatch\n    # from this bit or turn a lost RPC into a second physical action.\n    sample = robo.observe()\n    if not isinstance(reply, dict) or not isinstance(sample, dict):\n        return outcome(\"locked\", phase, \"unconfirmed_state\")\n    detail = reply.get(\"outcome\", {})\n    observed = reply.get(\"observation\", {})\n    for row in (reply, observed, sample):\n        signal = stop_signal(row) or stop_signal(row.get(\"outcome\", {}))\n        if signal:\n            return outcome(\"locked\", phase, signal)\n    state = sample[\"robot\"][\"control_phase\"]\n    changed = reply.get(\"physical_state_changed\")\n    status = reply.get(\"status\")\n    declined = status == \"declined\"\n    previous = {\"grip\": \"free\", \"push\": \"grip\", \"release\": \"push\"}.get(phase, expected)\n    robot = observed.get(\"robot\", {})\n    if not isinstance(robot, dict) or robot.get(\"control_phase\", state) != state:\n        return outcome(\"locked\", phase, \"phase_mismatch\")\n    # r08 advances physics while exposing, previewing and holding. A cached\n    # preview can be instantaneous. Neither case changes the action epoch.\n    advanced = reply.get(\"physics_advanced\")\n    if not isinstance(advanced, bool) or (not declined and phase != \"preview\" and not advanced):\n        return outcome(\"locked\", phase, \"unconfirmed_clock\")\n    dispatch = \"complete\" if motion and not declined else \"none\"\n    execution = (None, \"completed\") if motion else (None, \"not_applicable\", \"completed\")\n    if declined:\n        execution = (None, \"not_started\", \"not_applicable\")\n    for record in (reply, detail):\n        tracking = record.get(\"tracking\") or {}\n        if (record.get(\"dispatch\", dispatch) != dispatch\n                or record.get(\"physical_state_changed\", changed) is not changed\n                or record.get(\"physics_advanced\", advanced) is not advanced\n                or record.get(\"execution_status\") not in execution\n                or record.get(\"obstruction\") or not isinstance(tracking, dict) or tracking.get(\"stalled\")):\n            return outcome(\"locked\", phase, \"conflicting_receipt\")\n    if declined:\n        if (reply.get(\"declined\") is not True or reply.get(\"completed\") is not True\n                or changed is not False or state != previous or not reply.get(\"reason\")\n                or reply.get(\"recoverable\") is False or detail.get(\"recoverable\") is False\n                or reply.get(\"plan_id\") or reply.get(\"assessment\") or reply.get(\"action_completed\")\n                or any(row.get(\"code\") in (\"execution_returned\", \"completed\", \"verified\")\n                       for row in (reply, detail))):\n            return outcome(\"locked\", phase, \"ambiguous_decline\")\n        return outcome(\"blocked\", phase, reply.get(\"reason\") or \"declined\")\n    if (status != \"completed\" or reply.get(\"completed\") is not True\n            or reply.get(\"declined\") or detail.get(\"code\") == \"declined\" or state != expected\n            or changed is not motion):\n        return outcome(\"locked\", phase, reply.get(\"error\") or status or \"unknown\")\n    return None\n\n\ndef scalar(value):\n    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)\n\n\ndef pair(values):\n    return (isinstance(values, list) and len(values) == 2\n            and all(scalar(x) for x in values))\n\n\ndef settle_stance():\n    # Only the public kinematic readout is available here. Native support\n    # checks still own weight bearing. A hold never licenses a new exposure.\n    for attempt in range(3):\n        robot = robo.observe()[\"robot\"]\n        rates = robot.get(\"dq_rad_s\")\n        if (not isinstance(rates, list) or len(rates) != 29 or\n                not all(scalar(x) for x in rates) or\n                not robot[\"base_T\"][2][2] > math.cos(math.radians(20.))):\n            return outcome(\"blocked\", \"reposition\", \"unverified_stance\")\n        if max(abs(x) for x in rates) <= .20:\n            return None\n        if attempt < 2:\n            failure = issue(robo.call(\"hold\", seconds=.30), \"settle\", \"free\")\n            if failure:\n                return failure\n    return outcome(\"blocked\", \"reposition\", \"stance_unsettled\")\n\n\ndef aligned(view):\n    guide = view.get(\"guidance\") or {}\n    axis = guide.get(\"normal_robot_xy\")\n    edge = view.get(\"edge_projection_m\")\n    if (view.get(\"registered\") is not True or guide.get(\"source\") != \"registered_region\"\n            or not pair(axis) or not pair(edge) or abs(math.hypot(*axis) - 1.) > .01):\n        return False\n    # Use arm length and the live loaded standoff from this exposure.\n    if not all(scalar(guide.get(k)) for k in (\"target_distance_m\", \"range_m\", \"side_m\", \"max_extension_m\")):\n        return False\n    target = guide[\"target_distance_m\"]\n    # A grasp near one edge of the reach envelope can close on only one\n    # side. Screen lateral offset in both the chair and current base frames.\n    center_y = guide[\"range_m\"] * axis[1] + guide[\"side_m\"] * axis[0]\n    axis_yaw = math.atan2(axis[1], axis[0])\n    departure = axis_yaw + math.atan2(edge[1], max(2.045, edge[0] + .155))\n    side = \"left\" if departure > 0. else \"right\"\n    space = (guide.get(\"observed_side_distance_m\") or {}).get(side)\n    # Prefer an in-place grasp to another lateral step in a blind aisle.\n    # Unknown side clearance is never positive evidence for extra sway.\n    if space is not None and (not scalar(space) or space < .35):\n        return False\n    return (0 < target and abs(guide[\"range_m\"] - target) <= .08\n            and guide[\"range_m\"] < guide[\"max_extension_m\"]\n            and abs(guide[\"side_m\"]) <= .050 and abs(center_y) <= .082\n            and abs(axis_yaw) <= .15 and abs(departure) <= .16)\n\n\ndef adjustment(view, rejected):\n    guide = view.get(\"guidance\") or {}\n    yaw = guide.get(\"yaw_rad\", view.get(\"bearing_rad\"))\n    if not scalar(yaw):\n        return None\n    xy = guide.get(\"xy_m\", [0., 0.])\n    if not pair(xy):\n        return None\n    dx, dy = xy\n    bearing = view.get(\"bearing_rad\")\n    if (guide.get(\"source\") == \"partial_depth_navigation_only\" and scalar(bearing)\n            and all(scalar(guide.get(k)) for k in (\"target_distance_m\", \"range_m\", \"side_m\"))\n            and guide[\"range_m\"] > .1):\n        # Keep a little room to raise the wrists. Remove the portion of\n        # the pixel bearing already accounted for by the lateral step.\n        advance = max(0., min(.045, guide[\"target_distance_m\"] - .445))\n        dx += advance * math.cos(yaw)\n        dy += advance * math.sin(yaw)\n        yaw = .55 * yaw + .45 * (bearing - math.atan2(guide[\"side_m\"], guide[\"range_m\"]))\n    elif guide.get(\"source\") == \"registered_region\" and pair(guide.get(\"normal_robot_xy\")):\n        axis = guide[\"normal_robot_xy\"]\n        yaw = math.atan2(axis[1], axis[0])\n        edge = view.get(\"edge_projection_m\")\n        if pair(edge) and abs(yaw + math.atan2(edge[1], max(2.045,edge[0]+.155))) > .16:\n            yaw += .5 * math.atan2(edge[1],max(2.045,edge[0]+.155))\n            dx, dy = -.095, 0.\n    # A rejected reach may need a different elbow/torso posture. Prefer a\n    # real standoff change over a marginal step to obtain another exposure.\n    if math.hypot(dx, dy) < .05 and abs(yaw) < .09:\n        if rejected and guide.get(\"source\") == \"registered_region\":\n            distance = guide[\"range_m\"]\n            shift = -.065 if distance < guide[\"target_distance_m\"] else .055\n            dx, dy = [shift * v for v in guide[\"normal_robot_xy\"]]\n        elif view.get(\"registered\") is not True or not pair(view.get(\"edge_projection_m\")):\n            dx, dy = -.12, 0.  # widen field of view\n        elif guide.get(\"source\") == \"registered_region\" and not aligned(view):\n            dx -= .075 * math.cos(yaw)\n            dy -= .075 * math.sin(yaw)\n        else:\n            return None\n    clearance = guide.get(\"observed_side_distance_m\") or {}\n    side = clearance.get(\"left\" if dy > 0 else \"right\")\n    if side is not None and side < .35 and abs(dy) > .01:\n        return None\n    if math.hypot(dx, dy) > .85:\n        return None\n    return [dx, dy], max(-1.35, min(1.35, yaw))\n\n\ndef grasp_supported(robot):\n    # Encoder resistance is a readiness signal. Only the independent judge\n    # has the continuous bilateral contact record.\n    hands = robot[\"hands\"]\n    for key in (\"left\", \"right\"):\n        hand = hands[key]\n        cmd, enc = hand[\"command_rad\"], hand[\"encoder_rad\"]\n        if len(cmd) != 6 or len(enc) != 6:\n            return False\n        # Require simultaneous opposition of the thumb group and another digit.\n        diff = [cmd[i] - enc[i] for i in range(6)]\n        if not all(scalar(x) for x in diff) or min(max(diff[:2]), max(diff[2:])) < .01:\n            return False\n    span = math.sqrt(sum((hands[\"left\"][\"fk\"][j][3] - hands[\"right\"][\"fk\"][j][3]) ** 2\n                         for j in range(3)))\n    return .18 < span < .80\n\n\ndef transport(view, plan):\n    gap, offset = view[\"edge_projection_m\"]\n    if gap <= 0 or abs(offset) > .40:\n        return outcome(\"blocked\", \"route\", \"desk_outside_corridor\")\n    pose = view.get(\"registered_pose\")\n    if (not isinstance(pose, list) or len(pose) != 4\n            or not all(isinstance(row, list) and len(row) == 4 and all(scalar(x) for x in row)\n                       for row in pose)\n            or math.hypot(pose[0][2], pose[1][2]) < .9):\n        return outcome(\"blocked\", \"route\", \"invalid_chair_axis\")\n    # The chair can lag the palm line and relax after release. Carry the\n    # parking allowance through the walk instead of reaching after a stop.\n    # Leave space for rolling after the fingers open. The engineering\n    # tolerance never reduces the commanded two-metre minimum.\n    distance = max(2.045, gap + .155)\n    if math.hypot(distance, offset) > 2.75:\n        return outcome(\"blocked\", \"route\", \"route_outside_single_push\")\n    reply = robo.call(\"move_bimanual\", plan_id=plan)\n    failure = issue(reply, \"grip\", \"grip\", True)\n    if failure:\n        return failure\n    robot = robo.observe()[\"robot\"]\n    if not grasp_supported(robot):\n        return outcome(\"blocked\", \"grip\", \"grasp_unconfirmed\")\n    # The registered chair axis is world-aligned. Rotate the planned\n    # displacement into the robot frame at the instant of the push.\n    base = robot[\"base_T\"]\n    theta = math.atan2(pose[1][2], pose[0][2]) - math.atan2(base[1][0], base[0][0])\n    c, s = math.cos(theta), math.sin(theta)\n    xy = [distance*c - offset*s, distance*s + offset*c]\n    if c < .90 or not pair(xy) or abs(math.atan2(xy[1], xy[0])) > .19:\n        return outcome(\"blocked\", \"push\", \"heading_changed\")\n    ctx[\"push_xy_m\"] = xy\n    # The displacement already contains the full lateral correction. Avoid\n    # imposing the full travel bearing a second time on the loaded wrists.\n    yaw = .45 * math.atan2(offset, distance)\n    ctx[\"push_yaw_rad\"] = yaw\n    push = robo.call(\"push_bimanual\", xy_m=xy, yaw_rad=yaw)\n    failure = issue(push, \"push\", \"push\", True)\n    if failure:\n        return failure\n    palms = push.get(\"palm_mean_xy_m\")\n    if not pair(palms) or c*palms[0] + s*palms[1] <= 0:\n        return outcome(\"blocked\", \"push\", \"progress_unconfirmed\")\n    # One changed-state view. Use desk-relative geometry, never palm travel\n    # as proof the chair moved. No pulling back on a loaded contact.\n    check = robo.call(\"observe\", mode=\"capture\")\n    failure = issue(check, \"arrival\", \"push\")\n    if failure:\n        return failure\n    end = robo.observe()[\"vision\"]\n    if (end.get(\"status\") != \"captured\" or end.get(\"stale\") is not False\n            or not end.get(\"frame_id\") or end[\"frame_id\"] == view[\"frame_id\"]):\n        return outcome(\"blocked\", \"arrival\", \"no_fresh_arrival_frame\")\n    edge = end.get(\"edge_projection_m\")\n    normal = (end.get(\"guidance\") or {}).get(\"normal_robot_xy\")\n    if (end.get(\"registered\") is True and pair(edge) and pair(normal)\n            and abs(math.hypot(*normal) - 1.) < .01 and normal[0] > .90\n            and push.get(\"estimated_weak\") == [False, False]\n            and grasp_supported(robo.observe()[\"robot\"])):\n        progress = gap - edge[0]\n        ctx[\"estimated_chair_advance_m\"] = progress\n        extra = min(2.025 - progress, .13 + edge[0])\n        if .005 <= extra <= .08:\n            fine = robo.call(\"fine_translation\", xy_m=[x * extra for x in normal])\n            failure = issue(fine, \"align\", \"push\", True)\n            if failure:\n                return failure\n    release = robo.call(\"release_bimanual\", withdraw_m=.155, raise_m=.115)\n    failure = issue(release, \"release\", \"released\", True)\n    if failure:\n        return failure\n    if release.get(\"released\") is not True:\n        return outcome(\"locked\", \"release\", \"release_unconfirmed\")\n    # Verify the independent parking result only after an actual dwell.\n    rest = robo.call(\"hold\", seconds=3.6)\n    failure = issue(rest, \"hold\", \"released\")\n    if failure:\n        return failure\n    if robo.observe()[\"task\"].get(\"success\") is True:\n        return outcome(\"verified\", \"park\", \"independent_task_success\")\n    return outcome(\"blocked\", \"park\", \"parking_not_accepted\")\n\n\ndef park():\n    initial = robo.observe()\n    signal = stop_signal(initial)\n    if signal or stop_signal(initial.get(\"outcome\", {})):\n        return outcome(\"locked\", \"entry\", signal or \"initial_stop\")\n    if initial[\"task\"].get(\"id\") != \"chair_push\" or initial[\"robot\"][\"control_phase\"] != \"free\":\n        return outcome(\"blocked\", \"entry\", \"fresh_chair_push_required\")\n    first = ctx.get(\"initial_rgb\", initial[\"vision\"])\n    if (first.get(\"status\") != \"captured\" or first.get(\"stale\") is not False\n            or first.get(\"frame_id\") != initial[\"vision\"].get(\"frame_id\")):\n        return outcome(\"blocked\", \"entry\", \"initial_frame_mismatch\")\n    frames = []\n    ctx[\"approach_frames\"] = frames\n    # Up to 8 stance changes, leaving the tenth exposure for arrival.\n    for step in range(9):\n        view = robo.observe()[\"vision\"]\n        frame = view.get(\"frame_id\")\n        if (view.get(\"status\") != \"captured\" or view.get(\"stale\") is not False\n                or not frame or frame in frames):\n            return outcome(\"blocked\", \"approach\", \"fresh_frame_required\")\n        frames.append(frame)\n        rejected = False\n        if aligned(view):\n            preview = robo.call(\"preview_bimanual\", observation_id=frame)\n            failure = issue(preview, \"preview\", \"free\")\n            if failure and failure[\"status\"] == \"locked\":\n                return failure\n            if not failure:\n                current = robo.observe()[\"vision\"]\n                if (current.get(\"frame_id\") != frame or current.get(\"stale\") is not False\n                        or preview.get(\"observation_id\") != frame or preview.get(\"preview\") is not True):\n                    return outcome(\"locked\", \"preview\", \"plan_not_bound_to_frame\")\n                assessment = preview.get(\"assessment\") or {}\n                tilt, support = assessment.get(\"max_tilt_deg\"), assessment.get(\"capture_margin_mm\")\n                if (preview.get(\"plan_id\") and assessment.get(\"feasible\") is True\n                        and assessment.get(\"issues\") == [] and scalar(assessment.get(\"com_margin_mm\"))\n                        and assessment[\"com_margin_mm\"] > 0.\n                        and scalar(tilt) and 0 <= tilt < 20. and scalar(support) and support > 0):\n                    return transport(view, preview[\"plan_id\"])\n            rejected = True\n            ctx[\"last_preview\"] = failure or preview.get(\"assessment\")\n        request = adjustment(view, rejected)\n        if step == 8 or not request:\n            return outcome(\"blocked\", \"approach\", \"no_viable_stance\")\n        change = robo.call(\"change_stance\", xy_m=request[0], yaw_rad=request[1])\n        failure = issue(change, \"reposition\", \"free\", True)\n        if failure:\n            return failure\n        moved, turn = change.get(\"actual_xy_m\"), change.get(\"actual_yaw_rad\")\n        if (not pair(moved) or not scalar(turn)\n                or (math.hypot(*moved) < .02 and abs(turn) < .04)):\n            return outcome(\"blocked\", \"reposition\", \"no_measured_progress\")\n        failure = settle_stance()\n        if failure:\n            return failure\n        capture = robo.call(\"observe\", mode=\"capture\")\n        failure = issue(capture, \"capture\", \"free\")\n        if failure:\n            return failure\n\n\nctx[\"success\"] = False\nctx[\"outcome\"] = park()\nctx[\"success\"] = ctx[\"outcome\"][\"status\"] == \"verified\"\n",
+          "id": "execute",
+          "post": {
+            "all": [
+              {
+                "eq": [
+                  {
+                    "path": "ctx.outcome.status"
+                  },
+                  "verified"
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "ctx.success"
+                  },
+                  true
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.success"
+                  },
+                  true
+                ]
+              }
+            ]
+          },
+          "pre": {
+            "all": [
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.id"
+                  },
+                  "chair_push"
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.success"
+                  },
+                  false
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "ctx.initial_rgb.status"
+                  },
+                  "captured"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "code": "stage.run_cell('execute')",
+      "id": "chair_push",
+      "post": {
+        "all": [
+          {
+            "eq": [
+              {
+                "path": "ctx.outcome.status"
+              },
+              "verified"
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "ctx.success"
+              },
+              true
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "obs.task.success"
+              },
+              true
+            ]
+          }
+        ]
+      },
+      "pre": {
+        "all": [
+          {
+            "eq": [
+              {
+                "path": "obs.task.id"
+              },
+              "chair_push"
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "obs.task.success"
+              },
+              false
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "task_id": "chair_push"
+}

@@ -1,5 +1,22 @@
 # Metatron Middle
 
+**[从零复现 OneCode 与部署 R1](REPRODUCE.zh-CN.md)** · [六个程序与八份仿真记录](onecodes/README.md) · [版本索引](onecodes/index.json)
+
+在 Linux 和 Python 3.10 环境中，从仓库根目录运行下列命令。第一条会校验文件，在独立的 `.venv` 安装或复用离线检查依赖，并核对六份程序、已封存结果和适配层。无需 GPU 或机器人。
+
+```bash
+bash tools/quickstart.sh
+.venv/bin/python -IB tools/offline.py --onecode g0010
+```
+
+| 推荐 OneCode | 原始独立仿真结果 | 公开适配范围 |
+| --- | --- | --- |
+| [g0010 走近握椅](onecodes/programs/g0010-ready-grip) | 双手接触 144/144，保持握持 | R1 专用四工具声明匹配。提供[完整握椅分支](development/RSI-3.0-OneCode-20261227/adapter/r1/FULL_GRIP.zh-CN.md)的源码，原始现场包与设备绑定另备 |
+| [c0020 推椅停车](onecodes/programs/c0020-chair-push) | 轮座推进 2.0577 m，释放后停稳 6.24 s | runtime3 识别八工具协议，未开放真机推行 |
+| [d0030 原地右手提杯](onecodes/programs/d0030-right-lift) | 杯心末态上升 94.76 mm，持稳 2.08 s | 七工具静态收件，限提杯阶段，未绑定真机执行端 |
+
+也可以将编号换为 `g0001`、`c0006`、`c0012` 或 `all`。只有标准库时用 `python3 -IB onecodes/verify.py` 核对历史证据。所有结果均来自开发仿真。公开仓库没有分发完整仿真宿主、轨迹和现场运行包，不能由这些样本推断泛化成功率。详见[适用范围与复现条件](REPRODUCE.zh-CN.md#catalog)。
+
 **[中文部署教程｜环境配置、官方权重、TensorRT、G1 连接与 OneCode 测试](DEPLOYMENT.zh-CN.md)**
 
 首次使用先做[离线收件](DEPLOYMENT.zh-CN.md#package)。构建本机引擎后请查看[受控站点的依赖清单](DEPLOYMENT.zh-CN.md#site)，确认哪些步骤还需要现场发布包。
@@ -45,7 +62,7 @@ python3 -m venv .venv
 .venv/bin/python -IB tools/offline.py --package /path/to/onecode.zip
 ```
 
-无参数检查覆盖 runtime3 的 3 套契约及独立 R1 工具声明，共 12 个不同工具名，另执行 34 项模拟依赖检查和 7 项临时文件与执行锁测试。依赖原始设备采样的历史用例未纳入公开检查。原生代码的现场部署还需要独立的模型、软硬件依赖和站点核验。
+无参数检查覆盖 runtime3 的 3 套契约及独立 R1 工具声明，共 12 个不同工具名，另执行 34 项模拟依赖检查和 7 项临时文件与执行锁测试，再逐一核对六份内置程序。依赖原始设备采样的历史用例未纳入公开检查。清点现场依赖可用 `python3 -IB tools/check_site.py --details`。各清单的预期差异见[站点文件核对](REPRODUCE.zh-CN.md#install)。
 
 同名 `chair_approach_grip` 的 g0001 与 g0010 使用不同的工具摘要。`protocol_known` 只反映 runtime3 注册表。`r1_tool_schema_match` 只核对 [R1 工具声明](development/RSI-3.0-OneCode-20261227/candidates/ready_grip/tools.json)及任务 ID，未核对现场执行权、仿真闭合凭据和安装资格。
 

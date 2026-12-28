@@ -1,0 +1,77 @@
+{
+  "accepted_terminal": "park",
+  "control_graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "controller": "c2f9d3ccf0e76ab9aaf5a3ec2bb2e0dec03a0ee7e6e9a1d49b09c2b19af3f4e2",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "owner": "9ec8710f63b7156712e42f5acc63f357af774aa6222cda59c4f84fa8ba5dde49",
+    "simulation_space": "rgbd",
+    "task": "chair_push",
+    "tool_contract": "d34d1986a9eacf6f7a5a0767e5cf3e65e744e46cbdab6f8d22804a1d4178f6c5"
+  },
+  "folder": "historical/c0006-push",
+  "group": "historical",
+  "manifest_version": 1,
+  "original_selector": "chair_push",
+  "production_release": false,
+  "program": "onecode.json",
+  "program_file_sha256": "a5ec40b982d4e7b75dd79a85a4b57575079aa5eb004aa5ddae6bfcb0506f41c2",
+  "program_sha256": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+  "program_version": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+  "release_in_task": true,
+  "requires_existing_simulation_host": true,
+  "robot_output": false,
+  "runs": [
+    {
+      "accepted": true,
+      "feedback": null,
+      "id": "r3-c0006-13316",
+      "natural_start": null,
+      "receipt_sha256": "f03c112cafa070ebe1a344e288f81918b75ef75396fe9dced13024a6042eecb2",
+      "runtime_program_sha256": "51667a958518666254b5a37b7e4ca894f9ef5157828249449cb467f5807723fc",
+      "seed": 13316,
+      "timed_accepted": null
+    },
+    {
+      "accepted": true,
+      "feedback": "kinematic-feedback/1",
+      "id": "r3-c0008-13316",
+      "natural_start": null,
+      "receipt_sha256": "96749b949efffdc5d44b6a5a59d36a92d3a4688460d42bb421731c8a15dd2e6f",
+      "runtime_program_sha256": "5b2c8a3983110dc61182778e4543d605a9fdb82c20fbf377377df8f443481eb8",
+      "seed": 13316,
+      "timed_accepted": null
+    }
+  ],
+  "schema_version": 2,
+  "selector": "chair_push",
+  "simulation_only": true,
+  "source": "verified_candidate",
+  "source_files": [
+    "source/00_initial.py",
+    "source/01_task.py"
+  ],
+  "task_id": "chair_push",
+  "terminal_description": "完成推椅、主动释放、撤手和停车。",
+  "terminal_phase": "released",
+  "title": "早期整程推椅，含 c0008 反馈对照",
+  "tool_contract": "d34d1986a9eacf6f7a5a0767e5cf3e65e744e46cbdab6f8d22804a1d4178f6c5",
+  "tool_count": 8,
+  "tool_file_sha256": "5318f92d60cc09c9586cf14ca2fdcd810808b16bf6f61c405735f795c75c1b57",
+  "tool_names": [
+    "change_stance",
+    "fine_translation",
+    "hold",
+    "move_bimanual",
+    "observe",
+    "preview_bimanual",
+    "push_bimanual",
+    "release_bimanual"
+  ],
+  "tools": "tools.json"
+}

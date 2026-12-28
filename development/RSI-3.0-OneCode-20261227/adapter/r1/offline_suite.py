@@ -65,6 +65,8 @@ def run(package,info):
             script("preparation","production_boundary.py")
             execute("handover",[sys.executable,"-IBu",HERE.parent/"runtime3/tests/test_custody.py"])
             script("selected-program","port_contract.py",package)
+            if info.get("package_sha256")=="b81a4d8f1f500d7307aefa74c924ea72757497936e4df8a2896c52895e9ac3d6":
+                script("full-grip","full_grip.py",package)
         record["passed"]=True
     except (Exception,KeyboardInterrupt) as exc:
         record["passed"]=False

@@ -1,0 +1,228 @@
+{
+  "code": "for stage_id in task.stage_ids():\n    task.run_stage(stage_id)",
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "controller": "9a8f7594c4492491d9ecd73d26ba722fcb5bdf959b59f25ce81eac4106ef04e9",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "simulation_space": "rgbd",
+    "task": "chair_approach_grip",
+    "tool_contract": "2760b70498819aede63174d7da6e643452505325d56dbebd4992868120004d80"
+  },
+  "execution_policy": "experiment-capabilities/1",
+  "feedback_policy": {
+    "foot_force_estimation": false,
+    "foot_force_feedback": false,
+    "force_derived_readiness": false,
+    "force_fields_required": [],
+    "hand_fields": [
+      "fk",
+      "wrist_fk",
+      "encoder_rad",
+      "command_rad"
+    ],
+    "independent_scoring": "original_environment_only",
+    "pressure_admission": false,
+    "robot_fields": [
+      "time_s",
+      "base_T",
+      "q_rad",
+      "dq_rad_s",
+      "hands",
+      "control_phase",
+      "kinematic_ready"
+    ],
+    "source_sha256": "820323c37b633ff7317dff756710d98a338369d68dc7cfc9d8dccdb476e901d4",
+    "version": "kinematic-feedback/1"
+  },
+  "frame_policy": "single_exposure_per_action_state",
+  "initial_observation_required": true,
+  "origin": {
+    "kind": "development_candidate",
+    "simulation_only": true
+  },
+  "planning": {
+    "complete": true,
+    "mode": "stagewise",
+    "overall_intent": "从自然垂臂开始，原地预演并抬手入镜，停稳后同帧注册椅背和双手，按需前移一次，再预演、握稳并保持。"
+  },
+  "schema_version": 2,
+  "stages": [
+    {
+      "cells": [
+        {
+          "code": "result = robo.call('observe', mode='capture')\nctx['initial_rgb'] = result['observation']['vision']",
+          "id": "capture",
+          "post": {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('capture')",
+      "id": "__initial_rgb",
+      "post": {
+        "eq": [
+          {
+            "path": "ctx.initial_rgb.status"
+          },
+          "captured"
+        ]
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "\"\"\"RSI 3.0, v2 cell. Optional single forward approach, then the original r08 grasp to secure.\"\"\"\n\n\ndef outcome(status, phase, reason):\n    return {\"status\": status, \"phase\": phase, \"reason\": reason}\n\n\ndef stop_signal(row):\n    # Only explicit owner/receipt fields. Do not inspect historical context\n    # or infer a dispatch from time spent in planning.\n    if not isinstance(row, dict):\n        return \"invalid_receipt\"\n    for key in (\"physical_state_unknown\", \"stop_run\", \"physical_lock\",\n                \"stop_reason\", \"stopped_reason\", \"error\"):\n        if row.get(key):\n            return key\n    for key in (\"status\", \"code\", \"execution_status\", \"reason\"):\n        value = row.get(key)\n        if value in (\"emergency_stop\", \"control_stop\", \"attitude_protection\",\n                     \"predicted_angle_protection\", \"hardware_angle_protection\",\n                     \"simulation_angle_protection\", \"unknown\", \"execution_unknown\",\n                     \"physical_state_unknown\", \"transport_lost\", \"timeout\", \"disconnected\"):\n            return value\n    return None\n\n\ndef issue(reply, phase, expected, motion=False):\n    # The worker also sets completed=True on declined. Never infer dispatch\n    # from this bit or turn a lost RPC into a second physical action.\n    sample = robo.observe()\n    if not isinstance(reply, dict) or not isinstance(sample, dict):\n        return outcome(\"locked\", phase, \"unconfirmed_state\")\n    detail = reply.get(\"outcome\", {})\n    observed = reply.get(\"observation\", {})\n    for row in (reply, observed, sample):\n        signal = stop_signal(row) or stop_signal(row.get(\"outcome\", {}))\n        if signal:\n            return outcome(\"locked\", phase, signal)\n    state = sample[\"robot\"][\"control_phase\"]\n    changed = reply.get(\"physical_state_changed\")\n    status = reply.get(\"status\")\n    declined = status == \"declined\"\n    previous = \"free\" if phase == \"grip\" else expected\n    robot = observed.get(\"robot\", {})\n    if not isinstance(robot, dict) or robot.get(\"control_phase\", state) != state:\n        return outcome(\"locked\", phase, \"phase_mismatch\")\n    # r08 advances physics while exposing, previewing. A cached\n    # preview can be instantaneous. Neither case changes the action epoch.\n    advanced = reply.get(\"physics_advanced\")\n    if not isinstance(advanced, bool) or (not declined and phase != \"preview\" and not advanced):\n        return outcome(\"locked\", phase, \"unconfirmed_clock\")\n    dispatch = \"complete\" if motion and not declined else \"none\"\n    execution = (None, \"completed\") if motion else (None, \"not_applicable\", \"completed\")\n    if declined:\n        execution = (None, \"not_started\", \"not_applicable\")\n    for record in (reply, detail):\n        tracking = record.get(\"tracking\") or {}\n        if (record.get(\"dispatch\", dispatch) != dispatch\n                or record.get(\"physical_state_changed\", changed) is not changed\n                or record.get(\"physics_advanced\", advanced) is not advanced\n                or record.get(\"execution_status\") not in execution\n                or record.get(\"obstruction\") or not isinstance(tracking, dict) or tracking.get(\"stalled\")):\n            return outcome(\"locked\", phase, \"conflicting_receipt\")\n    if declined:\n        if (reply.get(\"declined\") is not True or reply.get(\"completed\") is not True\n                or changed is not False or state != previous or not reply.get(\"reason\")\n                or reply.get(\"recoverable\") is False or detail.get(\"recoverable\") is False\n                or reply.get(\"plan_id\") or reply.get(\"assessment\") or reply.get(\"action_completed\")\n                or any(row.get(\"code\") in (\"execution_returned\", \"completed\", \"verified\")\n                       for row in (reply, detail))):\n            return outcome(\"locked\", phase, \"ambiguous_decline\")\n        return outcome(\"blocked\", phase, reply.get(\"reason\") or \"declined\")\n    if (status != \"completed\" or reply.get(\"completed\") is not True\n            or reply.get(\"declined\") or detail.get(\"code\") == \"declined\" or state != expected\n            or changed is not motion):\n        return outcome(\"locked\", phase, reply.get(\"error\") or status or \"unknown\")\n    return None\n\n\ndef scalar(value):\n    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)\n\n\ndef pair(values):\n    return (isinstance(values, list) and len(values) == 2\n            and all(scalar(x) for x in values))\n\n\ndef grasp_supported(robot):\n    # Encoder resistance is a readiness signal. Only the independent judge\n    # has the continuous bilateral contact record.\n    hands = robot[\"hands\"]\n    for key in (\"left\", \"right\"):\n        hand = hands[key]\n        cmd, enc = hand[\"command_rad\"], hand[\"encoder_rad\"]\n        if len(cmd) != 6 or len(enc) != 6:\n            return False\n        # Require simultaneous opposition of the thumb group and another digit.\n        diff = [cmd[i] - enc[i] for i in range(6)]\n        if not all(scalar(x) for x in diff) or min(max(diff[:2]), max(diff[2:])) < .01:\n            return False\n    span = math.sqrt(sum((hands[\"left\"][\"fk\"][j][3] - hands[\"right\"][\"fk\"][j][3]) ** 2\n                         for j in range(3)))\n    return .18 < span < .80\n\n\ndef standing(robot):\n    rates, base = robot.get(\"dq_rad_s\"), robot.get(\"base_T\")\n    return (robot.get(\"kinematic_ready\") is True and isinstance(rates, list)\n            and len(rates) == 29 and all(scalar(x) and abs(x) <= .20 for x in rates)\n            and isinstance(base, list) and len(base) == 4 and isinstance(base[2], list)\n            and len(base[2]) == 4 and scalar(base[2][2])\n            and base[2][2] > math.cos(math.radians(20.)))\n\n\ndef validate_view(view, frames):\n    key = view.get(\"frame_id\")\n    if (not key or key in frames or view.get(\"status\") != \"captured\" or view.get(\"stale\") is not False):\n        return \"fresh_frame_required\"\n    if view.get(\"registered\") is not True:\n        return view.get(\"reason\") or \"backrest_not_registered\"\n    if view.get(\"source\") != \"sam3_wapr_rgbd\" or view.get(\"calibration\") != \"current\":\n        return \"current_alignment_required\"\n    if view.get(\"calibration_qualified\") is not False:\n        return \"unexpected_simulation_calibration\"\n    regs = view.get(\"registration_frames\") or {}\n    for name in (\"chair\", \"left\", \"right\"):\n        if not isinstance(regs, dict) or regs.get(name) != key:\n            return name + \"_registration_missing_or_stale\"\n    g = view.get(\"guidance\") or {}\n    axis = g.get(\"normal_robot_xy\")\n    if (g.get(\"source\") != \"registered_region\" or not pair(axis) or abs(math.hypot(*axis) - 1.) > .01\n            or not all(scalar(g.get(k)) for k in (\"target_distance_m\", \"range_m\", \"side_m\", \"max_extension_m\"))\n            or min(g[\"target_distance_m\"], g[\"range_m\"], g[\"max_extension_m\"]) <= 0):\n        return \"invalid_reach_geometry\"\n    return None\n\n\ndef aligned(g):\n    # Keep c0006 reach and yaw tests. A desk / parking route isn't a grip prerequisite.\n    axis = g[\"normal_robot_xy\"]\n    center_y = g[\"range_m\"] * axis[1] + g[\"side_m\"] * axis[0]\n    return (abs(g[\"range_m\"] - g[\"target_distance_m\"]) <= .08\n            and g[\"range_m\"] < g[\"max_extension_m\"] and abs(g[\"side_m\"]) <= .050\n            and abs(center_y) <= .082 and abs(math.atan2(axis[1], axis[0])) <= .15)\n\n\ndef forward(g):\n    xy = g.get(\"xy_m\")\n    axis = g[\"normal_robot_xy\"]\n    yaw = math.atan2(axis[1], axis[0])\n    if (not pair(xy) or xy[0] < .02 or not .05 <= math.hypot(*xy) <= .56 or abs(yaw) > .35):\n        return None\n    space = (g.get(\"observed_side_distance_m\") or {}).get(\"left\" if xy[1] > 0 else \"right\")\n    if abs(xy[1]) > .01 and space is not None and (not scalar(space) or space < .35):\n        return None\n    # On short diagonals, reserve a little more space in front of the\n    # chair and allow for incomplete lateral progress. Recheck the new frame.\n    if .07<=xy[0]<=.18 and .08<=abs(xy[1])<=.18 and abs(yaw)<.10:\n        return [xy[0],1.13*xy[1]],0.\n    return xy, 0. if abs(yaw)<.10 else yaw\n\n\ndef reach(frame):\n    preview = robo.call(\"preview_bimanual\", observation_id=frame)\n    failure = issue(preview, \"preview\", \"free\")\n    if failure:\n        return failure\n    state = robo.observe()\n    view = state[\"vision\"]\n    if (view.get(\"frame_id\") != frame or validate_view(view, []) or preview.get(\"observation_id\") != frame\n            or preview.get(\"preview\") is not True):\n        return outcome(\"locked\", \"preview\", \"plan_not_bound_to_frame\")\n    a = preview.get(\"assessment\") or {}\n    ctx[\"preview_issues\"] = a.get(\"issues\", [])\n    if a.get(\"feasible\") is not True or a.get(\"issues\") != []:\n        return outcome(\"blocked\", \"preview\", \"preview_infeasible\")\n    if (not scalar(a.get(\"max_tilt_deg\")) or not 0 <= a[\"max_tilt_deg\"] < 20.):\n        return outcome(\"blocked\", \"preview\", \"preview_tilt_unacceptable\")\n    if (not all(scalar(a.get(k)) and a[k] > 0 for k in (\"com_margin_mm\", \"capture_margin_mm\"))\n            or not standing(state[\"robot\"])):\n        return outcome(\"blocked\", \"preview\", \"kinematic_stance_unconfirmed\")\n    plan = preview.get(\"plan_id\")\n    if not isinstance(plan, str) or not plan:\n        return outcome(\"locked\", \"preview\", \"plan_missing\")\n    ctx[\"plan_id\"] = plan\n    result = robo.call(\"move_bimanual\", plan_id=plan)\n    failure = issue(result, \"grip\", \"grip\", True)\n    if failure:\n        return failure\n    final = robo.observe()\n    ctx[\"terminal\"] = \"grip\"\n    if not grasp_supported(final[\"robot\"]):\n        return outcome(\"blocked\", \"secure\", \"grasp_unconfirmed\")\n    if final[\"task\"].get(\"id\") != \"chair_approach_grip\" or final[\"task\"].get(\"success\") is not True:\n        return outcome(\"blocked\", \"secure\", \"independent_grip_not_verified\")\n    return outcome(\"verified\", \"secure\", \"independent_grip_verified\")\n\n\n# Explicit empty-hand choices. The same worker may preflight up to three\n# options on the original single exposure. Only OneCode selects one to run.\nview_profiles = [\n    [[.153,.213,-.091,-.76,1.8],[.232,.184,-.048,-.30,1.7]],\n    [[.215,.210,-.044,-.21,2.8]],\n    [[.193,.211,-.037,-.30,2.7]]\n]\n\n\ndef enter_view(initial,frame):\n    robot=initial['robot']\n    if not standing(robot):\n        return outcome('blocked','entry','kinematic_stance_unconfirmed')\n    if (not frame or initial['vision'].get('stale') is not False or\n            initial['vision'].get('source')!='sam3_wapr_rgbd'):\n        return outcome('blocked','entry','fresh_initial_frame_required')\n    ctx['view_attempts']=[]\n    for profile in view_profiles:\n        preview=robo.call('preview_bimanual',observation_id=frame,motion='view_ready',profile=profile)\n        failure=issue(preview,'preview','free')\n        if failure:\n            return failure\n        if (preview.get('motion')!='view_ready' or preview.get('observation_id')!=frame or\n                preview.get('reference_version')!='fixed-stance-view/1' or preview.get('prefix_ticks')!=35 or\n                preview.get('preview') is not True or not preview.get('reference_sha256')):\n            return outcome('locked','view_preview','view_reference_mismatch')\n        assessment=preview.get('assessment') or {}\n        ctx['view_attempts'].append(dict(profile=profile,issues=assessment.get('issues')))\n        if assessment.get('feasible') is not True or assessment.get('issues')!=[]:\n            continue\n        if (not preview.get('plan_id') or not standing(robo.observe()['robot']) or\n                not 0<=assessment.get('max_tilt_deg',21)<20 or\n                min(assessment.get('capture_margin_mm',0),assessment.get('com_margin_mm',0))<=0):\n            return outcome('blocked','view_preview','invalid_view_plan')\n        result=robo.call('move_bimanual',plan_id=preview['plan_id'])\n        failure=issue(result,'view_ready','free',True)\n        if failure:\n            return failure\n        state=robo.observe()\n        if (result.get('motion')!='view_ready' or result.get('plan_id')!=preview['plan_id'] or\n                result.get('reference_sha256')!=preview['reference_sha256'] or\n                state['vision'].get('stale') is not True):\n            return outcome('locked','view_ready','unconfirmed_reference')\n        metrics=result.get('assessment') or {}\n        ctx['view_ready']=metrics\n        if (result.get('view_ready') is not True or metrics.get('passed') is not True or\n                not standing(state['robot'])):\n            return outcome('blocked','view_ready','view_stability_not_verified')\n        return issue(robo.call('observe',mode='capture'),'capture','free')\n    return outcome('blocked','view_preview','no_safe_profile')\n\n\ndef approach_grip():\n    initial = robo.observe()\n    signal = stop_signal(initial)\n    if signal or stop_signal(initial.get(\"outcome\", {})):\n        return outcome(\"locked\", \"entry\", signal or \"initial_stop\")\n    if (initial[\"task\"].get(\"id\") != \"chair_approach_grip\" or initial[\"task\"].get(\"success\") is not False\n            or initial[\"robot\"].get(\"control_phase\") != \"free\"):\n        return outcome(\"blocked\", \"entry\", \"fresh_grip_task_required\")\n    first = ctx.get(\"initial_rgb\", {})\n    if first.get(\"status\") != \"captured\" or first.get(\"frame_id\") != initial[\"vision\"].get(\"frame_id\"):\n        return outcome(\"blocked\", \"entry\", \"initial_frame_mismatch\")\n    failure=enter_view(initial,first.get('frame_id'))\n    if failure:\n        return failure\n    frames = [first.get('frame_id')]\n    ctx[\"approach_frames\"] = frames\n    for step in range(2):\n        sample = robo.observe()\n        view, robot = sample[\"vision\"], sample[\"robot\"]\n        if not standing(robot):\n            return outcome(\"blocked\", \"stance\", \"kinematic_stance_unconfirmed\")\n        reason = validate_view(view, frames)\n        if reason:\n            return outcome(\"blocked\", \"registration\", reason)\n        frames.append(view[\"frame_id\"])\n        guide = view[\"guidance\"]\n        if aligned(guide):\n            return reach(view[\"frame_id\"])\n        if step:\n            return outcome(\"blocked\", \"stance\", \"landing_outside_grasp_range\")\n        request = forward(guide)\n        if not request:\n            return outcome(\"blocked\", \"approach\", \"outside_single_forward_approach\")\n        palms=[.151,.222,-.018,-.315,1.72]\n        entry='compact' if math.hypot(*request[0])<=.23 else 'raised'\n        change = robo.call(\"change_stance\", xy_m=request[0], yaw_rad=request[1],approach_palms=palms,entry=entry)\n        failure = issue(change, \"reposition\", \"free\", True)\n        if failure:\n            return failure\n        preparation=change.get('entry') or {}\n        if entry=='compact' and (preparation.get('frame_id')!=view['frame_id'] or\n                (preparation.get('preview') or {}).get('feasible') is not True or\n                not preparation.get('reference_sha256') or not 0<=preparation.get('body_translation_m',1.)<=.03):\n            return outcome('locked','reposition','entry_reference_unconfirmed')\n        proof=change.get('transit_input') or {}\n        if (proof.get('frame_id')!=view['frame_id'] or proof.get('waypoint')!=palms or\n                proof.get('before')!=proof.get('after') or not proof.get('before') or\n                proof.get('initial_same') is not True or proof.get('changed_slots')!=[3,4] or\n                proof.get('motion_authorized') is not False):\n            return outcome('locked','reposition','approach_reference_unconfirmed')\n        moved, turn = change.get(\"actual_xy_m\"), change.get(\"actual_yaw_rad\")\n        if not pair(moved) or not scalar(turn) or moved[0] < .02:\n            return outcome(\"blocked\", \"reposition\", \"no_measured_forward_progress\")\n        after = robo.observe()\n        if after[\"vision\"].get(\"stale\") is not True:\n            return outcome(\"locked\", \"reposition\", \"old_frame_not_invalidated\")\n        if not standing(after[\"robot\"]):\n            return outcome(\"blocked\", \"reposition\", \"stance_unsettled\")\n        failure = issue(robo.call(\"observe\", mode=\"capture\"), \"capture\", \"free\")\n        if failure:\n            return failure\n    return outcome(\"blocked\", \"stance\", \"no_viable_stance\")\n\n\nctx[\"success\"] = False\nctx[\"outcome\"] = approach_grip()\nctx[\"success\"] = ctx[\"outcome\"][\"status\"] == \"verified\"\n",
+          "id": "execute",
+          "post": {
+            "all": [
+              {
+                "eq": [
+                  {
+                    "path": "ctx.outcome.status"
+                  },
+                  "verified"
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "ctx.success"
+                  },
+                  true
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.success"
+                  },
+                  true
+                ]
+              }
+            ]
+          },
+          "pre": {
+            "all": [
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.id"
+                  },
+                  "chair_approach_grip"
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.success"
+                  },
+                  false
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "ctx.initial_rgb.status"
+                  },
+                  "captured"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "code": "stage.run_cell('execute')",
+      "id": "chair_approach_grip",
+      "post": {
+        "all": [
+          {
+            "eq": [
+              {
+                "path": "ctx.outcome.status"
+              },
+              "verified"
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "ctx.success"
+              },
+              true
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "obs.task.success"
+              },
+              true
+            ]
+          }
+        ]
+      },
+      "pre": {
+        "all": [
+          {
+            "eq": [
+              {
+                "path": "obs.task.id"
+              },
+              "chair_approach_grip"
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "obs.task.success"
+              },
+              false
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "task_id": "chair_approach_grip",
+  "view_ready": {
+    "first_motion": "view_ready",
+    "foot_force_feedback": false,
+    "hand_slots": [
+      3,
+      4
+    ],
+    "helper": "94afb9eba0ad8a16c1b7d0ef1fef019ca464ab2c80073625c56f13ba6996d3dd",
+    "hold_ticks": 100,
+    "natural_start": "natural-inward/2",
+    "prefix_ticks": 35,
+    "reference": "R1-direct-pose",
+    "requires_bound_preview": true,
+    "stance": "fixed",
+    "terminal": "grip",
+    "version": "fixed-stance-view/1"
+  }
+}

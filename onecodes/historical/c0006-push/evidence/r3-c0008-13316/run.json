@@ -1,0 +1,53 @@
+{
+  "control": {
+    "actor_hz": 50,
+    "arm_servo": false,
+    "auxiliary_torque": false,
+    "body_dofs": 29,
+    "feedback": "five_point_only",
+    "fingers": "Revo2",
+    "gait": "FK11",
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "history": "submitted",
+    "history_samples": 8,
+    "ik": "preview_only",
+    "owner": "Metatron",
+    "pd": "graph_native",
+    "planted": "R1-direct-pose",
+    "schema": "single-metatron-onecode/2",
+    "simulation_only": true
+  },
+  "excerpt": "Only selected report and binding fields. result.json and closed.json are unchanged.",
+  "feedback_policy": "kinematic-feedback/1",
+  "foot_force_feedback": false,
+  "natural_start": null,
+  "program_sha256": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+  "raw_trajectories_included": false,
+  "receipt_sha256": "96749b949efffdc5d44b6a5a59d36a92d3a4688460d42bb421731c8a15dd2e6f",
+  "run": "r3-c0008-13316",
+  "runner": {
+    "accepted": true,
+    "classification": "development_only",
+    "elapsed_wall_s": 136.27805344700027,
+    "independent_frozen": false,
+    "independent_initial": true,
+    "program_version": "5b2c8a3983110dc61182778e4543d605a9fdb82c20fbf377377df8f443481eb8",
+    "reconciliation": {
+      "issues": [],
+      "status": "RECONCILED"
+    },
+    "robot_output": false,
+    "runtime_wall_s": 136.283015068002,
+    "status": "passed",
+    "timed_accepted": null,
+    "worker_exit_code": 0
+  },
+  "runtime_sha256": "869de0e4d7896886d320faf37993c575bbaa71bc83d3133c1dc40362783b7ef6",
+  "seed": 13316,
+  "simulation_only": true,
+  "source_binding_sha256": "bb538dbd7ff33c1a49ffc092019fe402e1ae5a1d1731c9e5b4e2280fbe5c1d91",
+  "source_report_sha256": "b97fc9dc3bee400823ce24185b2e8ae966441b50f33abac3e227b4176a0ce89b",
+  "task_id": "chair_push",
+  "tool_contract": "d34d1986a9eacf6f7a5a0767e5cf3e65e744e46cbdab6f8d22804a1d4178f6c5",
+  "verified_receipt_files": 57
+}

@@ -1,0 +1,96 @@
+{
+  "accepted": true,
+  "gates": {
+    "grasp_verified": true,
+    "sustained_both_hands": true,
+    "parked_two_metres": true,
+    "passed_release": true,
+    "protected": true,
+    "unassisted": true,
+    "supported": true,
+    "safe_body": true
+  },
+  "wheel_m": 2.035841619769962,
+  "seat_m": 2.041999282029079,
+  "samples": 5200,
+  "both": 5200,
+  "by_side": [
+    5200,
+    5200
+  ],
+  "start": 13448,
+  "stop": 18648,
+  "first_gap_s": null,
+  "stable_hold_s": 8.159999999992579,
+  "under": 8,
+  "ground": 10,
+  "park_center": true,
+  "contact_free": true,
+  "max_progress_m": 2.0880394376922826,
+  "method": {
+    "original_parking": {
+      "time": 55.29999999998595,
+      "remaining_m": 0.0,
+      "supported": false,
+      "touching": false,
+      "rolling_contact_s": 13.999999999987267,
+      "progress_under_hand_m": 1.936412515616179,
+      "pushed": true
+    },
+    "source": "rsi_office.chair_tidy_task.ChairParkingGoal",
+    "initial": [
+      [
+        -2.2267590728891986,
+        -0.07906266853272867,
+        0.02607204565069828
+      ],
+      [
+        -2.2271669028165517,
+        -0.07978284834447999,
+        0.4345640442916349
+      ],
+      [
+        -3.0292924399832595,
+        -0.21993768870441582,
+        0.7890958197308499
+      ]
+    ]
+  },
+  "task": "chair_push",
+  "seed": 13316,
+  "mode": "validate",
+  "frames": 3,
+  "moves": 1,
+  "previews": 1,
+  "stopped": null,
+  "simulation_only": true,
+  "robot_output": false,
+  "simulation_s": 55.29999999998595,
+  "tilt": {
+    "hardware_limit_deg": 29.79,
+    "limit_deg": 20.0,
+    "peak_deg": {
+      "torso": 15.723543439468388,
+      "pelvis": 10.781233439383094
+    },
+    "peak_at": {
+      "torso": {
+        "phase": "clear",
+        "time_s": 49.725
+      },
+      "pelvis": {
+        "phase": "raise",
+        "time_s": 28.285
+      }
+    },
+    "stop": null,
+    "samples": 22120,
+    "within_limit": true
+  },
+  "restores": 0,
+  "unassisted": true,
+  "policy_gpu": "CUDAExecutionProvider",
+  "commands": 9,
+  "timed_accepted": null,
+  "error": null
+}

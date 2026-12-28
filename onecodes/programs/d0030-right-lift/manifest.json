@@ -1,0 +1,67 @@
+{
+  "accepted_terminal": "right_lift_hold",
+  "auto_release": false,
+  "control_graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+  "dependencies": {
+    "agent_hand": "D01.forehand_030/1 + ReachProvider/2",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "controller": "09ea97ef0bb03250c2c919b421a71334cd3922e2bea1cf1bc1f7e00832891160",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "fe2799f8151ac4439d57f7b4f2673dc0b61fe21c61ecfb20698cc5c33b5abd8a",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "simulation_space": "rgbd",
+    "task": "d01_right_lift",
+    "tool_contract": "79850c5dbbe653a82926eead456d14ae642337fab19953f11a31458cd97a6957"
+  },
+  "folder": "programs/d0030-right-lift",
+  "group": "programs",
+  "manifest_version": 1,
+  "original_selector": "d01_parity/B/f9fa70c70892ac8f",
+  "production_release": false,
+  "program": "onecode.json",
+  "program_file_sha256": "1cae905de6c619aad96a7422f412465ae96d714eda2e9b70844659c43f33b54b",
+  "program_sha256": "f9fa70c70892ac8ff516765556f1c48929064d3653b608b56f7cfad2763e0d02",
+  "program_version": "f9fa70c70892ac8ff516765556f1c48929064d3653b608b56f7cfad2763e0d02",
+  "release_in_task": false,
+  "requires_existing_simulation_host": true,
+  "robot_output": false,
+  "runs": [
+    {
+      "accepted": true,
+      "feedback": "kinematic-feedback/1",
+      "id": "r3-d0030-1810301",
+      "natural_start": "natural-inward/2",
+      "receipt_sha256": "70c6818736d8e83d1a95e35acc3beb143bebe4545f4203f46b86f2f934916b43",
+      "runtime_program_sha256": "f9fa70c70892ac8ff516765556f1c48929064d3653b608b56f7cfad2763e0d02",
+      "seed": 1810301,
+      "timed_accepted": null
+    }
+  ],
+  "schema_version": 2,
+  "selector": "d01_right_lift",
+  "simulation_only": true,
+  "source": "verified_candidate",
+  "source_files": [
+    "source/00_initial.py",
+    "source/01_task.py"
+  ],
+  "task_id": "d01_right_lift",
+  "terminal_description": "仅右手提起持稳。结束不松杯，不放盘，不开门。",
+  "terminal_phase": "right_lift_hold",
+  "title": "原地右手提起纸杯并持稳",
+  "tool_contract": "79850c5dbbe653a82926eead456d14ae642337fab19953f11a31458cd97a6957",
+  "tool_count": 7,
+  "tool_file_sha256": "c48b13df132737e9409c96b0dd79d9f540c9c378d32cad9f9db14dfdf0dfbc01",
+  "tool_names": [
+    "generate_grasps",
+    "hold",
+    "move_bimanual",
+    "observe",
+    "preview_bimanual",
+    "register_support_surface",
+    "rigid_hand_path"
+  ],
+  "tools": "tools.json"
+}

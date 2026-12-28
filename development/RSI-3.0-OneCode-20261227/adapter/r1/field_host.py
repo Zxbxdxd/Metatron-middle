@@ -345,6 +345,7 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None,prepare_o
                                      "hands.bin","spread-preview.json","spread-result.json","view-audit.json",
                                      "after-raise-projection.json","compact-result.json","grip-readback.json",
                                      "walk-preview.json","walk-result.json","after-walk-projection.json",
+                                     "grip-plan.json","grip-execution.json","landing.json","onecode-result.json",
                                      "offer-8.json","offer-1.json","offer-7.json","offer-2.json","offer-3.json"):
                             if (out/name).is_file():
                                 ensure((out/name).resolve()==out/name,"evidence_path_changed")

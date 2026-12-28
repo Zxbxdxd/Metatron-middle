@@ -1,0 +1,80 @@
+{
+  "change_stance": {
+    "description": "仅在首次预演前前移一次，可伴随横向和偏航对齐。原生停稳后旧帧失效。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "xy_m": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "yaw_rad": {
+          "maximum": 0.35,
+          "minimum": -0.35,
+          "type": "number"
+        }
+      },
+      "required": [
+        "xy_m",
+        "yaw_rad"
+      ],
+      "type": "object"
+    }
+  },
+  "move_bimanual": {
+    "description": "只消费当前计划一次，原五段握持至 secure，由独立环境判定 task.success，终态 grip。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "plan_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "type": "object"
+    }
+  },
+  "observe": {
+    "description": "每个站位只曝光一次，返回椅背与双手的 registration_frames。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "capture"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "type": "object"
+    }
+  },
+  "preview_bimanual": {
+    "description": "当前帧三项注册齐备才可预演，保留不可达原因，预演后禁止换站。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id"
+      ],
+      "type": "object"
+    }
+  }
+}

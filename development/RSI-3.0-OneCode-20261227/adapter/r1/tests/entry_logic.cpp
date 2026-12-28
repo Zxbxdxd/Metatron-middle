@@ -544,6 +544,16 @@ int main(int argc,char**argv){
     }
     // Both positive paths and the restricted view path use private
     // files, a deterministic clock, and no publisher implementation.
+    {
+        Case x(k,false);x.op.raised=true;x.op.shot=2;x.op.permits[Compact]=88;
+        x.submit(Grip,510);
+        assert(x.op.rejected==3 && x.op.frozen && !x.op.gripped && !testbus::pairs);
+    }
+    {
+        Case x(k,false);x.op.raised=true;x.op.walked=true;x.op.shot=2;
+        x.submit(Grip,510);
+        assert(x.op.rejected==3 && !x.op.gripped && !testbus::pairs);
+    }
     for(int test:{0,1,2,3}){
         Case x(k,true,true);
         auto prefix=fs::path(argv[1])/("simulated-"+std::to_string(test));

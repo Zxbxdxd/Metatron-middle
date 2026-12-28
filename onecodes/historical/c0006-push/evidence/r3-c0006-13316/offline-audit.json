@@ -1,0 +1,265 @@
+{
+  "run": "r3-c0006-13316",
+  "task": "chair_push",
+  "seed": 13316,
+  "candidate": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+  "episode": "4e568a4a7b8743e880694e7c2c673741",
+  "receipt_files": 57,
+  "program_status": "passed",
+  "task_success": true,
+  "accepted": true,
+  "timed_accepted": null,
+  "classification": "development_only",
+  "method_verified": true,
+  "attempts": 1,
+  "simulation_s": 55.3,
+  "elapsed_s": 138.26795765899988,
+  "outcome": {
+    "phase": "park",
+    "reason": "independent_task_success",
+    "status": "verified"
+  },
+  "failure_kind": null,
+  "skill_counts": {
+    "observe": 3,
+    "change_stance": 1,
+    "preview_bimanual": 1,
+    "move_bimanual": 1,
+    "push_bimanual": 1,
+    "release_bimanual": 1,
+    "hold": 1
+  },
+  "tilt": {
+    "hardware_limit_deg": 29.79,
+    "limit_deg": 20.0,
+    "peak_deg": {
+      "torso": 15.723543439468388,
+      "pelvis": 10.781233439383094
+    },
+    "peak_at": {
+      "torso": {
+        "phase": "clear",
+        "time_s": 49.725
+      },
+      "pelvis": {
+        "phase": "raise",
+        "time_s": 28.285
+      }
+    },
+    "stop": null,
+    "samples": 22120,
+    "within_limit": true
+  },
+  "stopped": null,
+  "independent_metrics": {
+    "gates": {
+      "grasp_verified": true,
+      "sustained_both_hands": true,
+      "parked_two_metres": true,
+      "passed_release": true,
+      "protected": true,
+      "unassisted": true,
+      "supported": true,
+      "safe_body": true
+    },
+    "wheel_m": 2.035841619769962,
+    "seat_m": 2.041999282029079,
+    "both": 5200,
+    "samples": 5200,
+    "by_side": [
+      5200,
+      5200
+    ],
+    "stable_hold_s": 8.159999999992579,
+    "park_center": true,
+    "contact_free": true,
+    "first_gap_s": null,
+    "accepted": true,
+    "under": 8,
+    "ground": 10
+  },
+  "native": {
+    "inferences": 2765,
+    "packets_committed": 2765,
+    "motor_steps": 22120,
+    "complete_trace": true,
+    "limited_packets": 108,
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "gains": "native_fp32",
+    "submitted_history_equal": true,
+    "body_references_equal": true,
+    "first_substeps_checked": 2765,
+    "first_substep_unclipped_max_error": 0.0,
+    "unmatched_first_substep_axes": 0,
+    "motor_steps_per_packet": 8,
+    "terminal": null,
+    "fault": null,
+    "joint_feedback": {
+      "stance_settle": {
+        "packets": 34,
+        "seconds": 0.68,
+        "peak_abs_dq_rad_s": 0.5690490208531215,
+        "rms_dq_rad_s": 0.0735460094679607,
+        "peak_target_step_rad": 0.05195470154285431,
+        "peak_measured_step_rad": 0.011551892206303316
+      },
+      "raise": {
+        "packets": 136,
+        "seconds": 2.72,
+        "peak_abs_dq_rad_s": 0.6815795994989899,
+        "rms_dq_rad_s": 0.12178716433035483,
+        "peak_target_step_rad": 0.036211758852005005,
+        "peak_measured_step_rad": 0.013604606396246957
+      },
+      "secure": {
+        "packets": 18,
+        "seconds": 0.36,
+        "peak_abs_dq_rad_s": 0.13485622566252556,
+        "rms_dq_rad_s": 0.02619216810887467,
+        "peak_target_step_rad": 0.009436935186386108,
+        "peak_measured_step_rad": 0.0026384042386514706
+      },
+      "push": {
+        "packets": 553,
+        "seconds": 11.06,
+        "peak_abs_dq_rad_s": 6.270145499336003,
+        "rms_dq_rad_s": 0.45976053269953854,
+        "peak_target_step_rad": 0.6027886746883392,
+        "peak_measured_step_rad": 0.12162570128839134
+      },
+      "contact_settle": {
+        "packets": 20,
+        "seconds": 0.4,
+        "peak_abs_dq_rad_s": 1.0335960927306,
+        "rms_dq_rad_s": 0.26680138686030624,
+        "peak_target_step_rad": 0.08310979884117842,
+        "peak_measured_step_rad": 0.020269088289822546
+      },
+      "open": {
+        "packets": 38,
+        "seconds": 0.76,
+        "peak_abs_dq_rad_s": 1.0139857887703188,
+        "rms_dq_rad_s": 0.13315554495604437,
+        "peak_target_step_rad": 0.04987168312072754,
+        "peak_measured_step_rad": 0.019965953868638753
+      },
+      "withdraw": {
+        "packets": 47,
+        "seconds": 0.9400000000000001,
+        "peak_abs_dq_rad_s": 0.7547254055320634,
+        "rms_dq_rad_s": 0.17335559629006245,
+        "peak_target_step_rad": 0.06982851028442383,
+        "peak_measured_step_rad": 0.015108085130671856
+      },
+      "hold": {
+        "packets": 180,
+        "seconds": 3.6,
+        "peak_abs_dq_rad_s": 0.021372402765357113,
+        "rms_dq_rad_s": 0.0020647097415939144,
+        "peak_target_step_rad": 0.0009678900241851807,
+        "peak_measured_step_rad": 0.0004264418342720955
+      },
+      "final_hold_1s": {
+        "packets": 50,
+        "seconds": 1.0,
+        "peak_abs_dq_rad_s": 0.003098355007371469,
+        "rms_dq_rad_s": 0.000253950298753382,
+        "peak_target_step_rad": 0.00013715028762817383,
+        "peak_measured_step_rad": 6.185208657119579e-05
+      }
+    },
+    "measured_soles": {
+      "stance_settle": {
+        "samples": 272,
+        "both_positive": 272,
+        "total_positive": 272,
+        "median_N": [
+          182.9,
+          165.6
+        ]
+      },
+      "secure": {
+        "samples": 144,
+        "both_positive": 144,
+        "total_positive": 144,
+        "median_N": [
+          206.1,
+          138.2
+        ]
+      },
+      "push": {
+        "samples": 4424,
+        "both_positive": 3063,
+        "total_positive": 4424,
+        "median_N": [
+          208.5,
+          129.5
+        ]
+      },
+      "contact_settle": {
+        "samples": 160,
+        "both_positive": 160,
+        "total_positive": 160,
+        "median_N": [
+          239.9,
+          96.6
+        ]
+      },
+      "open": {
+        "samples": 304,
+        "both_positive": 304,
+        "total_positive": 304,
+        "median_N": [
+          209.5,
+          131.5
+        ]
+      },
+      "withdraw": {
+        "samples": 376,
+        "both_positive": 376,
+        "total_positive": 376,
+        "median_N": [
+          218.6,
+          130.3
+        ]
+      },
+      "hold": {
+        "samples": 1440,
+        "both_positive": 1440,
+        "total_positive": 1440,
+        "median_N": [
+          214.1,
+          134.7
+        ]
+      }
+    }
+  },
+  "gpu_idle_on_close": true,
+  "engineering_distance": {
+    "protocol": "chair-travel-review/1",
+    "criterion": "minimum",
+    "target_m": 2.0,
+    "tolerance_m": 0.02,
+    "provisional": true,
+    "minimum_m": 1.98,
+    "measurements": {
+      "wheel_m": {
+        "value_m": 2.035841619769962,
+        "shortfall_mm": 0.0,
+        "meets_distance": true,
+        "status": "reached"
+      },
+      "seat_m": {
+        "value_m": 2.041999282029079,
+        "shortfall_mm": 0.0,
+        "meets_distance": true,
+        "status": "reached"
+      }
+    },
+    "meets_distance": true,
+    "strict_parking": true,
+    "other_failed_gates": []
+  },
+  "contact_incidents": [],
+  "parking_desk_contact": false
+}

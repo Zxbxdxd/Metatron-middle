@@ -40,13 +40,18 @@ def main():
     cli.add_argument("--login",action="store_true")
     cli.add_argument("--spread-5",action="store_true",help="仅搭配 --feet。S 站稳后等 O 确认双臂各外展 5° 参考，停稳后再 V")
     cli.add_argument("--track-palms",action="store_true",help="试验选项。O、A 的末段使用有界的双手位置参考跟踪，仅搭配 --feet")
-    cli.add_argument("--to-view",action="store_true",help="仅测到抬手后的第二次 V。禁用 P、W、G，仍需重新承托后 X 退出")
+    scope=cli.add_mutually_exclusive_group()
+    scope.add_argument("--to-view",action="store_true",help="仅测到抬手后的第二次 V。禁用 P、W、G，仍需重新承托后 X 退出")
+    scope.add_argument("--full-grip",action="store_true",help="完整握椅。含双肩外展和双掌跟踪，按原包选择已对齐或一次换站，G 后持续保持")
     cli.add_argument("--hands-clear",action="store_true",help="仅限 --feet。确认吊架独立承托、双手空载上电、全范围净空、监护及急停就位，授权 S 前检查并按需张手一次")
     args=cli.parse_args()
     ensure(not args.login or args.feet or args.prepare,"--login 只适用于现场前台")
     ensure(not args.spread_5 or args.feet,"--spread-5 仅限 --feet 现场前台")
     ensure(not args.track_palms or args.feet,"--track-palms 仅限 --feet 现场前台")
     ensure(not args.to_view or args.feet,"--to-view 仅限 --feet 现场前台")
+    ensure(not args.full_grip or args.feet,"--full-grip 仅限 --feet 现场前台")
+    if args.full_grip:
+        args.spread_5=args.track_palms=True
     ensure(not args.hands_clear or args.feet,"--hands-clear 仅限 --feet 现场前台")
     path=select(args.package,args.check)
     info,program,tools=load(path)
@@ -77,6 +82,9 @@ def main():
         print("仅准备 R1 现场依赖，完成即退出。D 会撤去原厂支撑，I 恢复相机数据服务，M 会触发手部重新枚举。"
               "仅在独立承托全重、双手上电空载、净空、监护和急停到位时确认。",flush=True)
     if args.feet:
+        if args.full_grip:
+            print("完整握椅模式。S → O → V → A → V。已对齐则预演 G，需换站时按提示确认 P 或直接 W，"
+                  "停稳后第三次 V 再预演 G。G 会驱动双手接触椅背，末段保持，不推行、不自动松手。",flush=True)
         if args.to_view:
             print("本轮只测到抬手后第二帧。禁用收臂、换站和握椅。"
                   "按 S 后不发手指指令，身体可能突然运动。",flush=True)
@@ -98,7 +106,8 @@ def main():
     return field_host.run("onecode" if args.feet or args.prepare else "onecode-standby",
                           login=args.login,prepare_only=args.prepare,hands_clear=args.hands_clear,
                           package=info,entry=Entry(bundle,info,program,tools,spread=args.spread_5,
-                                                  track_palms=args.track_palms,to_view=args.to_view,hands_clear=args.hands_clear))
+                                                  track_palms=args.track_palms,to_view=args.to_view,hands_clear=args.hands_clear,
+                                                  full_grip=args.full_grip))
 
 if __name__=="__main__":
     try:

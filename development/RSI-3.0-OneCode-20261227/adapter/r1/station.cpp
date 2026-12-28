@@ -271,6 +271,14 @@ struct Session {
         }
         return key;
     }
+    void require_operator_channel(){
+        // No task packet is legal before S. A retired parent cannot arm
+        // the station, even if its console window is still visible.
+        if(stats.standby)return;
+        pollfd channel{entry.fd,POLLIN,0};
+        const int count=poll(&channel,1,0);
+        check(count==0 && !channel.revents && !entry.cam_failed,"prestart_task_channel_closed");
+    }
     Sample wait_start(const fs::path& out){
         // No claim, service repair or mode switching is hidden in this process.
         auto& opening=entry.opening;
@@ -282,6 +290,7 @@ struct Session {
             std::cout<<"正在连续读取双手。请保持独立承托和净空，只有需要时才张手。X 取消。"<<std::endl;
             while(!opening.verified && !opening.drive_needed){
                 controls();
+                require_operator_channel();
                 check(now()<until,"opening_probe_timeout");
                 const auto s=current();
                 opening.inspect(s,now(),HandoffGate::still(s));
@@ -314,6 +323,7 @@ struct Session {
             bool noted=false;
             while(!entry.opening.verified){
                 controls();
+                require_operator_channel();
                 check(now()<until && linked() && entry.linked(),"opening_links_or_time");
                 auto s=current();
                 if(!entry.opening.started){
@@ -355,6 +365,7 @@ struct Session {
         };
         std::cout<<"等待连续静止反馈，尚未接管。"<<std::endl;
         for(;;){
+            require_operator_channel();
             controls();check(linked(),"subscriber_lost");
             check(now()<ready_until,"prestart_not_settled");
             auto at=current();
@@ -372,6 +383,7 @@ struct Session {
         check(tcflush(0,TCIFLUSH)==0,"clear_input");
         stats.prompt=now();
         for(;;){
+            require_operator_channel();
             auto s=current();check(linked(),"subscriber_lost");
             const bool ready=readiness(s);
             const auto input=controls();
@@ -408,6 +420,7 @@ struct Session {
                 check(s.mode==mode && s.source_gap_epoch==source_epoch && linked(),"handover_drift");
                 if(entry.opening.enabled)
                     check(opening.verified && (!require_hands||entry.linked()) && Opening::open(s),"hand_open_changed_after_key");
+                require_operator_channel();
                 guard.observe(s,true);bus.ownership();stats.first_key=key;
                 return s;
             }

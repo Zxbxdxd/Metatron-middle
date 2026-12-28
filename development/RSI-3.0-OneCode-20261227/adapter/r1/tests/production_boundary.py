@@ -54,6 +54,8 @@ def test_cli():
                      ["--sim","--track-palms"],["--prepare","--to-view"],
                      ["--offline","--to-view"],["--diagnose","--to-view"],
                      ["--diagnose","--login"],["--diagnose","--feet"],
+                     ["--feet","--full-grip","--to-view"],["--prepare","--full-grip"],
+                     ["--offline","--full-grip"],["--verify-standby","--full-grip"],
                      *([mode,"--hands-clear"] for mode in ("--prepare","--verify-standby","--posture",
                              "--check","--offline","--diagnose","--sim","--sim-plan"))):
             with patch.object(sys,"argv",["r1-chair.sh",*args]):
@@ -61,6 +63,13 @@ def test_cli():
                 except (ValueError,SystemExit):pass
                 else:raise AssertionError("mixed authority")
     for flags in ([],["--hands-clear"]):
+        with patch.object(field_host,"run",return_value=6) as official,patch.object(entry,"verify_local",return_value=None),\
+                patch.object(sys,"argv",["r1-chair.sh","--feet","--login","--full-grip",*flags]):
+            assert entry.main()==6
+            assert official.call_args.args==("onecode",)
+            selected=official.call_args.kwargs["entry"]
+            assert selected.full_grip and selected.spread and selected.track_palms and not selected.to_view
+            assert selected.hands_clear is bool(flags)
         with patch.object(field_host,"run",return_value=7) as run,patch.object(entry,"verify_local",return_value=None),\
                 patch.object(sys,"argv",["r1-chair.sh","--feet","--login","--spread-5","--track-palms","--to-view",*flags]):
             assert entry.main()==7
@@ -68,6 +77,7 @@ def test_cli():
             item=call.kwargs["entry"]
             assert call.args==("onecode",) and call.kwargs["hands_clear"] is bool(flags)
             assert item.hands_clear is bool(flags) and item.to_view and item.spread and item.track_palms
+            assert not item.full_grip
     for k in ("..","../hardware","/tmp","12345678/","0000000","x"*100):
         try:receipt_report.locate(k)
         except ValueError:pass

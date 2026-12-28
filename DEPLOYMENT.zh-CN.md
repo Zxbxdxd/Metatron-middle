@@ -1,5 +1,7 @@
 # 从下载到 G1 联调｜Metatron Middle 部署教程
 
+首次使用请先阅读[六个 OneCode 的快速复现、仿真准备和 R1 操作说明](REPRODUCE.zh-CN.md)。该指南包含公开仓库一键检查、每个任务的原始结果和站点缺件清单。本文继续详述模型、SDK 与 runtime3 的部署流程。
+
 本文以 [RSI 3.0 公开源码快照 d7cb0a9](https://github.com/Zxbxdxd/Metatron-middle/tree/d7cb0a9faf962e0588f3257c6b5abe8af6c2a986) 的 runtime3 为基础，已补充 2026-12-28 更新 · Linux x86-64 · G1 29 轴 · Metatron S0 · 37 输入 · TensorRT FP32
 
 **本教程的真机步骤仅适用于 runtime3。** [R1 自然垂臂握椅](development/RSI-3.0-OneCode-20261227/adapter/r1/README.zh-CN.md) 与 [Teleop 双臂对照](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/README.zh-CN.md) 有各自的执行端、依赖与现场范围。不要把后文的按键或吊架模式直接用于其他入口。
@@ -52,12 +54,12 @@ python3.10 -m venv .venv
 .venv/bin/python -IB tools/offline.py
 ```
 
-应看到 runtime3 的 4、8、9 三套工具数、R1 的 4 项工具声明及 `Ran 41 tests`、`OK`。这些是无设备测试，包括预检故障与执行锁的模拟用例。它们不使用模型、网线、相机或机器人。
+应看到 runtime3 的 4、8、9 三套工具数、R1 的 4 项工具声明、`Ran 41 tests`、`OK` 和 `Verified 6 OneCodes / 8 archived trials`。这些是无设备测试，包括预检故障与执行锁的模拟用例。它们不使用模型、网线、相机或机器人。
 
 <a id="package"></a>
 ## 2. 导入 OneCode，先离线确认程序和能力
 
-准备由任务方交付的 OneCode v2 ZIP 或目录。公开仓库包含 runtime3 的三套工具定义及独立 R1 声明，**未附完整任务 ZIP**。把文件放在仓库外，下面的文件名以握椅 g0001 为例。路径含空格也应保留双引号。
+仓库内已有[六个仿真程序及精选证据](onecodes/README.md)，可先运行 `.venv/bin/python -IB tools/offline.py --onecode all`。它们保持原始仿真权限，不能替代原站点完整任务 ZIP。另有任务方提供的单程序 OneCode v2 ZIP 或目录时，把文件放在仓库外，下面以握椅 g0001 为例。路径含空格也应保留双引号。
 
 ```bash
 export PKG="$LAB/packages/OneCode-chair-approach-grip-g0001.zip"
@@ -71,7 +73,8 @@ cd "$REPO"
 | --- | --- | ---: | --- |
 | g0001 | `chair_approach_grip` | 4 | 只有精确登记的原包可进入现场初始化与双手预演 |
 | g0010 | `chair_approach_grip` | 4 | R1 专用协议。离线收件看 `r1_tool_schema_match`。本教程中的 runtime3 现场命令不接收此版本 |
-| c0006 等推椅版本 | `chair_push` | 8 | 可以收件，未开放推行 |
+| c0006、c0012、c0020 | `chair_push` | 8 | 可以收件，未开放推行 |
+| d0030 | `d01_right_lift` | 7 | 可核对 D01 程序、工具和历史结果，未绑定实机执行端 |
 | 入炉候选 | `cam4_putin_oven2` | 9 | 选择器为 `putin_oven2`，可以收件，未开放实机动作 |
 
 - `protocol_known=true` 表示 runtime3 识别该工具契约。R1 的 g0010 可以同时返回 `protocol_known=false` 和 `r1_tool_schema_match=true`，只说明静态声明匹配 R1，不证明部署完成。`device_status=not_queried`、`motion_authorized=false`、`dispatchable=false` 是离线检查的正常结果。
@@ -546,7 +549,7 @@ ROS_DOMAIN_ID=3 ros2 topic info /camera/camera/depth/image_rect_raw --verbose
 
 ### 8.1 先列出缺件
 
-回到仓库根目录。下方代码只读文件和原始部署清单，**不启动任何设备程序，不修改摘要**。不把构建候选复制进公开仓库。在 2026-12-28 的公开快照中，`runtime.sha256` 的 147 项中有 96 项未打包、11 项因发布处理不同，`toolkit.sha256` 的 60 项中有 3 项未打包、5 项不同。这是下面两张清单的覆盖范围，另有程序内部校验。
+回到仓库根目录。可用 `python3 -IB tools/check_site.py --details` 一并核对 R1 和 runtime3。下方代码只读文件和原始部署清单，**不启动任何设备程序，不修改摘要**。不把构建候选复制进公开仓库。在本次公开快照中，runtime3 的 `runtime.sha256` 共 147 项，有 96 项未打包、11 项因发布处理不同。`toolkit.sha256` 共 60 项，有 3 项未打包、6 项不同，包含 D01 离线收件兼容修改。这是下面两张清单的覆盖范围，另有程序内部校验。
 
 ```bash
 cd "$REPO"

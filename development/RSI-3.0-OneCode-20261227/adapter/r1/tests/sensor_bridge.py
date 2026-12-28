@@ -51,7 +51,8 @@ class Buffer:
         kind,tok,n,epoch,limit,seq=self.permit=HEAD.unpack_from(raw)
         assert (kind,tok,n)==(self.ref.kind,self.ref.token,self.ref.count)
         self.plan=NS(kind=kind,nonce=tok,count=n)
-        assert len(self.samples)==n and limit>0 and seq>0 and epoch in (0,1,2)
+        assert len(self.samples)==n and limit>0 and seq>0 and epoch in (0,1,2,3)
+        if epoch==3:assert kind==service.GRIP
         return len(raw)
     def recv(self,n):
         if self.answer:

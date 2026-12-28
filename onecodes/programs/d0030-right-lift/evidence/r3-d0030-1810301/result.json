@@ -1,0 +1,75 @@
+{
+  "accepted": true,
+  "judged": true,
+  "evaluator": "independent-tabletop/2",
+  "metrics": {
+    "criterion": "08b0d8f33ba078c5c30c0be6d6ced84050d50a4a8baa06e3ed5372b5d36b07a4",
+    "continuous": true,
+    "picked": true,
+    "lifted": true,
+    "side_contact": true,
+    "independent_hold": true,
+    "airborne_s": 2.595,
+    "contact_s": 11.75,
+    "opposing_contact_s": 11.7425,
+    "hand_table_s": 0.375,
+    "max_horizontal_mm": 10.676509571313664,
+    "max_rise_mm": 101.33201562839534,
+    "terminal_rise_mm": 94.76080806774145,
+    "unplanned_body_contacts": 0,
+    "opposition": 1.0,
+    "top3mm_fraction": 0.0,
+    "mean_contact_height_mm": 56.30657123122765,
+    "palm_side_deg": 22.55048922134781,
+    "palm_pitch_deg": 17.727066955141794
+  },
+  "method_success": {
+    "observed_d01_forehand_revo2": true
+  },
+  "method_evidence": {
+    "name": "observed_d01_forehand_revo2",
+    "candidate": "d01-1df3a93cf4bb65739e375afe4d0d0b38",
+    "frame_id": "689f25683f2faa627cb4dab6",
+    "close_plan": "ad6a71408d53c0438868a09b493c6b21426e920eb471868b7d17cb9dfa6a1a3b",
+    "lift_plan": "0e24dfc6fc9edd3925776d8fdf40e988acbeccd130912206e0ba704e4ec61e40",
+    "verified": true,
+    "committed_finger_ticks": 83
+  },
+  "task": "d01_right_lift",
+  "seed": 1810301,
+  "mode": "validate",
+  "frames": 4,
+  "moves": 0,
+  "previews": 3,
+  "stopped": null,
+  "simulation_only": true,
+  "robot_output": false,
+  "simulation_s": 49.29999999999141,
+  "tilt": {
+    "hardware_limit_deg": 29.79,
+    "limit_deg": 20.0,
+    "peak_deg": {
+      "torso": 12.334580318891287,
+      "pelvis": 6.239606330335582
+    },
+    "peak_at": {
+      "torso": {
+        "phase": "initialize",
+        "time_s": 0.5975
+      },
+      "pelvis": {
+        "phase": "initialize",
+        "time_s": 0.01
+      }
+    },
+    "stop": null,
+    "samples": 19720,
+    "within_limit": true
+  },
+  "restores": 0,
+  "unassisted": true,
+  "policy_gpu": "CUDAExecutionProvider",
+  "commands": 17,
+  "timed_accepted": null,
+  "error": null
+}

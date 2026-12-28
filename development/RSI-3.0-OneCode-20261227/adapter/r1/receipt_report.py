@@ -96,6 +96,10 @@ def delivery(folder,r):
         raise ValueError("任务记录与写入审计不符")
     if audit.get("finger_delivery")!=r.get("finger_delivery"):
         raise ValueError("双手记录与写入审计不符")
+    if r.get("full_grip") and r.get("grip_execution") is not None:
+        if ("grip-execution.json" not in audit["files"] or
+                load(folder,"grip-execution.json",True)!=r["grip_execution"]):
+            raise ValueError("握椅执行证据不一致")
     keys=job.get("motion_keys_ns",[])
     pressed=keys[8] if len(keys)>8 else 0
     completed=job.get("spread_done",False)
@@ -212,6 +216,8 @@ def analyze(folder):
     result=dict(schema="rsi3-session-report/1",run=folder.name,scope=r["scope"],exit=r.get("exit"),
         preparation_only=r.get("preparation_only",False),preparation_completed=r.get("preparation_completed",False),
         to_view=r.get("to_view",False),view_scope_complete=r.get("view_scope_complete",False),
+        full_grip=r.get("full_grip",False),grip_execution=r.get("grip_execution"),
+        landing=r.get("landing"),grip_preview=r.get("grip_preview"),
         standing_input=r.get("standing_input"),
         reason=n.get("reason") or r.get("fault"),tool_error=r.get("tool_error"),
         startup_ms=r.get("startup_ms"),projection=r.get("after_raise_projection"),
@@ -238,6 +244,8 @@ def explain(data):
         return lines
     if data.get("to_view"):
         lines.append("范围上限为第二次 V，未授权换站或握椅。")
+    if data.get("full_grip"):
+        lines.append("完整握椅测试，最多换站一次，G 后保持。")
     if (not data["captures"] and not data.get("capture_attempts") and not any(data.get("captures_ns") or [])
             and data.get("verified_files") and data.get("scope")=="onecode"):
         lines.append("没有按 V 取景，双手和椅背尚未进入视觉识别。")
@@ -300,6 +308,8 @@ def explain(data):
             result=data["walk_result"]
             d,e=result["actual_xy_m"],result["delta_xy_mm"]
             lines.append(f'换站前向 / 侧向实测 {d[0]*1000:.1f} / {d[1]*1000:.1f} mm，相对请求差 {e[0]:+.1f} / {e[1]:+.1f} mm。')
+        if data.get("landing"):
+            lines.append(f'换站后连续停稳 {data["landing"]["quiet_s"]:.3f} 秒，旧帧已作废。')
         if data.get("after_walk_projection"):
             lines.append("落地后预计落入两路视野的手壳点数 "+str(data["after_walk_projection"])+"，仅依据编码器投影。")
         grip=data.get("grip_tracking") or {}
@@ -312,6 +322,17 @@ def explain(data):
         if grip.get("available"):
             lines.append("G 末段误差  "+"，".join(f'{label}掌 {grip[side]["mm"]:.2f} mm / {grip[side]["deg"]:.2f}°'
                 for side,label in (("left","左"),("right","右"))))
+        summary=data.get("grip_execution") or {}
+        if summary.get("entered"):
+            route="换站后新帧" if summary["route"]=="after_walk" else "原地对齐"
+            lines.append("G "+route+"，各段回读 / 计划  "+"，".join(
+                f'{s["name"]} {s["readbacks"]}/{s["planned"]}' for s in summary["stages"]))
+            lines.append(f'双手写入核对 {summary["finger_pairs"]} 对，末段持续反馈 {summary["hold_feedback_s"]:.2f} 秒。')
+            lines.append("五段指令和回读均完成，握稳待独立验收。" if summary["motion_complete"]
+                         else "五段动作或回读未确认完成。")
+            if summary["hold_warning"]:lines.append("保持期间出现手部跟随偏差或链路警告，请核对现场。")
+        elif data.get("full_grip") and data.get("grip_preview"):
+            lines.append("已完成 G 预演，未取得 G 执行确认。")
         for v in data.get("views") or []:
             if v["frame"]>1:
                 failures=[k for k,b in v.get("placement",{}).get("checks",{}).items() if not b]

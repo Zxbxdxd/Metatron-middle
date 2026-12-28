@@ -4,6 +4,14 @@
 
 ## 2026-12-28 适配层快照
 
+### 通过开发仿真的 OneCode 目录
+
+原始导出 `RSI-3.0-Passed-OneCodes-20261228.zip` 的 SHA-256 为 `ff6cf373bf83658dcb37bc8e20ae21f5a841e13e852af2bf89ab2a1f078f3ecb`。公开版把解压目录保存为 [onecodes/](onecodes/README.md)，79 个文件逐字节保留，包括内层摘要清单及换行属性。GitHub 整仓下载包与该原始导出是两种不同的压缩文件。
+
+本次包括 g0010、c0020、d0030 和历史 g0001、c0006、c0012。八份记录属于开发仿真，没有重新运行物理仿真，没有独立的示范时限通过结论。d0030 的阶段审核仅适用于原地提杯。详见[版本和证据说明](REPRODUCE.zh-CN.md#catalog)。
+
+公开版 [packages.py](development/RSI-3.0-OneCode-20261227/adapter/runtime3/packages.py) 增加了对 D01 字符串来源的受限解析，核对任务名和完整工具摘要，并限定为仿真输入。保留原站点的注册表、身份清单和运动权限。公开副本与原清单的差异可用 [check_site.py](tools/check_site.py) 核对。[快速检查](tools/quickstart.sh)只处理公开依赖和离线材料。
+
 ### R1 站立与入镜
 
 - 现场参考进程使用 [FieldLane](development/RSI-3.0-OneCode-20261227/adapter/r1/reference.py) 与[归正目标](development/RSI-3.0-OneCode-20261227/adapter/r1/torso_target.py)，保留实测输入和提交历史。用于核对首帧的仿真张量及原始传感器样本未随源码分发。
@@ -20,7 +28,7 @@
 
 ## 原始身份
 
-- [R1 运行清单](development/RSI-3.0-OneCode-20261227/adapter/r1/runtime.sha256) 文件摘要为 `c3a4803d84857aa15a6721915c2d61c3a51556bca16be1f0e21194f8be159f76`。
+- [R1 运行清单](development/RSI-3.0-OneCode-20261227/adapter/r1/runtime.sha256) 文件摘要为 `b6bde9ad5381907c3a44eaa711e74810ce1d6707bb6229e19ea8965b7eb687e2`。已同步 [g0010 完整握椅入口](development/RSI-3.0-OneCode-20261227/adapter/r1/FULL_GRIP.zh-CN.md)、分阶段回读和对应测试源码。未宣称实机握稳验收通过。
 - [Teleop 运行清单](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/runtime.sha256) 文件摘要为 `3c1721a01c84e7757049da8f50402389de0c07772c8788fef1fc08db2c481c5a`。
 
 - 原始 [runtime.sha256](development/RSI-3.0-OneCode-20261227/adapter/runtime3/runtime.sha256) 文件摘要为 `84282a11e2d1a609785c496e7d453cc08d600d5b3ceb3d5f77fdda55270f4e00`。

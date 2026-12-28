@@ -1,0 +1,221 @@
+{
+  "accepted": true,
+  "gates": {
+    "complete": true,
+    "arrival": true,
+    "dual_opposition": true,
+    "closed_fingers": true,
+    "both_feet": true,
+    "no_collision": true,
+    "protected": true,
+    "no_assistance": true,
+    "whole_body_safe": true,
+    "support_during_walk": true,
+    "both_when_stationary": true
+  },
+  "samples": 144,
+  "both": 144,
+  "by_side": [
+    144,
+    144
+  ],
+  "minimum_foot_N": [
+    174.1893122246557,
+    137.1183285542426
+  ],
+  "arrival": {
+    "raise": {
+      "left": {
+        "palm_mm": 0.9774227365666106,
+        "wrist_mm": 0.9778736610356747,
+        "rotation_rad": 0.001906069940197378,
+        "end_delta_mm": [
+          -0.8371164794231944,
+          0.5011436940747238,
+          -0.05870437568544773
+        ],
+        "ok": true
+      },
+      "right": {
+        "palm_mm": 2.0838365221879633,
+        "wrist_mm": 2.5643548786795005,
+        "rotation_rad": 0.012568741723251087,
+        "end_delta_mm": [
+          -0.013315875649233533,
+          -1.2115042633225048,
+          1.0040956351158314
+        ],
+        "ok": true
+      }
+    },
+    "over": {
+      "left": {
+        "palm_mm": 3.915220857206991,
+        "wrist_mm": 4.312366305225518,
+        "rotation_rad": 0.01120025575875917,
+        "end_delta_mm": [
+          2.063436047150091,
+          0.5931928434370626,
+          1.6787329690859387
+        ],
+        "ok": true
+      },
+      "right": {
+        "palm_mm": 5.882684504108177,
+        "wrist_mm": 6.528100142668,
+        "rotation_rad": 0.015960662152388942,
+        "end_delta_mm": [
+          2.857651374274184,
+          -0.05187814034224303,
+          4.269941140269129
+        ],
+        "ok": true
+      }
+    },
+    "lower": {
+      "left": {
+        "palm_mm": 0.9770151027868818,
+        "wrist_mm": 1.0086659915774427,
+        "rotation_rad": 0.0020955202759365826,
+        "end_delta_mm": [
+          -0.4763414683282008,
+          -0.12168869108464264,
+          -0.8443039613117431
+        ],
+        "ok": true
+      },
+      "right": {
+        "palm_mm": 7.023891011633465,
+        "wrist_mm": 8.267972961249415,
+        "rotation_rad": 0.03290522006061669,
+        "end_delta_mm": [
+          3.555753120474847,
+          3.0749734759358827,
+          4.523894412763574
+        ],
+        "ok": true
+      }
+    },
+    "grip": {
+      "left": {
+        "palm_mm": 3.8822474484391343,
+        "wrist_mm": 3.7778111958810965,
+        "rotation_rad": 0.005000907453036314,
+        "end_delta_mm": [
+          -1.5704781397642975,
+          0.8744980131076829,
+          3.260489450094828
+        ],
+        "ok": true
+      },
+      "right": {
+        "palm_mm": 7.467807242438379,
+        "wrist_mm": 8.51802021880526,
+        "rotation_rad": 0.028956625036982216,
+        "end_delta_mm": [
+          1.8002610043605927,
+          2.66921020556965,
+          6.300100083271976
+        ],
+        "ok": true
+      }
+    },
+    "secure": {
+      "left": {
+        "palm_mm": 2.3888440423722037,
+        "wrist_mm": 2.1472908530642343,
+        "rotation_rad": 0.01232895745108657,
+        "end_delta_mm": [
+          -0.18587406684833496,
+          -0.319438173089992,
+          2.1636435973577672
+        ],
+        "ok": true
+      },
+      "right": {
+        "palm_mm": 6.882350963331096,
+        "wrist_mm": 7.85032773764564,
+        "rotation_rad": 0.030269579652637654,
+        "end_delta_mm": [
+          3.7470358817905947,
+          2.2401692781583993,
+          5.25999575775471
+        ],
+        "ok": true
+      }
+    }
+  },
+  "closure": {
+    "left_grip": 0.4110663382735987,
+    "left_secure": 0.41142935655492996,
+    "right_grip": 0.4145598250310997,
+    "right_secure": 0.4135243976887164
+  },
+  "peak_foot_motion_mm": [
+    0.2975038859352548,
+    0.26461544360973543
+  ],
+  "peak_seat_motion_mm": 1.4363909579019292,
+  "extra_contact": [],
+  "peak_tilt": {
+    "torso": 15.412416215790945,
+    "pelvis": 10.769497138466107
+  },
+  "peak_substep_torque_change_nm": 1.4899937833805903,
+  "peak_reference_step_deg": 2.0747758283235083,
+  "first_reference_step_deg": 4.57059696048516,
+  "min_secure_digit_N": [
+    [
+      9.82879541224441,
+      8.792654603137095
+    ],
+    [
+      5.123119996966639,
+      6.009117949146891
+    ]
+  ],
+  "approach_contacts": [],
+  "minimum_total_foot_N": 107.42506972108504,
+  "fixed_minimum_N": [
+    150.26255910814427,
+    137.1183285542426
+  ],
+  "approach_s": 11.36,
+  "task": "chair_approach_grip",
+  "seed": 13316,
+  "mode": "validate",
+  "frames": 2,
+  "moves": 1,
+  "previews": 1,
+  "stopped": null,
+  "simulation_only": true,
+  "robot_output": false,
+  "simulation_s": 32.90000000000632,
+  "tilt": {
+    "hardware_limit_deg": 29.79,
+    "limit_deg": 20.0,
+    "peak_deg": {
+      "torso": 15.412416215790945,
+      "pelvis": 10.769497138466107
+    },
+    "peak_at": {
+      "torso": {
+        "phase": "initialize",
+        "time_s": 0.2575
+      },
+      "pelvis": {
+        "phase": "raise",
+        "time_s": 27.5475
+      }
+    },
+    "stop": null,
+    "samples": 13160,
+    "within_limit": true
+  },
+  "restores": 0,
+  "unassisted": true,
+  "policy_gpu": "CUDAExecutionProvider",
+  "commands": 5,
+  "timed_accepted": null,
+  "error": null
+}

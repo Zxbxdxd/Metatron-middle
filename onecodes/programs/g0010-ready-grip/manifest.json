@@ -1,0 +1,74 @@
+{
+  "accepted_terminal": "secure",
+  "auto_release": false,
+  "control_graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "controller": "ffad51b216b9add571ab9d2e3c4ff0048f426a6272cb406ae60bb6edf0c79a00",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "simulation_space": "rgbd",
+    "task": "chair_approach_grip",
+    "tool_contract": "2760b70498819aede63174d7da6e643452505325d56dbebd4992868120004d80"
+  },
+  "folder": "programs/g0010-ready-grip",
+  "group": "programs",
+  "manifest_version": 1,
+  "original_selector": "ready_grip",
+  "production_release": false,
+  "program": "onecode.json",
+  "program_file_sha256": "6e9e92219a87a4eccacfca1cf3dd2462222135f8e68c4a25fa904a04b3239e90",
+  "program_sha256": "2f39e200b7564beb62ddc85f26522f0b06cccc28960b8c5102347682e4fc4b5c",
+  "program_version": "2f39e200b7564beb62ddc85f26522f0b06cccc28960b8c5102347682e4fc4b5c",
+  "release_in_task": false,
+  "requires_existing_simulation_host": true,
+  "robot_output": false,
+  "runs": [
+    {
+      "accepted": true,
+      "feedback": "kinematic-feedback/1",
+      "id": "r3-g0010-13316",
+      "natural_start": "natural-inward/2",
+      "receipt_sha256": "0fb921fa5b1e8cdb7838ca4409a91456931856cb89110a24872beec1a5bea3cb",
+      "runtime_program_sha256": "424eb6cbe52e0dd35f323d0f7b7218cb8c6395d8ba40aeef37241c0810863ed5",
+      "seed": 13316,
+      "timed_accepted": null
+    },
+    {
+      "accepted": true,
+      "feedback": "kinematic-feedback/1",
+      "id": "r3-g8100-13316",
+      "natural_start": "natural-inward/2",
+      "receipt_sha256": "fb9626a218d1da5a59ccbab2f3533816d73830d42b9e3a1f128ed4ab19668037",
+      "runtime_program_sha256": "991d0739891f838e11460b44fd8bd6e8e56dc774db915fb7d8271a4c1225c031",
+      "seed": 13316,
+      "timed_accepted": null
+    }
+  ],
+  "schema_version": 2,
+  "selector": "chair_approach_grip",
+  "simulation_only": true,
+  "source": "verified_candidate",
+  "source_files": [
+    "source/00_initial.py",
+    "source/01_task.py"
+  ],
+  "task_id": "chair_approach_grip",
+  "terminal_description": "双手握稳后结束。保留持握，不推行，不自动松手。",
+  "terminal_phase": "grip",
+  "title": "自然站姿接近并双手握椅",
+  "tool_contract": "2760b70498819aede63174d7da6e643452505325d56dbebd4992868120004d80",
+  "tool_count": 4,
+  "tool_file_sha256": "5943877c473dfbbe1444cfdd5995ff91ba023c5933aae0e6f7f950e224a077ee",
+  "tool_names": [
+    "change_stance",
+    "move_bimanual",
+    "observe",
+    "preview_bimanual"
+  ],
+  "tools": "tools.json"
+}

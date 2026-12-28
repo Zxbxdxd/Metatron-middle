@@ -1,0 +1,33 @@
+{
+  "hands": {
+    "left": {
+      "at_side": true,
+      "down_cos": 0.9614290936596961,
+      "fingers_down_deg": 15.965166688401714,
+      "inward_cos": 0.9933832908767339,
+      "palm_inward_deg": 6.594751107505634,
+      "pelvis_yaw_xyz_m": [
+        0.10000710102265253,
+        0.19101813994253092,
+        -0.11186199853948053
+      ]
+    },
+    "right": {
+      "at_side": true,
+      "down_cos": 0.9663252980097498,
+      "fingers_down_deg": 14.911311182227807,
+      "inward_cos": 0.9889664078693848,
+      "palm_inward_deg": 8.519149161063298,
+      "pelvis_yaw_xyz_m": [
+        0.09831337477091136,
+        -0.21541564441227187,
+        -0.11286250542643084
+      ]
+    }
+  },
+  "measured_natural": true,
+  "motion_authorized": false,
+  "peak_speed_rad_s": 3.31649925607938e-05,
+  "time_s": 8.580000000000435,
+  "version": "natural-inward/2"
+}

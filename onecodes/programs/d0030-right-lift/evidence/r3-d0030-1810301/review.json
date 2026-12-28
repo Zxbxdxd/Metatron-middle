@@ -1,0 +1,144 @@
+{
+  "clean": true,
+  "cohort": "a28bd1123dad1c",
+  "commands": 17,
+  "finger_advances": 83,
+  "finger_waits": 8,
+  "first_declined": null,
+  "grasp_previews": [
+    7
+  ],
+  "group": "B",
+  "measured": {
+    "candidate": "d01-1df3a93cf4bb65739e375afe4d0d0b38",
+    "co_motion_error_m": 0.012895974980095062,
+    "full_accepted": false,
+    "full_outcome": "standalone",
+    "gates": {
+      "bound_lift": true,
+      "co_motion": true,
+      "complete_grasp": true,
+      "door_not_started": true,
+      "fresh_raised_cup": true,
+      "held_2s": true,
+      "independent_lift": true,
+      "native_and_protection": true,
+      "opposition": true,
+      "stable_fk": true
+    },
+    "grasp_call": 8,
+    "height_m": 0.09534118607557585,
+    "hold_s": 2.0799999999981083,
+    "hold_samples": [
+      {
+        "angle_deg": 0.0,
+        "displacement_mm": 0.0,
+        "opposition_rad": 0.021009395237101353,
+        "time_s": 44.61999999999566
+      },
+      {
+        "angle_deg": 2.1077395743841594,
+        "displacement_mm": 12.21743023506704,
+        "opposition_rad": 0.020975268997717955,
+        "time_s": 45.13999999999519
+      },
+      {
+        "angle_deg": 1.9892427672206245,
+        "displacement_mm": 12.74033523657232,
+        "opposition_rad": 0.02101931678583918,
+        "time_s": 45.65999999999472
+      },
+      {
+        "angle_deg": 1.947100343447148,
+        "displacement_mm": 12.48689565870031,
+        "opposition_rad": 0.021007643345893112,
+        "time_s": 46.179999999994244
+      },
+      {
+        "angle_deg": 1.9381574454809751,
+        "displacement_mm": 12.19686612605537,
+        "opposition_rad": 0.02099644705576767,
+        "time_s": 46.69999999999377
+      }
+    ],
+    "independent_lift": true,
+    "lift_call": 12,
+    "post_frame": "5f003d7183a885aca898e7e6",
+    "pre_frame": "689f25683f2faa627cb4dab6",
+    "public_calls": 17,
+    "scope": "right_lift_hold_only",
+    "stage_accepted": true,
+    "timed_accepted": null
+  },
+  "method": {
+    "candidate": "d01-1df3a93cf4bb65739e375afe4d0d0b38",
+    "close_plan": "ad6a71408d53c0438868a09b493c6b21426e920eb471868b7d17cb9dfa6a1a3b",
+    "committed_finger_ticks": 83,
+    "frame_id": "689f25683f2faa627cb4dab6",
+    "lift_plan": "0e24dfc6fc9edd3925776d8fdf40e988acbeccd130912206e0ba704e4ec61e40",
+    "name": "observed_d01_forehand_revo2",
+    "verified": true
+  },
+  "native": {
+    "body_references_equal": true,
+    "complete_trace": true,
+    "fault": null,
+    "first_substep_unclipped_max_error": 0.0,
+    "first_substeps_checked": 2465,
+    "gains": "native_fp32",
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "inferences": 2465,
+    "joint_feedback": {
+      "hold": {
+        "packets": 104,
+        "peak_abs_dq_rad_s": 0.178969953520492,
+        "peak_measured_step_rad": 0.0035772212146047977,
+        "peak_target_step_rad": 0.0060370564460754395,
+        "rms_dq_rad_s": 0.016003560412184505,
+        "seconds": 2.08
+      }
+    },
+    "limited_packets": 7,
+    "motor_steps": 19720,
+    "motor_steps_per_packet": 8,
+    "packets_committed": 2465,
+    "submitted_history_equal": true,
+    "terminal": null,
+    "unmatched_first_substep_axes": 0
+  },
+  "natural": true,
+  "physical": {
+    "airborne_s": 2.595,
+    "contact_s": 11.75,
+    "continuous": true,
+    "criterion": "08b0d8f33ba078c5c30c0be6d6ced84050d50a4a8baa06e3ed5372b5d36b07a4",
+    "hand_table_s": 0.375,
+    "independent_hold": true,
+    "lifted": true,
+    "max_horizontal_mm": 10.676509571313664,
+    "max_rise_mm": 101.33201562839534,
+    "mean_contact_height_mm": 56.30657123122765,
+    "opposing_contact_s": 11.7425,
+    "opposition": 1.0,
+    "palm_pitch_deg": 17.727066955141794,
+    "palm_side_deg": 22.550489221347814,
+    "picked": true,
+    "side_contact": true,
+    "terminal_rise_mm": 94.76080806774145,
+    "top3mm_fraction": 0.0,
+    "unplanned_body_contacts": 0
+  },
+  "proposals": 1,
+  "run": "r3-d0030-1810301",
+  "runner_accepted": true,
+  "runner_status": "passed",
+  "sealed": "70c6818736d8e83d1a95e35acc3beb143bebe4545f4203f46b86f2f934916b43",
+  "selected": "d01-1df3a93cf4bb65739e375afe4d0d0b38",
+  "stage_accepted": true,
+  "status": {
+    "phase": "hold",
+    "reason": "independent_assessment_pending",
+    "status": "observed"
+  },
+  "synchronized": true
+}

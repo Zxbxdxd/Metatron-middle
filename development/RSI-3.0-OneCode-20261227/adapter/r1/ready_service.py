@@ -13,6 +13,7 @@ from resident_vision import Once
 import field_view as view_tools
 import standing_spread
 import terminal_feedback as terminal
+import grip_session
 
 MESSAGE=HEAD.size+FRAME+ANCHOR+96
 SIGNAL=5
@@ -79,6 +80,12 @@ def read_motion_origin(peer,plan,basis,audit):
 def collect_motion(peer,plan,audit,*,waiting_for_key=False):
     """Record each observed, post-commit receipt separately from native progress.bin."""
     rows=[]
+    boundaries={}
+    if plan.kind==GRIP and hasattr(plan,"parts"):
+        total=0
+        for label,(ref,_) in zip(PHASES,plan.parts,strict=True):
+            total+=ref.n
+            boundaries[total]=label
     try:
         for index in range(plan.count):
             if index==0 and waiting_for_key:
@@ -97,6 +104,10 @@ def collect_motion(peer,plan,audit,*,waiting_for_key=False):
             if index==0:audit["first_readback_ns"]=s["mapped"]
             audit.update(count=len(rows),last_seq=s["seq"],last_submit_ns=message[5],
                          last_readback_ns=s["mapped"])
+            if len(rows) in boundaries:
+                label=boundaries[len(rows)]
+                audit.setdefault("completed_phases",[]).append(label)
+                report("G",label,"回读完成",len(rows),"/",plan.count)
     except (Exception,KeyboardInterrupt) as exc:
         audit["stopped"]=site.reason(exc)
         if rows:
@@ -271,6 +282,35 @@ def settle_readbacks(rows, current, *, now=clock, wait=time.sleep):
         last=s
     return extra
 
+def wait_landing(last, current, *, now=clock, wait=time.sleep):
+    """No second step or image. Require a quiet interval on the actual landed anchor."""
+    begin=now()
+    first=None
+    samples=0
+    s=last
+    while now()-begin<10_000_000_000:
+        wait(.04)
+        nxt=current()
+        ensure(nxt["seq"]>=s["seq"] and nxt["mapped"]>=s["mapped"] and
+               np.array_equal(nxt["anchor"],last["anchor"]),"landing_reference_changed")
+        if nxt["seq"]==s["seq"]:
+            ensure(nxt["mapped"]==s["mapped"],"landing_retimed_sample")
+            continue
+        gap=nxt["mapped"]-s["mapped"]
+        ensure(gap>0,"landing_clock_order")
+        if gap>150_000_000:first=None
+        s=nxt
+        samples+=1
+        if not (s.get("stationary_prompt") and pose_ok(s)):
+            first=None
+            continue
+        if first is None:first=s["mapped"]
+        if s["mapped"]-first>=500_000_000 and now()-begin<10_000_000_000:
+            return s,dict(start_ns=first,end_ns=s["mapped"],seq=s["seq"],samples=samples,
+                          quiet_s=(s["mapped"]-first)/1e9,foot_load_measured=False)
+    raise ValueError("post_walk_not_settled")
+
+
 def metrics(bundle,rows,plan,*,extra=()):
     """Use the actual post-commit readbacks. Never replay a simulated trajectory."""
     p=new_robot(bundle,rows[0]);p.prepare()
@@ -326,7 +366,11 @@ class Service:
         self.spread_requested=bool(record.get("spread_requested"))
         self.track_palms=bool(record.get("track_palms"))
         self.to_view=bool(record.get("to_view"))
-        self.record["entry_hand_policy"]="operator_empty_measured_shape" if self.to_view else "package_default"
+        self.full_grip=bool(record.get("full_grip"))
+        ensure(not self.full_grip or (self.track_palms and self.spread_requested and not self.to_view),
+               "invalid_grip_scope")
+        self.measured_entry=self.to_view or self.full_grip
+        self.record["entry_hand_policy"]="operator_empty_measured_shape" if self.measured_entry else "package_default"
         self.spread_offered=False
         self.spread_verified=False
         self.retired=None
@@ -406,7 +450,7 @@ class Service:
         prior=self.record.get("unoffered_spreads")
         ensure(not prior or sample["seq"]>prior[-1]["seq"],"spread_stale_recheck")
         robot.track_palms=self.track_palms
-        robot.passive_fingers=self.to_view
+        robot.passive_fingers=self.measured_entry
         from posture import relative_to_anchor
         self.record["before_O_geometry"]=relative_to_anchor(robot,sample["anchor"])
         self.record["before_O_geometry"]["reference_use"]="takeover_adjustment_only"
@@ -500,6 +544,10 @@ class Service:
         ensure(not self.spread_requested or self.spread_verified,"first_view_before_spread")
         ensure(self.frame==self.epoch and self.frame<3,"repeat_observation")
         self.frame+=1
+        if self.full_grip and self.frame==3:
+            ensure(self.record.get("landing",{}).get("quiet_s",0)>=.5 and
+                   self.record["walk_result"]["frame_invalidated"]==self.view["frame_id"] and
+                   self.view["stale"] is True,"landing_required_for_new_observation")
         folder=self.out/f"frame-{self.frame}"
         trace=dict(capture_attempts=0,exposures=0,session_frame=self.frame)
         if self.frame!=1:folder.mkdir(mode=0o700)
@@ -521,7 +569,7 @@ class Service:
                 p.ready=ready(p,s)
                 self.robot=attach_environment(p,s,cam.folder,value,self.epoch)
                 self.robot.track_palms=self.track_palms and self.frame==1
-                self.robot.passive_fingers=self.to_view and self.frame==1
+                self.robot.passive_fingers=self.measured_entry and self.frame==1
                 site.save(folder/"planning-input.json",inside({k:s[k] for k in
                     ("seq","mapped","root","imu","q","dq","velocity","fingers","rates","anchor")}))
                 self.exposure=s
@@ -542,6 +590,9 @@ class Service:
                     ensure(registered(value),"incomplete_current_registration")
                     where=placement(value)
                     note["placement"]=inside(where)
+                    if self.full_grip:
+                        report("椅背和双手已在同帧注册。", "已对齐，交给原包预演握持。" if where["aligned"]
+                               else "交给原包判断一次换站。" if self.frame==2 else "换站后仍未对齐，不再移动。")
                     report("本帧对齐检查，距离误差与侧向偏差（毫米）",
                            np.round([1000*where["distance_error_m"],1000*where["side_m"]],1),
                            "未通过项",[k for k,v in where["checks"].items() if not v])
@@ -582,6 +633,11 @@ class Service:
             if paths is not None:
                 parts=compile_plan(paths)
                 plan=NS(kind=GRIP,raw=paths,parts=[(r,d) for r,d,_ in parts],goal=parts[-1][2],correct=-1)
+                if self.full_grip:
+                    proof=grip_session.evidence(self,plan)
+                    self.record["grip_preview"]=proof
+                    site.save(self.out/"grip-plan.json",proof)
+                    report("G 绑定第",proof["frame_number"],"帧，双手五段参考拍数",dict(zip(PHASES,proof["lengths"])))
             report("五段握椅预演",public_data["assessment"])
         ensure(public_data["observation_id"]==p.frame and public_data["preview"] is True,"plan_origin")
         return public_data,plan if acceptable(public_data["assessment"]) else None
@@ -664,14 +720,14 @@ class Service:
         ensure(pose_ok(fresh) and same_pose(fresh,basis),"preview_state_changed")
         if plan.kind==SPREAD:
             robot=new_robot(self.bundle,fresh)
-            robot.passive_fingers=self.to_view
+            robot.passive_fingers=self.measured_entry
             try:
                 standing_spread.verify_start(robot,fresh,plan)
             except standing_spread.SpreadOriginMoved:
                 raise MovedBeforeOffer(plan,fresh) from None
         if plan.kind==RAISE:
             check=new_robot(self.bundle,fresh)
-            check.passive_fingers=self.to_view
+            check.passive_fingers=self.measured_entry
             check.prepare()
             check.frame=self.robot.frame;check.command_count=self.epoch;check.latest=self.view
             check.walker.native=NS(last=fresh["anchor"])
@@ -679,6 +735,10 @@ class Service:
             plan.origin_body=check.body()
         if plan.kind==GRIP:
             ensure(registered(self.view) and plan.raw["preview_seq"]==self.exposure["seq"],"grip_registration_lost")
+            if self.full_grip:
+                ensure(grip_session.evidence(self,plan)==self.record["grip_preview"] and
+                       np.max(abs(plan.parts[0][1][0]-fresh["fingers"]))<=.08,
+                       "grip_frame_or_fingers_changed")
         ensure(clock()<plan.deadline,"plan_expired")
         # The native owner shortens the outer bound to 50 seconds from
         # printing the prompt. Never extend an already displayed offer.
@@ -693,6 +753,8 @@ class Service:
         if plan.kind in (SPREAD,RAISE):
             permission["endpoint_policy"]=terminal.VERSION if self.track_palms else "nominal"
             permission["reference_sha256"]=plan.raw["sha256"]
+        if plan.kind==GRIP and self.full_grip:
+            permission["grip_preview"]=self.record["grip_preview"]
         site.save(self.out/f"offer-{plan.kind}.json",permission)
         self.issued=True
         audit=dict(kind=plan.kind,token=plan.nonce,planned=plan.count,count=0,complete=False)
@@ -717,7 +779,7 @@ class Service:
         if plan.kind==SPREAD:
             summary,trace=metrics(self.bundle,rows,plan,extra=extra)
             end=new_robot(self.bundle,extra[-1] if extra else rows[-1])
-            end.passive_fingers=self.to_view
+            end.passive_fingers=self.measured_entry
             result=standing_spread.verify_end(end,plan,summary)
             self.record["spread_result"]=inside(result)
             site.save(self.out/"spread-result.json",inside(dict(assessment=result,trace=trace)))
@@ -745,12 +807,18 @@ class Service:
         self.epoch+=1
         stale=dict(self.view,stale=True)
         self.view=stale
-        end=new_robot(self.bundle,extra[-1] if extra else rows[-1],holding=plan.kind==GRIP)
+        endpoint=extra[-1] if extra else rows[-1]
+        if plan.kind==WALK and self.full_grip:
+            report("换站提交完成，旧帧已作废。等待站定后再提示第三次 V。")
+            endpoint,self.record["landing"]=wait_landing(rows[-1],self.current)
+            site.save(self.out/"landing.json",self.record["landing"])
+        end=new_robot(self.bundle,endpoint,holding=plan.kind==GRIP)
         result=dict(plan_id=plan.key)
         if plan.kind==RAISE:
             self.home=plan.raw["anchor"].copy()
             summary,trace=metrics(self.bundle,rows,plan,extra=extra)
             site.save(self.out/"view-audit.json",inside(dict(assessment=summary,trace=trace)))
+            self.record["raise_result"]=inside(summary)
             result.update(motion="view_ready",reference_sha256=plan.raw["sha256"],assessment=summary,
                           view_ready=bool(summary["passed"] and end.ready))
             report("入镜稳定性",summary["values"],summary["checks"])
@@ -760,19 +828,19 @@ class Service:
             b=self.robot.records()["base"];e=end.records()["base"]
             delta=rz(-heading(b))[:2,:2]@(e[:2,3]-b[:2,3])
             result.update(actual_xy_m=delta.tolist(),actual_yaw_rad=math.remainder(heading(e)-heading(b),math.tau),
-                          vision_stale=True,held=[],settled_s=(rows[-1]["mapped"]-rows[-35]["mapped"])/1e9)
+                          vision_stale=True,held=[],settled_s=(endpoint["mapped"]-rows[-35]["mapped"])/1e9)
             if plan.public.get("transit_input"):result["transit_input"]=plan.public["transit_input"]
             result["entry"]=plan.public.get("entry")
             wanted=np.asarray(plan.public["xy_m"])
             info=dict(actual_xy_m=delta.tolist(),requested_xy_m=wanted.tolist(),
                       delta_xy_mm=(1000*(delta-wanted)).tolist(),actual_yaw_rad=result["actual_yaw_rad"],
-                      requested_yaw_rad=plan.public["yaw_rad"],kinematic_ready=end.ready,seq=rows[-1]["seq"],
+                      requested_yaw_rad=plan.public["yaw_rad"],kinematic_ready=end.ready,seq=endpoint["seq"],
                       frame_invalidated=plan.frame,settled_s=result["settled_s"],align_verified=None)
             self.record["walk_result"]=info
             site.save(self.out/"walk-result.json",inside(info))
             report("前移实测，前向和侧向位移（毫米）",np.round(1000*delta,1),
                    "与请求的差（毫米）",np.round(info["delta_xy_mm"],1),"运动学停稳",bool(end.ready))
-            self.view_hint("walk",rows[-1])
+            self.view_hint("walk",endpoint)
         else:
             d=rows[-1]["commands"]
             ensure(np.allclose(d,plan.parts[-1][1][-1],rtol=0,atol=1e-6),"grip_confirmation")
@@ -784,6 +852,7 @@ class Service:
                      encoder_resistance=resistance(inside(end.sense())),physical_acceptance=None,
                      independent_confirmation=False))
             site.save(self.out/"grip-readback.json",verdict)
+            self.record["grip_resistance"]=verdict["encoder_resistance"]
             self.record["grip_tracking"]=inside(track)
             if track.get("available"):
                 report("末段掌位与目标偏差（毫米 / 度）",

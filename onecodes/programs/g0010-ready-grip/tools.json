@@ -1,0 +1,141 @@
+{
+  "change_stance": {
+    "description": "仅在入镜后和握持预演前可前移一次。approach_palms 为本次空手行走的测量起点、胸部航向系双手参考，参数单位同 profile。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "approach_palms": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "type": "array"
+        },
+        "entry": {
+          "description": "compact 在同一次空手接近中先预演并将手收回原地初始参考，raised 从入镜手位出发。",
+          "enum": [
+            "compact",
+            "raised"
+          ],
+          "type": "string"
+        },
+        "xy_m": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "yaw_rad": {
+          "maximum": 0.35,
+          "minimum": -0.35,
+          "type": "number"
+        }
+      },
+      "required": [
+        "xy_m",
+        "yaw_rad",
+        "approach_palms",
+        "entry"
+      ],
+      "type": "object"
+    }
+  },
+  "move_bimanual": {
+    "description": "单次消费已绑定的入镜或握椅计划。入镜完成必须重观测。握椅至 secure，独立判定 task.success，终态 grip。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "plan_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "type": "object"
+    }
+  },
+  "observe": {
+    "description": "初态、入镜后和换站后每个操作状态各曝光一次，返回椅背与双手的 registration_frames。robot.kinematic_ready 只表示关节速率及姿态合格，不表示承重。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "capture"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "type": "object"
+    }
+  },
+  "preview_bimanual": {
+    "description": "view_ready 仅从自然垂臂同帧预演空手固定脚位抬手，profile 各行为胸部水平系前伸、半宽、高度、指向斜率、时长。握椅预演要求同帧椅背与双手注册。",
+    "parameters": {
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "motion",
+            "profile"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "motion"
+                ]
+              },
+              {
+                "required": [
+                  "profile"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "motion": {
+          "enum": [
+            "view_ready"
+          ],
+          "type": "string"
+        },
+        "observation_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "type": "array"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "observation_id"
+      ],
+      "type": "object"
+    }
+  }
+}

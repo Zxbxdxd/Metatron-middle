@@ -73,7 +73,9 @@ def stop_worker(proc):
     else:proc.wait()
 
 class Entry:
-    def __init__(self,bundle,package,program,tools,*,spread=False,track_palms=False,to_view=False,hands_clear=False):
+    def __init__(self,bundle,package,program,tools,*,spread=False,track_palms=False,to_view=False,hands_clear=False,full_grip=False):
+        ensure(not full_grip or (spread and track_palms and not to_view),"inconsistent_full_grip_scope")
+        self.full_grip=full_grip
         self.spread=spread
         self.track_palms=track_palms
         self.to_view=to_view
@@ -119,7 +121,8 @@ class Entry:
         print("接管输入",START_PROFILE,"实测历史，站立目标仅保留躯干朝向。S 只接管，等现场确认后才继续。",flush=True)
 
     def prepare(self,stack,fd,out,record,standby):
-        ensure(not ((self.spread or self.track_palms or self.to_view or self.hands_clear) and standby),"motion_in_standby")
+        ensure(not ((self.spread or self.track_palms or self.to_view or self.hands_clear or self.full_grip) and standby),"motion_in_standby")
+        record["full_grip"]=self.full_grip
         record["spread_requested"]=self.spread
         record["track_palms"]=self.track_palms
         record["to_view"]=self.to_view
@@ -194,7 +197,8 @@ class Entry:
                     report("已到本轮指定的第二次 V，入镜及同帧注册已记录。不会申请换站或握椅。")
                 else:
                     report("程序返回",result.get("blocked") or result.get("outcome") or result.get("status"))
-                if self.completed:report("已收到五段握持回读。没有独立接触判定，不计为握稳验收通过。")
+                if self.completed:
+                    report("已收到五段握持回读。保持阶段不再取景、推行或松手。尚无独立接触验收。")
             except (Exception,KeyboardInterrupt) as exc:
                 self.record["tool_error"]=site.reason(exc)
                 if self.record["tool_error"] in ("invalid_or_closed_channel","private_stream_closed"):
@@ -206,7 +210,7 @@ class Entry:
                 peer.close();camera.close()
                 if child.poll() is None and self.record.get("tool_error") not in (
                         "invalid_or_closed_channel","private_stream_closed"):
-                    report("任务已结束，宿主进程尚未退出。请核实现有支撑，确认吊架已重新承托、双手安全交还后按 X 退出。")
+                    report("任务程序已返回，宿主仍在运行。先核实支撑，确认吊架已重新承托全重、椅子已固定、双手安全交还后按 X 退出。")
                 try:self.release()
                 except Exception as exc:self.record["lease_error"]=site.reason(exc)
                 while child.poll() is None:
@@ -375,6 +379,11 @@ class Entry:
         digits=hand_audit.verify(data,hands,[r for r in history if r[0]==GRIP],
                                  approved.get(GRIP),last_body=last_body)
         self.record["finger_delivery"]=digits
+        if self.full_grip:
+            from grip_session import summarize
+            summary=summarize(self.record,data,m,approved.get(GRIP),digits)
+            self.record["grip_execution"]=summary
+            site.save(self.out/"grip-execution.json",summary)
         if data["angle_fault"]:report("角度保护分支",data["angle_fault"])
         self.record.update(reference_verified=digits["verified"] and not m["unknown"],
                            hand_delivery_unknown=m["finger_unknown"],motion_counts=n)

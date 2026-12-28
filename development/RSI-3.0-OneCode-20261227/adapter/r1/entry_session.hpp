@@ -271,7 +271,7 @@ struct EntrySession {
                      offer[5]>retired_seq)||
                    (op==Raise&&epoch==1&&!raised)||((op==Walk||op==Compact)&&epoch==2&&raised&&!walked&&
                     (op!=Walk||r.stationary_prompt()))||
-                    (op==Grip&&raised&&epoch==(walked?3:2)))){
+                    (op==Grip&&raised&&epoch==(walked?3:2)&&(walked||!permits[Compact])))){
                 std::memcpy(&basis,data.data()+sizeof offer,sizeof basis);
                 if(!finite(basis)){reject(2,s,r);return;}
                 if(!unchanged(s)){
@@ -286,7 +286,7 @@ struct EntrySession {
                 if(op==Raise)std::cout<<"空手预演通过。双脚可靠承重，双臂空载、轨迹净空，单按 A 抬手入镜。";
                 if(op==Compact)std::cout<<"短步前空手收臂预演通过。单按 P 原地收臂，尚不行走。";
                 if(op==Walk)std::cout<<"确认前移路线、吊架行程与双脚落点安全，单按 W 只换站一次。";
-                if(op==Grip)std::cout<<"确认椅背位置、双手及夹持区净空。单按 G 执行五段握持，末段保持。";
+                if(op==Grip)std::cout<<"确认当前第 "<<epoch<<" 帧椅背位置、双手和夹持区净空。单按 G 执行五段握持，末段持续保持，不自动松手。";
                 std::cout<<" 从提示起 50 秒内单按字母确认，无需回车。H 锁定，X 确认交还并退出。"<<std::endl;
                 const auto shown=now();
                 if(shown+confirm_window>offer[4]){reject(3,s,r);return;}
