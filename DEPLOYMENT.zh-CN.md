@@ -1,5 +1,7 @@
 # 从下载到 G1 联调｜Metatron Middle 部署教程
 
+已有同版本地模型和原生库、需要独立安装和校验 g0010 时，使用[独立部署指南](INDEPENDENT_DEPLOYMENT.zh-CN.md)。该流程不需要原工作区的固定 Python 路径，也不启动真机。
+
 首次使用请先阅读[六个 OneCode 的快速复现、仿真准备和 R1 操作说明](REPRODUCE.zh-CN.md)。该指南包含公开仓库一键检查、每个任务的原始结果和站点缺件清单。本文继续详述模型、SDK 与 runtime3 的部署流程。
 
 本文以 [RSI 3.0 公开源码快照 d7cb0a9](https://github.com/Zxbxdxd/Metatron-middle/tree/d7cb0a9faf962e0588f3257c6b5abe8af6c2a986) 的 runtime3 为基础，已补充 2026-12-28 更新 · Linux x86-64 · G1 29 轴 · Metatron S0 · 37 输入 · TensorRT FP32

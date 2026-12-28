@@ -5,6 +5,19 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS
 unset PYTHONPATH PYTHONHOME LD_PRELOAD LD_LIBRARY_PATH CYCLONEDDS_URI ROS_DOMAIN_ID
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 root="$(cd -- "$here/../../.." && pwd -P)"
+original="$root/data/validation/rsi-compact-20261224/env/bin/python"
+if [[ ! -x "$original" ]]; then
+  if [[ ! -x "$root/.portable/env/bin/python" ]]; then
+    printf '%s\n' 'Independent checkout: run ./install.sh and ./deploy.sh from the repository root first.' >&2
+    exit 2
+  fi
+  # Standalone builds are strictly non-actuating. Never translate a live option.
+  if [[ $# == 0 || "$1" == --check ]]; then
+    exec "$root/run.sh" --onecode g0010 "$@"
+  fi
+  printf '%s\n' 'Portable R1 supports --check [--require-full] only. No field authority or device connection.' >&2
+  exit 2
+fi
 loader="$here/r1/local_verify.py"
 [[ -f "$loader" && ! -L "$loader" && ! -L "$here/r1" ]]
 (

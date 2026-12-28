@@ -1,4 +1,9 @@
 # Generated files and private deployment assets
+/.portable/
+/configs/site.local.json
+/configs/site.local.yaml
+/dist-local/
+g0010.scope-closed.json
 __pycache__/
 *.py[cod]
 .pytest_cache/

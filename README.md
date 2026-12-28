@@ -1,5 +1,15 @@
 # Metatron Middle
 
+**[工作站独立安装、编译与 g0010 完整加载](INDEPENDENT_DEPLOYMENT.zh-CN.md)**　适用于已有同版模型和原生开发库的工作站。无需复制原始 Python 工作区。下面的例子只做编译和 CPU 校验，私有交付材料的导入见教程第 4 节。
+
+```bash
+./install.sh
+./deploy.sh --configure --import-assets "$HOME/metatron-v1/real-ws4" --build --check
+./run.sh --onecode g0010 --check
+```
+
+只读源程序显示 `catalog_only`。原版任务包、闭合证明和场景齐全时显示 `closed_simulation`。两者均不启动机器人或执行推理。没有资产库时请使用下方快速检查。
+
 **[从零复现 OneCode 与部署 R1](REPRODUCE.zh-CN.md)** · [六个程序与八份仿真记录](onecodes/README.md) · [版本索引](onecodes/index.json)
 
 在 Linux 和 Python 3.10 环境中，从仓库根目录运行下列命令。第一条会校验文件，在独立的 `.venv` 安装或复用离线检查依赖，并核对六份程序、已封存结果和适配层。无需 GPU 或机器人。

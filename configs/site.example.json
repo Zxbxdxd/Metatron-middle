@@ -1,0 +1,10 @@
+{
+  "schema": "r1-portable/1",
+  "gpu_uuid": null,
+  "gpu_name": null,
+  "local_interfaces": [],
+  "nic": null,
+  "robot_ipv4": null,
+  "vision_host": null,
+  "motion_authorized": false
+}

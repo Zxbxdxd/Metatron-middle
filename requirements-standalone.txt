@@ -1,0 +1,12 @@
+# Linux x86_64 / CPython 3.10. No CUDA Python packages are required.
+-r requirements-offline-py310.txt
+scipy==1.15.3
+mujoco==3.3.6
+pillow==12.3.0
+absl-py==2.5.1
+etils==1.13.0
+fsspec==2026.9.0
+glfw==2.11.1
+importlib-resources==7.1.0
+pyopengl==4.0.0
+zipp==4.1.2
