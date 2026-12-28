@@ -1,6 +1,11 @@
 #include "idle.hpp"
 #include "feedback_budget.hpp"
 #include <filesystem>
+#include "hold_schedule.hpp"
+#include "write_observer.hpp"
+#include "checked_write.hpp"
+#include "handoff_gate.hpp"
+#include "owner_io.hpp"
 #include <iomanip>
 #include <string_view>
 
@@ -22,6 +27,8 @@ struct Stats {
     Ns hold=0,attempts=0,returned=0,damp_attempts=0,damped=0;
     Ns first_key=0,exit_key=0,hold_key=0,prompt=0,first_return=0,last_return=0;
     Ns matches=0,waited=0;
+    HandoffGate readiness;
+    Ns first_request=0,first_produced=0,first_received=0;
     bool standby=false;
     Ns max_gap=0,max_response=0,max_age=0,max_step_gap=0,source_gaps=0,rx_gaps=0;
     Ns last_timely=0,supply_gap=0;
@@ -45,6 +52,11 @@ struct Stats {
         f<<"{\"schema\":\"s0-submission-timing/1\",\"reserve_drops\":"<<reserve_drops
          <<",\"hold_deferrals\":"<<hold_deferrals<<",\"hand_waits\":"<<hand_waits
          <<",\"max_hand_wait_ns\":"<<max_hand_wait
+         <<",\"prestart\":{\"probes\":"<<readiness.probes<<",\"late\":"<<readiness.late
+         <<",\"peak_ns\":"<<readiness.longest<<",\"unready_polls\":"<<readiness.invalid
+         <<",\"max_dq\":"<<readiness.max_speed<<",\"axis\":"<<readiness.axis<<"}"
+         <<",\"first_request_ns\":"<<first_request<<",\"first_produced_ns\":"<<first_produced
+         <<",\"first_received_ns\":"<<first_received
          <<",\"last_rejected_basis_mask\":"<<rejected_basis_mask
          <<",\"last_submission_basis\":"<<final_basis<<",\"last_submission_begin\":"<<final_begin
          <<",\"last_submission_return\":"<<final_return<<",\"last_begin_slack_ns\":"<<final_slack
@@ -96,19 +108,10 @@ struct Trace {
 static_assert(sizeof(Trace)==1208 && offsetof(Trace,wire)==800 && offsetof(Trace,imu)==1152);
 struct PolicyRow {Ns seq,mapped,request,produced,received,decision,status;Row measured;Position output;};
 static_assert(sizeof(PolicyRow)==984);
-struct Journal {
-    std::ofstream inputs,wires;
-    explicit Journal(const fs::path& out):inputs(out/"policy.bin",std::ios::binary),
-            wires(out/"writes.bin",std::ios::binary){check(inputs && wires,"journal_open");}
-    void policy(const PolicyRow& r){
-        inputs.write((const char*)&r,sizeof r);check(bool(inputs),"policy_log_failed");
-    }
-    void wire(const Trace& r){
-        wires.write((const char*)&r,sizeof r);check(bool(wires),"wire_log_failed");
-    }
-    void finish(){
-        inputs.flush();wires.flush();check(inputs && wires,"journal_flush");
-    }
+struct Journal:ReturnLog<> {
+    using ReturnLog<>::ReturnLog;
+    void policy(const PolicyRow& r){push(r,false);}
+    void wire(const Trace& r){push(r,true);}
 };
 #ifndef NO_TX
 struct Console {
@@ -147,10 +150,16 @@ struct Session {
     Journal& journal;
     Checks guard;
     R2Clock clock;
+    HoldSchedule holds;
+    WriteObserver calls;
+    LinkHealth hardware_status;
+    OwnerTiming timing;
+    int writer_cpu=-1;
     Ns mode=-1,last_state=0,checked=0,source_epoch=0;
     Sample origin{};
     Position last{};
     bool active=false;
+    bool starting_sample=false;
 #ifdef RSI3_INIT
     EntrySession entry;
 #endif
@@ -160,12 +169,37 @@ struct Session {
     std::optional<dds::pub::DataWriter<Low>> writer;
 #endif
     Session(Bus& b,Inference& w,Stats& m,Journal& j):bus(b),worker(w),stats(m),journal(j){}
+    // Store the one original input after the process has stopped writing.
+    // The first body write uses a newer safety reading, so writes.bin
+    // alone cannot reproduce the starting pose and velocities.
+    void save_start(const fs::path& out)const{
+        if(!starting_sample || !stats.first_key || stats.standby)return;
+        const auto& s=origin;
+        std::ofstream f(out/"takeover-sample.json");
+        f<<std::setprecision(17)<<"{\"schema\":\"rsi3-takeover-sensor/1\",\"seq\":"<<s.seq
+          <<",\"mapped\":"<<s.mapped<<",\"ready\":"<<s.ready<<",\"S_ns\":"<<stats.first_key
+          <<",\"left_ns\":"<<s.hand[0]<<",\"right_ns\":"<<s.hand[1]<<",\"pose_ns\":"<<s.pose;
+        auto array=[&](const char* name,const auto& a){
+            f<<",\""<<name<<"\":[";bool first=true;
+            for(double v:a){if(!first)f<<',';first=false;f<<v;}
+            f<<']';
+        };
+        array("root",s.root);array("imu",s.imu);array("q",s.q);array("dq",s.dq);
+        array("velocity",s.velocity);array("fingers",s.fingers);array("rates",s.rates);
+        f<<",\"measured_load\":null}\n";
+        f.close();check(bool(f),"takeover_sensor_record");
+    }
     Sample current(){
         check(!quit,"signal");
+        if(active)timing.mark(OwnerTiming::ownership,clock.last_sent,last_state);
         bus.ownership();
         const auto t=now();
-        if(t>=checked){hardware();bus.links();checked=t+100*ms;}
+        if(active)timing.mark(OwnerTiming::links);
+        hardware_status.verify(t);
+        if(t>=checked){bus.links();checked=t+100*ms;}
+        if(active)timing.mark(OwnerTiming::feedback);
         const auto s=bus.rx.get();
+        if(active)timing.mark(OwnerTiming::projection,clock.last_sent,s.seq);
         check(s.mode==mode && s.source_gap_epoch==source_epoch,"source_or_mode_changed");
         if(s.seq>last_state)try{guard.observe(s,false);}
         catch(const std::exception& e){
@@ -173,6 +207,7 @@ struct Session {
             throw;
         }
         for(int j=0;j<29;++j)stats.change=std::max(stats.change,std::abs(s.q[j]-origin.q[j]));
+        if(active)timing.mark(OwnerTiming::other);
         return s;
     }
     Sample align(){
@@ -231,33 +266,114 @@ struct Session {
             stats.exit_key=now();throw std::runtime_error(active?"operator_exit":"operator_cancel");
         }
         if(key=='h' && !stats.hold_key){
+            check(stats.attempts>0,"operator_cancel");
             stats.hold_key=now();std::cout<<"H 已锁定保持，X 阻尼退出。"<<std::endl;
         }
         return key;
     }
     Sample wait_start(const fs::path& out){
         // No claim, service repair or mode switching is hidden in this process.
+        auto& opening=entry.opening;
+        if(opening.enabled){
+            check(!stats.standby && !active && !stats.attempts && !stats.first_key &&
+                  !stats.prompt && !entry.frozen && !bus.gl.registered && !bus.gr.registered,
+                  "opening_only_before_S");
+            const Ns until=now()+15'000*ms;
+            std::cout<<"正在连续读取双手。请保持独立承托和净空，只有需要时才张手。X 取消。"<<std::endl;
+            while(!opening.verified && !opening.drive_needed){
+                controls();
+                check(now()<until,"opening_probe_timeout");
+                const auto s=current();
+                opening.inspect(s,now(),HandoffGate::still(s));
+                std::this_thread::sleep_for(1ms);
+            }
+            if(opening.already_open)
+                std::cout<<"双手已连续张开，跳过复位，手指写入 0 次。仍未接管本体。"<<std::endl;
+        }
+        const bool require_hands=!stats.standby && (!entry.to_view || opening.drive_needed);
         pub.emplace(bus.dp);
         writer.emplace(*pub,bus.body.topic,pub->default_datawriter_qos()
                 <<Reliability::Reliable(dds::core::Duration::from_millisecs(1))<<History::KeepLast(1));
         bus.body.own=writer->instance_handle();
-        if(!stats.standby)entry.readers(bus,*pub);
+        if(!stats.standby){
+            if(!require_hands)check(!bus.gl.registered && !bus.gr.registered,"hand_controller_present");
+            else entry.readers(bus,*pub);
+        }
         const Ns limit=now()+4*1000*ms;
-        while(!linked()||(!stats.standby&&!entry.linked())||bus.body.reader.subscription_matched_status().current_count()<bus.body.registered+1){
+        while(!linked()||(require_hands&&!entry.linked())||
+              bus.body.reader.subscription_matched_status().current_count()<bus.body.registered+1){
             controls();check(now()<limit,"body_consumer_unavailable");std::this_thread::sleep_for(5ms);
         }
-        auto at=current();
-        check(at.good(now()),"standby_state");
-        guard.observe(at,true);controls();
+        auto& gate=stats.readiness;
+        if(opening.drive_needed){
+            check(!stats.standby && !active && !stats.attempts && !stats.first_key &&
+                  !stats.prompt && !entry.frozen,"opening_only_before_S");
+            const auto until=now()+15'000*ms;
+            std::cout<<"仅复位双手。保持独立承托与净空，手指即将张开。X 取消。身体未接管。"<<std::endl;
+            HandoffGate hands;
+            bool noted=false;
+            while(!entry.opening.verified){
+                controls();
+                check(now()<until && linked() && entry.linked(),"opening_links_or_time");
+                auto s=current();
+                if(!entry.opening.started){
+                    if(!hands.observe(s,now())){std::this_thread::sleep_for(1ms);continue;}
+                    guard.observe(s,true);
+                    if(!noted){
+                        hardware();bus.links();bus.ownership();
+                        check(!fs::exists(out/"open-hands.intent"),"duplicate_hand_open");
+                        std::ofstream intent(out/"open-hands.intent");
+                        intent<<"--hands-clear "<<now()<<'\n';
+                        intent.close();check(bool(intent),"open_intent_failed");
+                        noted=true;
+                        continue; // reacquire feedback after filesystem I/O
+                    }
+                    entry.opening.start(s,now());
+                }
+                check(HandoffGate::still(s),"body_moved_during_hand_open");
+                if(entry.opening.advance(s,now())){
+                    controls();
+                    check(!active && !stats.first_key && !stats.attempts,"opening_after_takeover");
+                    entry.send_open(s,bus);
+                }
+                std::this_thread::sleep_for(1ms);
+            }
+            std::cout<<"双侧张开反馈已确认。仍未接管本体。"<<std::endl;
+        }
+        if(opening.enabled)
+            std::cout<<"请按现场流程切换到双脚承重，独立防跌就位后再按 S。"<<std::endl;
+        const auto ready_until=now()+15'000*ms;
+        auto readiness=[&](const Sample& s){
+            const Ns t=now();
+            const bool settled=gate.observe(s,t);
+            if(!stats.standby && s.good(t,reserve) && HandoffGate::still(s) &&
+                    t>=gate.next_probe && FeedbackBudget::can_start(s,t)){
+                if(worker.prime(s)>=0)gate.probed(t,now());
+                return false; // never take a key on the pre-warm sample
+            }
+            return settled && (stats.standby || gate.hot(t));
+        };
+        std::cout<<"等待连续静止反馈，尚未接管。"<<std::endl;
+        for(;;){
+            controls();check(linked(),"subscriber_lost");
+            check(now()<ready_until,"prestart_not_settled");
+            auto at=current();
+            if(readiness(at)){
+                guard.observe(at,true);break;
+            }
+            std::this_thread::sleep_for(1ms);
+        }
         stats.matches=writer->publication_matched_status().current_count();
         check(stats.matches>=2,"body_consumer_lost");
         if(stats.standby)std::cout<<"【仅验证待命，S 已禁用，5 秒后自动退出】"<<std::endl;
-        else std::cout<<"仅限双脚承重、独立防跌、活动区净空，现场监护和独立急停就位。\n"
+        else std::cout<<(entry.to_view?"本轮止于第二次 V。P、W、G 禁用。S 后不发手指指令。\n":"")
+                   <<"仅限双脚承重、独立防跌、活动区净空，现场监护和独立急停就位。\n"
                    "按 S 由 Metatron R1 接管，29 轴可能突然运动。H 锁定任务。X 表示已重新承托、双手安全交还，确认阻尼退出并撤去主动支撑。"<<std::endl;
         check(tcflush(0,TCIFLUSH)==0,"clear_input");
         stats.prompt=now();
         for(;;){
             auto s=current();check(linked(),"subscriber_lost");
+            const bool ready=readiness(s);
             const auto input=controls();
             stats.waited=now()-stats.prompt;
             if(stats.standby && stats.waited>=5000*ms){
@@ -265,8 +381,21 @@ struct Session {
                 return {};
             }
             if(!stats.standby && input=='s'){
+                if(entry.opening.enabled)
+                    check(opening.verified && (!require_hands||entry.linked()) && Opening::open(s),"hand_open_changed_before_S");
                 const Ns key=now();
-                if(!s.good(key)){std::cout<<"此刻反馈无效，未接管，本次按键作废。"<<std::endl;continue;}
+                if(!ready){
+                    // A key might have arrived during a synchronous warmup.
+                    // Read a new sample now, never carry S across a wait for rest.
+                    s=current();
+                    if(!gate.observe(s,now()) || !gate.hot(now())){
+                        std::cout<<"此刻未停稳或预热未就绪，S 已作废。复核现场并停稳后重新按 S。"<<std::endl;
+                        continue;
+                    }
+                }
+                if(!s.good(now(),reserve)||!HandoffGate::still(s)||!gate.hot(now())){
+                    std::cout<<"反馈或预热已过期，未接管，请等稳定后重新按 S。"<<std::endl;continue;
+                }
                 guard.observe(s,true);
                 hardware();bus.links();bus.ownership();
                 std::ofstream proof(out/"permission.json");
@@ -277,6 +406,8 @@ struct Session {
                     s=bus.rx.after(s.seq,key+hardware_age);
                 }while(s.mapped<key || !s.good(now(),reserve));
                 check(s.mode==mode && s.source_gap_epoch==source_epoch && linked(),"handover_drift");
+                if(entry.opening.enabled)
+                    check(opening.verified && (!require_hands||entry.linked()) && Opening::open(s),"hand_open_changed_after_key");
                 guard.observe(s,true);bus.ownership();stats.first_key=key;
                 return s;
             }
@@ -293,6 +424,8 @@ struct Session {
         return r;
     }
     bool send(const Position& pos,const Sample& basis,const Sample& s,bool hold){
+        journal.available();hardware_status.verify(now());
+        timing.mark(hold?OwnerTiming::hold:OwnerTiming::dispatch,clock.last_sent,s.seq);
         check(!stats.standby && stats.first_key && s.seq>last_state && s.mode==mode && linked(),"invalid_write");
         if(hold)check(active && stats.accepted && pos.q==last.q && pos.kp==last.kp &&
                       pos.kd==last.kd,"hold_only_confirmed_target");
@@ -312,44 +445,52 @@ struct Session {
             if(hold)++stats.hold_deferrals;else ++stats.reserve_drops;
             return false;
         }
-        auto& w=clock.window;
-        struct NoDispatch {};
-        auto valid=[&](Ns t){
-            if(quit || !linked() || bus.rx.bad || !bus.exclusive || s.source_gap_epoch!=source_epoch)
-                return false;
-            if(!w.returned){
-                // Check before entering the real write callback. No failure
-                // inside the write may be reclassified as a zero-dispatch.
-                const Ns actual=now();
-                if(!FeedbackBudget::can_submit(basis,s,actual,stop))throw NoDispatch{};
-                stats.final_slack=FeedbackBudget::until(basis,s,stop)-actual;
-                stats.final_basis=basis.seq;stats.final_begin=actual;stats.final_return=0;
-            }
-            return t<FeedbackBudget::until(basis,s,stop) && s.good(t) && R2Clock::timely(basis,t);
+        CallEvent e{};
+        e.state=s.seq;e.basis=basis.seq;e.kind=r.kind;
+        e.phase=entry.busy?entry.kind:Hold;e.cursor=entry.busy?entry.cursor:-1;
+        e.rx_before=bus.rx.announced.load(std::memory_order_acquire);
+        const auto first=CallSample::read();
+        CallSample end{};
+        const auto finish=[&](bool ok){
+            if(!e.returned)end=CallSample::read();
+            calls.finish(e,first,end,bus.rx.announced.load(std::memory_order_acquire),
+                         bus.rx.body_cpu.load(std::memory_order_relaxed),ok);
         };
         try{
-            w.run(previous,basis.arrival,basis.arrival-basis.mapped,period,now,valid,[&]{
-                r.begin=w.begin_ns;stats.unknown=true;++stats.attempts;
-                writer->write(msg);
-            },[&](Ns t){r.end=t;r.returned=1;stats.final_return=t;++stats.returned;});
-        }catch(const NoDispatch&){
-            if(hold)++stats.hold_deferrals;else ++stats.reserve_drops;
-            return false;
-        }catch(...){if(r.begin)journal.wire(r);throw;}
+            const bool dispatched=CheckedWrite::run(clock.window,basis,s,previous,stop,e,now,
+                [&]{return !quit && linked() && hardware_status.current(now()) &&
+                          !bus.rx.bad && bus.exclusive && s.source_gap_epoch==source_epoch;},
+                [&]{
+                    r.begin=e.start;stats.unknown=true;++stats.attempts;
+                    stats.final_slack=e.predicted_room;stats.final_begin=e.before_api;
+                    stats.final_basis=basis.seq;stats.final_return=0;
+                    e.before_api=now();
+                    writer->write(msg);
+                },[&](Ns t){
+                    r.end=t;r.returned=1;stats.final_return=t;++stats.returned;
+                    end=CallSample::read();
+                });
+            if(!dispatched){
+                if(hold)++stats.hold_deferrals;else ++stats.reserve_drops;
+                return false;
+            }
+        }catch(...){
+            if(r.begin){finish(false);journal.wire(r);}
+            throw;
+        }
+        finish(true);
         journal.wire(r);
         if(clock.last_sent)stats.max_gap=std::max(stats.max_gap,r.end-clock.last_sent);
         else stats.first_return=r.end;
         stats.last_return=r.end;
         last_state=s.seq;
+        holds.returned(clock.last_sent,r.end);
         clock.returned(r.end);
         if(hold)++stats.hold;
         else{
             worker.policy.commit(basis.seq,msg);
             if(clock.last_step)stats.max_step_gap=std::max(stats.max_step_gap,r.end-clock.last_step);
             clock.commit();last=pos;stats.accepted=clock.accepted;active=true;
-#ifdef RSI3_INIT
-
-#endif
         }
         stats.unknown=false;
         return true;
@@ -386,7 +527,9 @@ struct Session {
 #endif
     void run(const fs::path& out){
         const auto aligned=align();
+        hardware_status.start([]{hardware();});
         timer_setup(true);
+        writer_cpu=sched_getcpu();
 #ifdef NO_TX
         (void)out;
         auto first=aligned;
@@ -401,6 +544,7 @@ struct Session {
         }
 #endif
         origin=first;
+        starting_sample=true;
         worker.policy.start(first);
         stats.first=now();
         clock.start(stats.first_key?stats.first_key:stats.first);
@@ -413,17 +557,22 @@ struct Session {
         Sample basis;
         Position target;
         for(;;){
+            timing.mark(OwnerTiming::terminal,clock.last_sent,last_state);
+            journal.available();
 #ifndef NO_TX
             controls();clock.supervise(now());
             check(linked(),"subscriber_lost");
 #endif
             auto s=current();
+            timing.mark(OwnerTiming::task,clock.last_sent,s.seq);
 #ifdef RSI3_INIT
-            entry.update(s,stats,worker.policy.view);
+            entry.update(s,stats,worker.policy.view,guard.k);
 #endif
+            timing.mark(OwnerTiming::inference);
             const Ns t=now();
             if(pending && !available && worker.receive(target,produced)){
                 arrived=now();
+                if(stats.requests==1){stats.first_produced=produced;stats.first_received=arrived;}
                 available=true;
             }
             // A reply can coincide with the state used for a position hold.
@@ -480,18 +629,28 @@ struct Session {
                 pending=false;available=false;
             }
             if(pending)check(t-request<warmup_timeout,"policy_worker_timeout");
+            timing.mark(OwnerTiming::hold,clock.last_sent,s.seq);
 #ifdef NO_TX
             if(t>=end && !pending)break;
 #else
-            if(active && !available && clock.hold_due(now()) && s.seq>last_state && s.good(now(),reserve))
-                send(last,s,s,true);
+            if(active && !available && clock.hold_due(now())){
+                // Never rebase a pending policy request. Only an unissued
+                // duplicate of the last committed target uses fresh feedback.
+                if(bus.rx.announced.load(std::memory_order_acquire)>s.seq)s=current();
+                if(holds.ready(clock,s,last_state,now()))send(last,s,s,true);
+            }
 #endif
             // Prefer a newly paired input after holds and completed inferences.
             // Never replace the hand timestamps of an existing proposal.
             if(!pending && now()>=clock.next_sample && bus.rx.announced.load()>s.seq)
                 s=current();
             const Ns request_at=now();
-            const bool due=!pending && request_at>=clock.next_sample && s.seq>prior_seq;
+            timing.mark(OwnerTiming::request,clock.last_sent,s.seq);
+            // A fast proposal must not overtake the confirmed body sample
+            // of the preceding movement. The approved position stays active,
+            // supervised by the same freshness and 60 ms heartbeat limits.
+            const bool due=!pending && request_at>=clock.next_sample && s.seq>prior_seq
+                            && !entry.awaiting_step_readback();
             const bool fresh=FeedbackBudget::can_start(s,request_at);
             if(due && !fresh && s.good(request_at,reserve) && !stats.hand_wait_start){
                 stats.hand_wait_start=request_at;++stats.hand_waits;
@@ -506,8 +665,10 @@ struct Session {
 #ifdef RSI3_INIT
                 entry.stage(worker.policy.view,basis);
 #endif
+                if(!stats.requests)stats.first_request=request;
                 worker.request(basis);pending=true;++stats.requests;
             }
+            timing.mark(OwnerTiming::sleep,clock.last_sent,s.seq);
             std::this_thread::sleep_for(90us);
         }
 #ifdef NO_TX
@@ -529,8 +690,14 @@ int main(int argc,char** argv)try{
 #ifdef NO_TX
     check(std::string_view(argv[1])=="--listen","listen_only");
 #else
-    check((std::string_view(argv[1])=="--feet" || std::string_view(argv[1])=="--feet-spread-5" ||
-           std::string_view(argv[1])=="--standby") &&
+    std::string_view profile(argv[1]);
+    const bool auto_open=profile.ends_with("-open");
+    if(auto_open)profile.remove_suffix(std::string_view("-open").size());
+    const bool to_view=profile.ends_with("-to-view");
+    if(to_view)profile.remove_suffix(std::string_view("-to-view").size());
+    check((profile=="--feet" || profile=="--feet-spread-5" ||
+           profile=="--feet-track" || profile=="--feet-spread-5-track" ||
+           (profile=="--standby" && !to_view && !auto_open)) &&
           isatty(0) && isatty(1) && tcgetpgrp(0)==getpgrp(),"feet_only");
 #endif
     lock_identity(std::stoi(argv[2]),OPERATOR_LOCK);
@@ -566,7 +733,10 @@ int main(int argc,char** argv)try{
         Inference worker;
         Session session(bus,worker,stats,journal);
 #ifdef RSI3_INIT
-        session.entry.spread_required=std::string_view(argv[1])=="--feet-spread-5";
+        session.entry.spread_required=profile.starts_with("--feet-spread-5");
+        session.entry.track_palms=profile.ends_with("-track");
+        session.entry.to_view=to_view;
+        session.entry.opening.enabled=auto_open;
         session.entry.open(std::stoi(argv[6]),std::stoi(argv[7]),std::stoi(argv[8]),out,bus.rx,worker.policy.view);
 #endif
         try{
@@ -578,6 +748,7 @@ int main(int argc,char** argv)try{
 #endif
         }catch(const std::exception& error){
             stats.reason=error.what();
+            session.timing.mark(OwnerTiming::other);
             {std::lock_guard g(bus.rx.mu);stats.snapshot(bus.rx.latest,now());}
 #ifndef NO_TX
             try{session.damp();}
@@ -590,8 +761,11 @@ int main(int argc,char** argv)try{
         }
         stats.end=now();
         worker.stop();
+        if(stats.requests==1 && !stats.first_produced && worker.finished>=stats.first_request)
+            stats.first_produced=worker.finished;
 #ifdef RSI3_INIT
-        stats.finger_returns=session.entry.returns;stats.finger_unknown=session.entry.hand_unknown;
+        stats.finger_returns=session.entry.returns+session.entry.opening.returned;
+        stats.finger_unknown=session.entry.hand_unknown||session.entry.opening.unknown;
         session.entry.close();
 #endif
         stats.history=worker.policy.commits;
@@ -614,7 +788,11 @@ int main(int argc,char** argv)try{
                <<",\"vio_anchor_stamp_ns\":"<<bus.rx.vio.anchor_stamp
                <<",\"vio_aligned\":"<<std::boolalpha<<bus.rx.vio.commissioned<<"}\n";}
         journal.finish();
+        session.timing.save(out,session.hardware_status,journal);
+        session.save_start(out);
         stats.timing(out);
+        session.calls.save(out,session.holds,session.writer_cpu);
+        check(session.calls.count==stats.attempts,"body_timing_count");
         {
             std::array<Sample,256> tail{};
             Ns count;

@@ -101,6 +101,32 @@ def check_empty(sample,chest):
             raise ValueError('empty inward natural hands required')
 
 
+def check_observed_hand(robot,sample,chest):
+    """Only the explicitly limited, operator-confirmed no-finger-writer
+    test uses the measured, unchanged Revo2 shape. Do not manufacture a
+    flat-hand command or substitute this check for the g0010 grip contract."""
+    if not getattr(robot,"passive_fingers",False):
+        return check_empty(sample,chest)
+    for side in SIDES:
+        h=sample["hands"][side]
+        q=np.asarray(h["encoder_rad"],float)
+        cmd=np.asarray(h["command_rad"],float)
+        profile=robot.hands[side].profile
+        if (h.get("command_source")!="encoder_at_entry" or q.shape!=(6,) or
+                not np.isfinite(q).all() or not np.array_equal(q,cmd) or
+                np.any(q<profile.lower) or np.any(q>profile.upper)):
+            raise ValueError("invalid_passive_finger_feedback_"+side)
+
+
+def check_static_digits(robot,parts):
+    if not getattr(robot,"passive_fingers",False):return
+    for part in parts:
+        for hand in part[1:3]:
+            for side in SIDES:
+                if hand[side]!=robot.f[side]:
+                    raise ValueError("finger_change_in_view_only_"+side)
+
+
 def thumb_mask(z,K,extrinsics,centers,radii):
     """Project only measured thumb geometry. Keep holes and every unmatched depth sample."""
     camera=np.asarray(extrinsics,float)
@@ -164,7 +190,7 @@ def preview_view(p,profile):
     q=p.body().copy()
     snap=dict(p.sense(),finger_origin=deepcopy(p.f))
     pos,_,chest=view_snapshot(k,q)
-    check_empty(snap,chest)
+    check_observed_hand(p,snap,chest)
     rows=local_view_rows(chest,profile)
     native=p.walker.native
     if native.ref.transfers or native.ref.held or getattr(native.ref,'correct',()):
@@ -181,6 +207,7 @@ def preview_view(p,profile):
         else:
             parts=p.controller.plan(rows,snap,q,None)
             assessment=paired_reach.inspect([x[-1] for x in parts])
+        check_static_digits(p,parts)
         ref=join_view(anchor,mounts,parts)
         tree=cKDTree(points)
         # Exclude only the surfaces already identified as robot by the
@@ -193,7 +220,12 @@ def preview_view(p,profile):
                 gaps.append(float(tree.query(centers+reach*poses[:,:3,2])[0].min()-radius))
         assessment['depth_evidence']=mask
         assessment['observed_hand_gap_mm']=round(1000*min(gaps),2)
-        if min(gaps)<.015:
+        extra=0.
+        if getattr(p,"track_palms",False):
+            import terminal_feedback
+            extra=terminal_feedback.LIMIT_M
+            assessment['required_observed_hand_gap_mm']=1000*(.015+extra)
+        if min(gaps)<.015+extra:
             assessment['feasible']=False
             assessment['issues']=list(assessment['issues'])+['observed_hand_clearance']
         return ref,parts[-1][3],assessment
@@ -207,7 +239,7 @@ def check_view_start(p,plan):
     k=p.controller.k
     pos,tilt,chest=view_snapshot(k,p.body())
     measured=p.sense()
-    check_empty(measured,chest)
+    check_observed_hand(p,measured,chest)
     if (plan['frame']!=p.frame or p.latest.get('stale') is not False or p.command_count!=plan['epoch'] or
             not np.array_equal(plan['anchor'],p.walker.native.last) or view_fingerprint(ref)!=plan['sha256'] or
             np.max(np.abs(np.subtract(plan['q'],measured['q_rad'])))>.015 or

@@ -73,6 +73,8 @@ def field_platform():
     ops = bindings()
     cfg = _configure(model, ops, profile())
     layout = type(layout)(model, mj.MjData(model))
+    from collision_shell import coordinator
+    ops.Coordinator = coordinator(ops.Coordinator)
     ops.cfg = cfg
     return runtime, model, layout, *rest
 

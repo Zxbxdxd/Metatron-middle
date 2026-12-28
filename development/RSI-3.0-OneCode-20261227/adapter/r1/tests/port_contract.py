@@ -93,6 +93,17 @@ def run(path):
             assert result["outcome"]["reason"]=="independent_grip_not_verified"
             assert result["exposures"]==2+int(step)
             assert port.call("move_bimanual",plan_id=service.tokens[-1])["dispatch"]=="none"
+        with tempfile.TemporaryDirectory() as folder:
+            service=Fixture(step)
+            service.to_view=True
+            port=Port(Path(folder),service,program,api)
+            result=port.run()
+            assert result["blocked"]=="operator_scope_ends_at_second_view",result
+            assert not result["physical_success"] and not result["program_verified"]
+            assert service.commands==[RAISE] and result["exposures"]==2
+            assert len(service.tokens)==1 and service.epoch==1
+            assert port.call("move_bimanual",plan_id="any")["dispatch"]=="none"
+            print("PASS view-only",step,result["blocked"],service.commands)
     with tempfile.TemporaryDirectory() as folder:
         s=Fixture(False);p=Port(Path(folder),s,program,api)
         assert p.call("observe",mode="capture")["status"]=="completed"

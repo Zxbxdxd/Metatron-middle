@@ -47,6 +47,14 @@ pending/
 **/runtime3/feedback-reader
 **/r1/r1-owner
 **/r1/tests/packet
+**/r1/tests/model_only
+**/r1/tests/entry_logic
+**/r1/tests/native_limits
+**/r1/tests/input_probe
+**/r1/tests/check_submission
+**/r1/tests/event_clock
+**/r1/tests/loop_timing
+**/r1/tests/start_timing
 **/teleop_trial/teleop-owner
 **/teleop_trial/tests/input.json
 **/teleop_trial/third_party/json-*/nlohmann/

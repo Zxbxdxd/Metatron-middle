@@ -13,7 +13,7 @@ import field_mount
 import field_view
 import posture
 from common import ROOT, PROJECT, HERE, Measured, bindings, np, platform, signature, site, stream_recv
-from reference import Lane
+from reference import Lane,startup_binding
 
 
 def check_worker():
@@ -28,7 +28,7 @@ def check_worker():
             loader.close()
             try:
                 ctrl.settimeout(35)
-                assert stream_recv(ctrl) == field_mount.handshake(field_mount.installed())
+                assert stream_recv(ctrl) == startup_binding(field_mount.installed())
             finally:
                 ctrl.close()
                 channel.close()

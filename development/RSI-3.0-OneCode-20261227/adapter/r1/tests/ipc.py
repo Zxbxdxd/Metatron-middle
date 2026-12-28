@@ -1,11 +1,11 @@
 """Headless integration of packet conversion and the live prompt-only worker. No physical outputs."""
 from pathlib import Path
-import sys,os,subprocess as sp,hashlib,contextlib,tempfile
+import sys,os,subprocess as sp,hashlib,contextlib,tempfile,select
 os.environ["CUDA_VISIBLE_DEVICES"]=""
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import chain
 from common import *
-from reference import path_bytes,PROMPT_BYTES
+from reference import path_bytes,PROMPT_BYTES,startup_binding
 import field_mount
 from ready_service import walk_path,new_robot
 
@@ -34,7 +34,7 @@ def exercise(exe,s,jobs):
         actor.close();loader.close()
         client=None
         try:
-            assert stream_recv(ctrl)==field_mount.handshake(field_mount.profile())
+            assert stream_recv(ctrl)==startup_binding(field_mount.profile())
             client=sp.Popen([exe,str(reader.fileno()),fixture],pass_fds=(reader.fileno(),),stdin=sp.PIPE,stdout=sp.PIPE)
             reader.close()
             def tick(k,n,i,ok=True):
@@ -49,8 +49,24 @@ def exercise(exe,s,jobs):
             for kind,segments in jobs:
                 token=77+kind
                 blob=path_bytes(kind,token,segments)
+                started=clock()
                 stream_send(ctrl,blob)
+                requests=[]
+                if kind==WALK:
+                    # Run full hold requests against the real C++ prompt
+                    # cache while the independent worker is encoding FK11.
+                    while not select.select([ctrl],[],[],.002)[0]:
+                        before=clock()
+                        h,data=tick(STATIC,0,0)
+                        requests.append((clock()-before)/1.e6)
+                        assert data==first and h[4]==1
+                        assert clock()-started<4_000_000_000
                 answer=stream_recv(ctrl)
+                if kind==WALK:
+                    print("FK11 CPU prefill ms",(clock()-started)/1.e6,
+                          "concurrent R1 cached requests",len(requests),
+                          "cached P50/P99/max",np.percentile(requests,[50,99,100]),flush=True)
+                    assert len(requests)>0
                 k,n,c=struct.unpack("<3q",answer[:24])
                 assert (k,n)==(kind,token) and answer[24:]==hashlib.sha256(blob).digest()
                 phases=[0]*6

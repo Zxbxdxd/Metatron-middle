@@ -5,11 +5,14 @@ from pathlib import Path
 import sys,os,math,copy,struct,select,gc,socket,hashlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import field_mount
+import terminal_feedback as terminal
+from torso_target import level_torso
 from common import (bindings, ROOT, HEAD, RSP, FRAME, VIEW, checked_sample,
                     tensors, ensure, read_one, write, stream_recv, stream_send,
                     STATIC, RAISE, WALK, GRIP, FREEZE, COMPACT, SPREAD, SPREAD_TICKS, np, site, NS, PREFIX)
 
 PROMPT_BYTES=10979
+START_PROFILE="R1-level-measured/1"
 PLAN=struct.Struct("<8q")
 SLOTS=(16,7,13,24,32)
 MAX_TICKS=4000
@@ -67,11 +70,16 @@ class Path:
             if self.kind!=WALK:
                 ensure(np.all(xyz[:,1:3]==xyz[0,1:3]) and np.all(rot[:,1:3]==rot[0,1:3]),"unexpected_step")
             if self.kind in (RAISE,COMPACT,SPREAD):
-                ensure(n>PREFIX and (self.correct==-1 or PREFIX<self.correct<=n)
+                xyz_feedback=(self.kind in (RAISE,SPREAD) and self.correct==terminal.HAND_XYZ)
+                ensure(n>PREFIX and (self.correct==-1 or PREFIX<self.correct<=n or xyz_feedback)
                        and np.all(xyz[:PREFIX+1]==xyz[0]) and np.all(rot[:PREFIX+1]==rot[0])
                        and np.all(xyz[:,:3]==xyz[0,:3]) and np.all(rot[:,:3]==rot[0,:3]),"view_prefix_or_support")
+                if xyz_feedback:
+                    span=terminal.TRACK+terminal.DWELL+1
+                    ensure(n>PREFIX+span and np.all(xyz[-span:]==xyz[-1]) and
+                           np.all(rot[-span:]==rot[-1]) and np.all(yaw==yaw[0]),"missing_endpoint_hold")
             if self.kind==SPREAD:
-                ensure(n+1==SPREAD_TICKS and self.correct==-1 and np.all(yaw==yaw[0]) and
+                ensure(n+1==SPREAD_TICKS and self.correct in (-1,terminal.HAND_XYZ) and np.all(yaw==yaw[0]) and
                        np.all(xyz[-181:]==xyz[-1]) and np.all(rot[-181:]==rot[-1]) and
                        np.max(np.linalg.norm(np.diff(xyz,axis=0),axis=-1))<=.009,
                        "spread_shape")
@@ -165,11 +173,17 @@ class Lane:
         d.qvel[:3]=s["velocity"];d.qvel[3:6]=s["imu"][4:];d.qvel[w.v]=s["dq"]
         w.sense(d.qpos,d.qvel,s["mapped"]/1e9)
 
-    def anchor(self):
+    def anchor(self, *, initial=False):
         w=self.w
         five,w.mounts,_=w.measured()
+        if initial:
+            five=self.initial_goal(five)
         return NS(last=five,ref=self.static(five),index=0,tracking=self.make_tracking(w,five),
                   landing=self.make_landing(w.model),floor=w.floor_z(),token=0,step=-1)
+
+    def initial_goal(self,five):
+        # Legacy offline callers retain their original measured baseline.
+        return five
 
     def sync(self,accepted):
         if self.pending is not None:
@@ -198,7 +212,7 @@ class Lane:
         w=self.w
         if self.live is None:
             ensure(kind==STATIC,"initial_reference")
-            x=self.anchor()
+            x=self.anchor(initial=True)
         else:
             x=copy.copy(self.live)
             # Landing and measured-palm feedback are stateful. Only accepted
@@ -215,6 +229,7 @@ class Lane:
                 if i==0:
                     x=self.anchor()
                 ref,i=x.ref,x.index
+            ref=copy.copy(ref)
             if kind in (RAISE,COMPACT,SPREAD):
                 ref.correct=(3,4) if 0<=path.correct<=i else ()
                 if step==0:
@@ -235,22 +250,39 @@ class Lane:
         x.tracking.landing_offset=x.landing.delta.mean(0)
         x.tracking.correct(w,r,i,frame)
         x.tracking.history.clear()
+        tracked=kind in (RAISE,SPREAD) and self.path.correct==terminal.HAND_XYZ
+        if tracked:
+            terminal.endpoint(x,w,r,i,frame,spread=kind==SPREAD)
+            if i==r.n:
+                x.ref=self.static(x.last)
+                x.index=0
+                x.terminal_estimator=None
+                x.endpoint_offset=None
         task=(self.prompt.walk_packet(self.path,i,frame) if r.transfers else self.prompt.packet(frame))
         self.pending=(s["seq"],x)
         if digits is None:digits=np.zeros(12)
-        return (RSP.pack(s["seq"],kind,token,step,phase,int(bool(r.transfers))+2*int(bool(getattr(r,"correct",()))))+
+        flags=4 if tracked else int(bool(r.transfers))+2*int(bool(getattr(r,"correct",())))
+        return (RSP.pack(s["seq"],kind,token,step,phase,flags)+
                 x.last.astype("<f8",copy=False).tobytes()+digits.astype("<f8",copy=False).tobytes()+task)
+
+class FieldLane(Lane):
+    """Only the initial target changes. Never re-level a gait landing or a task."""
+    def initial_goal(self,five):
+        return level_torso(five)
+
+def startup_binding(mount):
+    return field_mount.handshake(mount)+b"/"+START_PROFILE.encode("ascii")
 
 def serve(ch,ctrl):
     bundle=field_mount.field_platform()
-    actor=Lane(bundle)
+    actor=FieldLane(bundle)
     # Exercise only tensor formatting before arming. No policy, history, DDS or device.
     from rsi_sim2real.metatron_walk import Reference
     neutral=Reference(np.zeros((2,5,3)),np.tile(np.eye(3),(2,5,1,1)),np.zeros(2),1,(),1)
     actor.prompt.packet(neutral.window(0,0.))
     actor.prompt.packet(actor.static(np.tile(np.eye(4),(5,1,1))).window(0,0.))
     gc.collect();gc.disable()
-    stream_send(ctrl,field_mount.handshake(field_mount.installed()))
+    stream_send(ctrl,startup_binding(field_mount.installed()))
     while True:
         readable=select.select([ch,ctrl],[],[])[0]
         if ch in readable:

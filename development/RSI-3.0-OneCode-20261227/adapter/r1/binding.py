@@ -89,7 +89,8 @@ def verify_local():
     # Initializing the layout also exposes stationary/ready3/main.py.
     # Resolve the pinned Toolkit by filename regardless of import order.
     import importlib.util
-    site.verify_list(RT/"runtime.sha256")
+    import local_verify
+    local_verify.verify_list(RT/"runtime.sha256")
     spec=importlib.util.spec_from_file_location("r1_runtime_toolkit",RT/"main.py")
     toolkit=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(toolkit)

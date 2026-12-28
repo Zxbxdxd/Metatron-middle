@@ -4,12 +4,14 @@
 
 首次使用先做[离线收件](DEPLOYMENT.zh-CN.md#package)。构建本机引擎后请查看[受控站点的依赖清单](DEPLOYMENT.zh-CN.md#site)，确认哪些步骤还需要现场发布包。
 
-**2026-12-28 · G1 适配层更新**　新增 [R1 自然垂臂握椅](development/RSI-3.0-OneCode-20261227/adapter/r1/README.zh-CN.md)、[常驻反馈与视觉服务](development/RSI-3.0-OneCode-20261227/adapter/runtime3/RESIDENT_AND_ANGLE.zh-CN.md)和[独立 Teleop 对照](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/README.zh-CN.md)。公共站姿宿主继续使用 37 输入 Metatron S0、29 轴原生策略和真实提交历史。
+**2026-12-28 · R1 适配层更新**　[R1 自然垂臂握椅](development/RSI-3.0-OneCode-20261227/adapter/r1/README.zh-CN.md)接入 `R1-level-measured/1` 站立目标。接管时保留实测朝向，归正躯干目标的俯仰与侧倾。首次成功提交后，站姿保持和后续动作沿用同一参考。公共宿主继续使用 37 输入 Metatron S0、29 轴原生策略和真实提交历史。
+
+本次同步还包括[动作确认与按需张手](development/RSI-3.0-OneCode-20261227/adapter/r1/CONFIRMATION.zh-CN.md)、[双踝时序复核和异步回执](development/RSI-3.0-OneCode-20261227/adapter/r1/STANCE_TIMING.zh-CN.md)、同侧髋部外展路径检查和断线重连后的依赖核对。仿真的站立数据不能证明真机握椅成功。现场协议与测试依赖详见[发布范围](RELEASE.md)。
 
 | 入口 | 本次发布的源码 | 核验边界 |
 | --- | --- | --- |
 | [onecode-live.sh](development/RSI-3.0-OneCode-20261227/adapter/onecode-live.sh) | 站姿、任务包检查、g0001 非接触初始化和预演，新增常驻读端与视觉会话管理 | 常驻服务复用进程，每次仍须取得新反馈。历史上两轮抬手触发角度保护，见[复核记录](development/RSI-3.0-OneCode-20261227/adapter/runtime3/RESIDENT_AND_ANGLE.zh-CN.md) |
-| [r1-chair.sh](development/RSI-3.0-OneCode-20261227/adapter/r1-chair.sh) | g0010 自然起姿、手部安装方向、入镜和离开髋部的净空检查、可选外展、分阶段参考与回执 | 依赖 R1 专用绑定和外部任务交付物。未取得独立握稳判定时不计成功 |
+| [r1-chair.sh](development/RSI-3.0-OneCode-20261227/adapter/r1-chair.sh) | g0010 站姿、外展预演、双手入镜、换站及握持工具、分阶段回执 | `--to-view` 仅到第二次观测。完整任务依赖现场绑定和外部任务包，仍需独立握稳判定 |
 | [teleop-trial.sh](development/RSI-3.0-OneCode-20261227/adapter/teleop-trial.sh) | 原地双手参考与双臂 IK 对照实验 | 单独构建和验证，不替换 S0 或 R1 的控制流程 |
 
 **这是脱敏源码快照。** 公开包不含现场网络配置、原始传感器流、完整任务包、权重、TensorRT 引擎或运动二进制。原部署身份与安全检查保留，各入口的承托条件、授权和验收范围不能互换。本次发布验证不涉及机器人。

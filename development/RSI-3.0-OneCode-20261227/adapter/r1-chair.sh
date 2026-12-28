@@ -5,5 +5,12 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS
 unset PYTHONPATH PYTHONHOME LD_PRELOAD LD_LIBRARY_PATH CYCLONEDDS_URI ROS_DOMAIN_ID
 here="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 root="$(cd -- "$here/../../.." && pwd -P)"
-(cd "$root" && sha256sum --quiet --check "$here/r1/runtime.sha256")
-exec "$root/data/validation/rsi-compact-20261224/env/bin/python" -I -B -u "$here/r1/entry.py" "$@"
+loader="$here/r1/local_verify.py"
+[[ -f "$loader" && ! -L "$loader" && ! -L "$here/r1" ]]
+(
+  cd -- "$here/r1"
+  printf '%s  local_verify.py\n' '8d0c570c46931178fd5fd59fff786a45aeedf1c04b1e05d710721cbe3609e13a' |
+     /usr/bin/sha256sum --quiet --check -
+)
+exec "$root/data/validation/rsi-compact-20261224/env/bin/python" -I -B -u "$loader" "$@"
+

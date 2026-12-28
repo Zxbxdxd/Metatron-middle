@@ -4,6 +4,15 @@
 
 ## 2026-12-28 适配层快照
 
+### R1 站立与入镜
+
+- 现场参考进程使用 [FieldLane](development/RSI-3.0-OneCode-20261227/adapter/r1/reference.py) 与[归正目标](development/RSI-3.0-OneCode-20261227/adapter/r1/torso_target.py)，保留实测输入和提交历史。用于核对首帧的仿真张量及原始传感器样本未随源码分发。
+- [R1 执行说明](development/RSI-3.0-OneCode-20261227/adapter/r1/README.zh-CN.md)记录按需张手、50 秒分段确认、起姿变化后撤回未执行的外展计划及断线重连核查。入镜限定模式禁用换站和握持。
+- [双踝时序与控制线程](development/RSI-3.0-OneCode-20261227/adapter/r1/STANCE_TIMING.zh-CN.md)介绍独立反馈复核、外展离开同侧髋部的判定和异步回执。原始运行清单对应受控部署环境，公开副本继续使用示例站点标识。
+- 新增的 `tests/model-start-O.json` 是用于网格测试的仿真姿态。带有本地归档、仿真平台或原生 SDK 依赖的测试只提供源码。公开检查仍使用根目录的 `tools/offline.py`。
+
+### 共享模块与发布边界
+
 - [R1](development/RSI-3.0-OneCode-20261227/adapter/r1/README.zh-CN.md) 和 [Teleop](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/README.zh-CN.md) 是独立入口。Teleop 的双臂 IK 对照只限该入口。R1 采用独立的包身份、起姿与设备范围，不能套用旧 g0001 的证明。
 - [常驻服务及角度复核](development/RSI-3.0-OneCode-20261227/adapter/runtime3/RESIDENT_AND_ANGLE.zh-CN.md)保留分阶段汇总与分析代码，未发布逐帧数据和现场图像。R1 的安装几何仅描述原安装方式，换设备时需重新核验。
 - R1 所需的原始任务 ZIP、仿真运行目录与完整站点依赖由部署方单独管理。Teleop 的 nlohmann/json 3.10.5 仅提供头文件校验清单，不重复分发第三方源码。现场回归的原始输入不在本仓库。
@@ -11,7 +20,7 @@
 
 ## 原始身份
 
-- [R1 运行清单](development/RSI-3.0-OneCode-20261227/adapter/r1/runtime.sha256) 文件摘要为 `15d869701dbe2f05da2722c68898746c20b823efffcbd3f5282b156d56f110df`。
+- [R1 运行清单](development/RSI-3.0-OneCode-20261227/adapter/r1/runtime.sha256) 文件摘要为 `c3a4803d84857aa15a6721915c2d61c3a51556bca16be1f0e21194f8be159f76`。
 - [Teleop 运行清单](development/RSI-3.0-OneCode-20261227/adapter/teleop_trial/runtime.sha256) 文件摘要为 `3c1721a01c84e7757049da8f50402389de0c07772c8788fef1fc08db2c481c5a`。
 
 - 原始 [runtime.sha256](development/RSI-3.0-OneCode-20261227/adapter/runtime3/runtime.sha256) 文件摘要为 `84282a11e2d1a609785c496e7d453cc08d600d5b3ceb3d5f77fdda55270f4e00`。

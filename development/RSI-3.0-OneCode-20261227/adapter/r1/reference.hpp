@@ -26,6 +26,12 @@ struct Reference {
     ReferencePacket committed{},draft{};
     bool pending=false,used_cache=false;
     std::array<float,29> seed{};
+    // True only after a fully committed, stationary, uncorrected R1
+    // prompt. This does not skip S0 inference or an actuator review.
+    bool stationary_prompt()const{
+        return ack && !committed.header[5] &&
+            (committed.header[1]==Hold || committed.header[1]==Freeze);
+    }
     void connect(int channel){
         private_peer(channel,SOCK_SEQPACKET);
         fd=channel;
@@ -33,8 +39,7 @@ struct Reference {
     void fetch(const Sample& s){
         check(!pending && s.seq>ack,"reference_sequence");
         pending=true;
-        used_cache=kind==Hold && ack && !committed.header[5] &&
-            (committed.header[1]==Hold || committed.header[1]==Freeze);
+        used_cache=kind==Hold && stationary_prompt();
         if(used_cache){draft=committed;draft.header={s.seq,Hold,0,0,0,0};return;}
         Header message{s.seq,ack,kind,nonce,index,1};
         std::array<unsigned char,sizeof(Header)+frame_bytes> data{};
@@ -50,7 +55,8 @@ struct Reference {
         auto h=draft.header;
         check(h[0]==s.seq && h[1]==kind && h[2]==nonce && h[3]==index &&
              (kind==Grip ? h[4]>=1 && h[4]<=5 : h[4]==0) &&
-             (h[5]==0 || (h[5]==1 && kind==Walk) || h[5]==2) &&
+             (h[5]==0 || (h[5]==1 && kind==Walk) || h[5]==2 ||
+                (h[5]==4 && (kind==Raise||kind==Spread))) &&
              finite(draft.anchor) && finite(draft.digits),"reference_binding");
         if((kind==Raise || kind==Compact || kind==Spread) && !index){
             check(ack && committed.bytes==draft.bytes,"A_first_window_discontinuity");

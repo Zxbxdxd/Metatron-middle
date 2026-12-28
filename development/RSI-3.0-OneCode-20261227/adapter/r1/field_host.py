@@ -31,7 +31,8 @@ clock=time.monotonic_ns
 def verify(binary):
     import field_mount
     meta.checked()
-    site.verify_list(HERE/"runtime.sha256")
+    import local_verify
+    local_verify.verify_list(HERE/"runtime.sha256")
     ensure(site.fingerprint(site.METATRON/"robot.xml")=="232fb164352fe1557735e09169b32bbdf7221732231ea0546acabfe2d6f29a84",
            "geometry_changed")
     ensure(binary==HERE/"r1-owner" and binary.resolve()==binary,"host_identity")
@@ -49,7 +50,7 @@ def verify(binary):
         matches=[r.split()[2] for r in links.splitlines() if r.split()[:2]==[name,"=>"]]
         ensure(len(matches)==1 and Path(matches[0]).resolve()==(site.ROOT/folder/name).resolve(),"library_"+name)
     return dict(host=site.fingerprint(binary),source=site.fingerprint(HERE/"runtime.sha256"),
-                field_hand_mount=field_mount.installed(),
+                field_hand_mount=field_mount.installed(),verified_manifests=list(local_verify.CHECKS),
                 graph=cfg["graph_sha256"],fk=cfg["fk_sha256"],plan=cfg["plan_sha256"],gpu=GPU,
                 history="on_command_accepted",motor_writer=tx)
 
@@ -131,6 +132,22 @@ def audit(out,m,live):
                and 0<m["prompt_ns"]<=m["key_S_ns"]<=m["first_return_ns"],"operator_permission")
     result=dict(verified=tail is None and not m["finger_unknown"],accepted=count[1],holds=count[2],damping=count[3],physical_acceptance=None,
                 files={k:site.fingerprint(out/k) for k in ("policy.bin","writes.bin","native.json")})
+    if (out/"writer-time.json").is_file():
+        measured=json.loads((out/"writer-time.json").read_bytes())
+        ensure(measured["schema"]=="rsi3-writer-times/1" and measured["calls"]==m["body_attempts"],
+               "writer_record_count")
+        if tail and tail["kind"]!=3:
+            last_call=measured["last"]
+            ensure(not last_call["within_window"] and last_call["seq"]==tail["feedback_seq"] and
+                   last_call["row"]==tail["row"] and last_call["returned"]==tail["write_returned"] and
+                   last_call["api_end_ns"]==tail["end_ns"],"writer_unknown_not_accounted")
+        result["files"]["writer-time.json"]=site.fingerprint(out/"writer-time.json")
+    if (out/"owner-timing.json").is_file():
+        pace=json.loads((out/"owner-timing.json").read_bytes())
+        expected=total+(out/"policy.bin").stat().st_size//POLICY.size
+        ensure(pace["schema"]=="r1-owner-timing/1" and pace["queued"]==pace["written"]==expected
+               and 0<=pace["peak_pending"]<=2048,"owner_journal_count")
+        result["files"]["owner-timing.json"]=site.fingerprint(out/"owner-timing.json")
     if tail:
         result.update(verified_prefix=sum(count),unknown_tail=tail)
     return result
@@ -186,23 +203,29 @@ def station_snapshot(fd,out,wire,maintenance,record,*,vision=False):
     return latest
 
 
-def run(action,*,login=False,hands_clear=False,package=None,entry=None):
+def run(action,*,login=False,hands_clear=False,package=None,entry=None,prepare_only=False):
     os.umask(0o077)
-    ensure(entry is not None and action in ("onecode","onecode-standby") and not hands_clear,"r1_only")
+    ensure(entry is not None and action in ("onecode","onecode-standby") and
+           entry.hands_clear is hands_clear and (not hands_clear or (action=="onecode" and not prepare_only)),
+           "r1_only")
     live=action=="onecode"
+    ensure(not prepare_only or (live and not entry.spread and not entry.track_palms and not entry.to_view),
+           "preparation_only_scope")
     standby=action in ("standby","onecode-standby")
     maintenance=action in ("prepare","stand","onecode")
     ensure((entry is not None)==(action in ("onecode","onecode-standby")),"entry_scope")
-    ensure(action in ("listen","prepare","stand","standby","onecode","onecode-standby") and (not hands_clear or action=="stand") and
+    ensure(action in ("onecode","onecode-standby") and
            not (login and standby),"station_scope")
     if action!="listen" or login:ensure(prepare.foreground(),"operator_terminal_required")
     if live or standby:ensure(not os.getenv("SSH_CLIENT") and not os.getenv("SSH_CONNECTION"),"local_terminal_required")
     binding=verify(HERE/"r1-owner")
+    import local_verify
     out=Path(tempfile.mkdtemp(prefix="chair3-preflight-s0-",dir=site.ROOT/"data/hardware"))
-    print("RSI 3.0 · R1 + FK11 ·",action,out,flush=True)
-    record=dict(schema="rsi3-station/1",scope=action,started_ns=clock(),events=[],binding=binding,
+    print("RSI 3.0 · R1 + FK11 ·","prepare" if prepare_only else action,out,flush=True)
+    record=dict(schema="rsi3-station/1",scope=action,preparation_only=prepare_only,started_ns=clock(),events=[],binding=binding,
+                launch_ns=local_verify.LAUNCH_NS,
                 physical_acceptance=None,captures=0,mode_changes=0,program=package,closed=None,
-                operator_reported_full_rig=bool(hands_clear),automatic_action_retries=0)
+                operator_reported_full_rig=bool(hands_clear),startup_hands_clear=bool(hands_clear),automatic_action_retries=0)
     rc=3
     try:
         with contextlib.ExitStack() as stack:
@@ -232,6 +255,9 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None):
             if live:
                 import reboot
                 reboot.before_services(fd,out,wire,record)
+                if not prepare_only:
+                    entry.warm_reference(stack,out,record)
+            record["preflight_begin_ns"]=clock()
             from resident_services import inputs
             sources = (inputs(shared,record,vision=bool(entry and live),release_vio=live)
                        if maintenance else contextlib.nullcontext())
@@ -246,19 +272,23 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None):
                 console.display(first)
                 state=first
                 if maintenance:
-                    import dependencies
+                    import reboot_recovery
                     if "hands" in first["decision"]["eligible_repairs"]:
                         print("确认手部维护时请输入 M 并回车。若出现 [sudo] 提示，仅在本机终端输入机载密码。"
                               "手指可能在 S 前初始化，复查通过后本流程会继续。",flush=True)
-                    state,_=dependencies.recover(first,fd,out,record,hands_clear=hands_clear)
+                    state,_=reboot_recovery.recover(first,fd,out,record)
                     if state is not first:console.display(state)
                 record["dependencies_ok"]=state["decision"]["dependencies_ok"]
+            record["preflight_end_ns"]=clock()
             ensure(record["dependencies_ok"] and state["pairing"]["full"] and
                    set(state["onboard"]["bound"])=={"left","right"} and
                    not any(v["samples"] for v in state["activity"].values()),"not_ready "+str(state["decision"]["blockers"]))
             ensure(site.field_read.wire()==wire and meta.query_mode(fd)==dict(name="",form="0",idle=True),
                    "mode_or_wire_changed")
-            if action=="prepare":rc=0
+            if prepare_only:
+                record["preparation_completed"]=True
+                print("现场依赖已复核，仅准备模式结束。未建立运动发布端，未取景。",flush=True)
+                rc=0
             else:
                 if live:
                     from posture import before_owner
@@ -291,6 +321,7 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None):
                         record["gpu_lock_identity"]=[gpu_stat.st_dev,gpu_stat.st_ino]
                         run_custody.start(stack,PENDING,GPU_LOCK,out,record)
                     record["events"].append("native_started")
+                    record["native_launch_ns"]=clock()
                     result=invoke(out,fd,gpu.fileno(),live,standby,entry)
                     record["native_exit"]=result
                     m=record["native"]=json.loads((out/"native.json").read_bytes())
@@ -301,11 +332,48 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None):
                     verified=record["audit"]=audit(out,m,live or standby)
                     if entry:
                         verified["r1_execution"]=entry.audit(m)
+                        verified["finger_delivery"]=record["finger_delivery"]
+                        start_hand=record["startup_open"]
+                        if start_hand["attempted"] and (not start_hand["verified"] or not m["key_S_ns"]):
+                            verified["verified"]=False
+                            record["startup_hand_review"]=True
+                        if not record["finger_delivery"]["verified"]:verified["verified"]=False
+                        for name in ("submission.json","feedback-tail.csv","task.json","progress.bin",
+                                     "opening.json","open-hands.intent","origin-8.json","origin-1.json",
+                                     "takeover-sample.json","hands-before-S.json","hands-after-S.json",
+                                     "spread-input.json","spread-settle.json","spread-assessment.json",
+                                     "hands.bin","spread-preview.json","spread-result.json","view-audit.json",
+                                     "after-raise-projection.json","compact-result.json","grip-readback.json",
+                                     "walk-preview.json","walk-result.json","after-walk-projection.json",
+                                     "offer-8.json","offer-1.json","offer-7.json","offer-2.json","offer-3.json"):
+                            if (out/name).is_file():
+                                ensure((out/name).resolve()==out/name,"evidence_path_changed")
+                                verified["files"][name]=site.fingerprint(out/name)
+                        for number in (1,2,3):
+                            for item in ("planning-input.json","observation.json","approach/sensor.json",
+                                         "approach/camera.json"):
+                                name=f"frame-{number}/"+item
+                                path=out/name
+                                if path.is_file():
+                                    ensure(path.resolve()==path,"view_evidence_path_changed")
+                                    verified["files"][name]=site.fingerprint(path)
+                        for event in record.get("retired_spreads",[])+record.get("unoffered_spreads",[]):
+                            retired=out/event["folder"]
+                            files=["spread-input.json","spread-settle.json","spread-assessment.json","spread-preview.json"]
+                            if event.get("issued",True):files.append("offer-8.json")
+                            for item in files:
+                                path=retired/item
+                                ensure(path.resolve()==path and path.is_file(),"withdrawn_evidence")
+                                verified["files"][retired.name+"/"+item]=site.fingerprint(path)
                     site.save(out/"return-audit.json",verified)
                     record["write_audit_complete"]=True
                     if not verified["verified"]:
                         result=3
-                        print("存在未知写入，已保留可核对前缀。",m["reason"],flush=True)
+                        if record.get("startup_hand_review"):
+                            status="张手反馈已确认，未接管本体" if start_hand["verified"] else "张手未完成"
+                            print(status+"。保留复位记录，请按现场流程确认交还。",m["reason"],flush=True)
+                        else:
+                            print("存在未知写入或不完整的双手提交，已保留可核对前缀。",m["reason"],flush=True)
                     if standby:
                         record["standby_verified"]=bool(result==0 and m["standby_only"] and
                             m["reason"]=="native_standby_no_authority" and m["prompt_ns"] and
@@ -315,7 +383,9 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None):
                             all((out/name).stat().st_size==0 for name in ("policy.bin","writes.bin")))
                         if not record["standby_verified"]:result=3
                     rc=0 if result==0 else 3
-                    if live and rc==0 and not record.get("onecode",{}).get("physical_success"):
+                    if live and rc==0 and entry.to_view and record.get("view_scope_complete"):
+                        print("已按范围完成入镜和同帧注册且已正常退出。未换站、未握椅。",flush=True)
+                    elif live and rc==0 and not record.get("onecode",{}).get("physical_success"):
                         rc=4
                         if entry.completed:
                             print("控制已交还。五段已提交，未取得独立握稳判定。")
@@ -332,6 +402,21 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None):
             print("尚不能证明本进程的写端已退出或锁已换人，保留原锁。",PENDING)
         if record.get("handover_review_required"):rc=3
         record.update(exit=rc,ended_ns=clock(),possible_service_finger_initialization="hands_requested" in record["events"])
+        if record.get("preflight_end_ns"):
+            timing=record["startup_ms"]={"local_checks":(record["started_ns"]-record["launch_ns"])/1.e6,
+                "operator_and_link":(record["preflight_begin_ns"]-record["started_ns"])/1.e6,
+                "preflight":(record["preflight_end_ns"]-record["preflight_begin_ns"])/1.e6}
+            if (record.get("native") or {}).get("prompt_ns"):
+                timing["to_S_including_operator"]=(record["native"]["prompt_ns"]-record["launch_ns"])/1.e6
+                timing["native_start"]=(record["native"]["prompt_ns"]-record["native_launch_ns"])/1.e6
         site.save(out/"receipt.json",record)
+        if live:
+            try:
+                import receipt_report
+                summary=receipt_report.analyze(out)
+                site.save(out/"session-report.json",summary)
+                for line in receipt_report.explain(summary):print(line,flush=True)
+            except Exception as error:
+                print("本轮摘要生成失败，保留原始回执。",site.reason(error),flush=True)
         print("回执",out/"receipt.json",flush=True)
     return rc

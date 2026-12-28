@@ -101,6 +101,7 @@ def check(run="11dcwzhu"):
     old = [r["reply"]["assessment"] for r in log if r.get("tool")=="preview_bimanual" and r["event"]=="result"]
     assert len(old)==len(profiles)==3
     checks = []
+    tracked = []
     for profile, prior in zip(profiles,old):
         rows = field_view.local_view_rows(state["anchor"][0],profile)
         snap = dict(measured,finger_origin=copy.deepcopy(robot.f))
@@ -119,6 +120,42 @@ def check(run="11dcwzhu"):
                     "wrist_mm","wrist_deg","ankle_mm","depth_evidence"):
             assert assess[key]==prior[key],(key,assess[key],prior[key])
         checks.append(assess)
+        robot.track_palms=True
+        try:
+            arm=field_view.preview_view(robot,profile)
+            second=arm["assessment"]
+            assert arm["sha256"]==new["sha256"]
+            assert second["observed_hand_gap_mm"]==assess["observed_hand_gap_mm"]
+            assert abs(second["required_observed_hand_gap_mm"]-52.)<1e-6
+            if acceptable(second):
+                assert acceptable(assess) and second["terminal_envelope"]["available"]
+                assert second["observed_hand_gap_mm"]>=52.
+            tracked.append(dict(feasible=acceptable(second),issues=second["issues"],
+                observed_hand_gap_mm=second["observed_hand_gap_mm"],
+                required_observed_hand_gap_mm=second["required_observed_hand_gap_mm"],
+                terminal_envelope=second.get("terminal_envelope")))
+        finally:robot.track_palms=False
+    assert any(item["feasible"] for item in tracked)
+    # Exercise diagnosis of the new planning-input format in a throw-away
+    # directory. This pre-change archive has no committed anchor, so the
+    # test supplies a measured FK anchor and labels it explicitly.
+    from local_diagnosis import check_frame
+    from common import inside
+    import shutil
+    with tempfile.TemporaryDirectory() as temp:
+        base=Path(temp)
+        view=base/"frame-1"
+        view.mkdir()
+        image=view/"approach"
+        image.mkdir()
+        for name in ("sensor.json",*sensor["hashes"].keys()):
+            source=folder/name
+            assert source.resolve()==source and source.parent==folder
+            shutil.copyfile(source,image/name)
+        (view/"planning-input.json").write_text(json.dumps(inside(state),allow_nan=False))
+        reread=check_frame(base,bundle,program,tracked=True)
+        assert reread["id"]==robot.frame and [item["feasible"] for item in reread["candidates"]]==[
+            item["feasible"] for item in tracked]
     with tempfile.TemporaryDirectory() as tmp:
         boundary = Boundary(Path(tmp),robot)
         result = Port(Path(tmp),boundary,program,api).run()
@@ -128,7 +165,7 @@ def check(run="11dcwzhu"):
         assert "end_at_operator_boundary_no_owner" in str(result["blocked"])
     return dict(scope="saved_V_onecode_request_only",record=root.name,frame=robot.frame,
                 anchor="diagnostic_measured_FK_not_original_submitted_anchor",
-                plans=checks,unchanged_reference_for_same_anchor=True,negative_cases=adverse(opening),
+                plans=checks,tracked=tracked,unchanged_reference_for_same_anchor=True,negative_cases=adverse(opening),
                 program=program.version,tools=result["tools"],stopped_at="before_native_offer",
                 owner_started=False,hardware_connected=False,new_captures=0,physical_acceptance=None)
 

@@ -124,6 +124,25 @@ struct Actor {
               "native_fall_detected");
         view.apply(in,commits,measured);
     }
+    // Live pre-S only. The throw-away controller never contributes history,
+    // a cached anchor, or a motor proposal to the real session.
+    void rehearse(const Sample& s){
+        check(!primary && !before && !commits && !view.ack && !view.pending &&
+              view.kind==Hold && view.fd>=0,"warmup_outside_prestart");
+        auto copy=controller;
+        auto initial=state_of(s,geometry.k,frame);
+        check(copy.start(initial),"preview_start_failed");
+        measured=s;
+        const auto prior=clipped;
+        auto output=copy.step(initial);
+        check(view.pending && view.draft.header[0]==s.seq && view.draft.header[1]==Hold &&
+              !view.used_cache && output.values.size()==29 && finite(output.values),"preview_reply_failed");
+        // The prompt process drops its draft on the next request with
+        // ack=0. Clear every local draft field before waking the owner.
+        const int channel=view.fd;
+        view=Reference{};view.fd=channel;
+        measured=Sample{};clipped=prior;
+    }
     void start(const Sample& s){
         check(!before && !primary && !commits,"cannot_rearm");
         auto state=state_of(s,geometry.k,frame);
@@ -177,7 +196,7 @@ struct Inference {
     Actor policy;
     std::mutex mu;
     std::condition_variable changed;
-    enum State {idle,requested,done,failed} state=idle;
+    enum State {idle,requested,warming,warmed,done,failed} state=idle;
     Sample input{};
     Position output{};
     Ns finished=0;
@@ -188,17 +207,21 @@ struct Inference {
         CpuScope cpu({5,6,7});
         std::unique_lock lock(mu);
         for(;;){
-            changed.wait(lock,[&]{return stopping||state==requested;});
+            changed.wait(lock,[&]{return stopping||state==requested||state==warming;});
             if(stopping)return;
+            const bool preview=state==warming;
             lock.unlock();
             try{
-                output=policy.propose(input);finished=now();
+                if(preview)policy.rehearse(input);
+                else output=policy.propose(input);
+                finished=now();
                 lock.lock();
-                state=done;
+                state=preview?warmed:done;
             }catch(...){
                 if(!lock.owns_lock())lock.lock();
                 failure=std::current_exception();state=failed;
             }
+            if(preview)changed.notify_all();
         }
     }){}
     void stop(){
@@ -207,6 +230,21 @@ struct Inference {
         changed.notify_one();thread.join();
     }
     ~Inference(){stop();}
+    Ns prime(const Sample& s){
+        std::unique_lock l(mu);
+        check(state==idle && !stopping && !policy.before && !policy.primary &&
+              !policy.commits,"invalid_warmup_request");
+        if(!s.good(now(),reserve))return -1;
+        const Ns begin=now();
+        input=s;state=warming;changed.notify_all();
+        check(changed.wait_for(l,std::chrono::nanoseconds(warmup_timeout),
+                [&]{return state==warmed || state==failed;}),"prestart_worker_timeout");
+        if(state==failed)std::rethrow_exception(failure);
+        check(!policy.primary && !policy.commits && !policy.view.ack &&
+              !policy.view.pending && !policy.before,"prestart_history_changed");
+        state=idle;
+        return now()-begin;
+    }
     void request(const Sample& s){
         {std::lock_guard l(mu);check(state==idle && !stopping && !policy.before,"native_overlap");
          input=s;state=requested;}

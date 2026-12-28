@@ -69,6 +69,10 @@ class Port(FieldPort):
         return key
 
     def invoke(self,name,args):
+        if getattr(self.service,"to_view",False) and self.epoch>=1 and self.step=="aligned_or_walk":
+            # The actual second observation is returned unchanged. No
+            # downstream motion, planning or camera capability is created.
+            return self.stop("operator_scope_ends_at_second_view")
         if name=="observe":
             ensure(args=={"mode":"capture"} and self.step in ("initial_view","after_raise","after_walk"),
                     "one_exposure_per_epoch")

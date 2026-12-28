@@ -44,6 +44,35 @@ class Settle:
         return stamp-self.since>=500_000_000
 
 
+class JointSettle:
+    """Reject slow drift even when the instantaneous velocity is small.
+    Retain the usual 0.5 s support gate in addition to this live check.
+    Only compare measured inputs. Never replace the accepted anchor."""
+    duration_ns=2_000_000_000
+    def __init__(self):
+        self.samples=[]
+        self.span_ns=0
+        self.excursion=0.
+
+    def observe(self,s,quiet):
+        t=s["mapped"]
+        if not quiet or (self.samples and t-self.samples[-1][0]>150_000_000):
+            self.samples=[]
+        if not quiet:
+            self.span_ns=0
+            self.excursion=0.
+            return False
+        q=np.asarray(s["q"],float)
+        ensure(q.shape==(29,) and np.isfinite(q).all(),"invalid_initial_joints")
+        ensure(not self.samples or self.samples[-1][0]<t,"nonadvancing_initial_pose")
+        self.samples.append((t,q.copy()))
+        while len(self.samples)>1 and self.samples[1][0]<=t-self.duration_ns:
+            self.samples.pop(0)
+        self.span_ns=t-self.samples[0][0]
+        self.excursion=float(np.max(np.ptp(np.stack([row for _,row in self.samples]),axis=0)))
+        return self.span_ns>=self.duration_ns and self.excursion<=.015
+
+
 def spread_targets(p):
     import mujoco as mj
     m = p.m
@@ -76,7 +105,7 @@ def plan(p, sample, *, assessment_log=None):
     five,mounts,_ = p.walker.measured()
     chest = five[0]
     current = p.sense()
-    field_view.check_empty(current,chest)
+    field_view.check_observed_hand(p,current,chest)
     target = spread_targets(p)
     goal_sample = deepcopy(current)
     row = dict(label="standing_spread",seconds=1.6)
@@ -90,9 +119,10 @@ def plan(p, sample, *, assessment_log=None):
         deltas.append(1000*outward)
         row[side]=dict(use_measured=True,xyz=goal[:3,3].tolist(),
                        xyzw=Rotation.from_matrix(goal[:3,:3]).as_quat().tolist())
-    field_view.check_empty(goal_sample,chest)
+    field_view.check_observed_hand(p,goal_sample,chest)
     body=p.body()
     parts,assessment=plan_view(p,[row],dict(current,finger_origin=deepcopy(p.f)),body)
+    field_view.check_static_digits(p,parts)
     if assessment_log is not None:
         assessment_log(assessment)
     ensure(acceptable(assessment),"外展预演未通过 "+str(assessment["issues"])+" "+
@@ -114,15 +144,20 @@ def plan(p, sample, *, assessment_log=None):
               start=sample,public=report)
 
 
+class SpreadOriginMoved(ValueError):
+    pass
+
 def verify_start(p, sample, job):
     p.prepare()
     pos,_,chest=field_view.view_snapshot(p.controller.k,p.body())
-    field_view.check_empty(p.sense(),chest)
+    field_view.check_observed_hand(p,p.sense(),chest)
     ensure(p.ready and sample["seq"]>job.raw["seq"] and
            job.public["body_fingerprint"]==digest(proof_target(job.start).hex()) and
            np.array_equal(sample["anchor"],job.raw["anchor"]) and
-           field_view.view_fingerprint(job.raw["reference"])==job.raw["sha256"] and
-           np.max(np.linalg.norm(pos-job.raw["pos"],axis=-1))<=.005,"spread_plan_stale")
+           field_view.view_fingerprint(job.raw["reference"])==job.raw["sha256"],"spread_plan_stale")
+    change=np.max(np.linalg.norm(pos-job.raw["pos"],axis=-1))
+    ensure(np.isfinite(change),"spread_geometry_invalid")
+    if change>.005:raise SpreadOriginMoved("spread_start_moved")
     job.origin_body=p.body()
     job.widths=widths(p)
     job.start_q=sample["q"].copy()
@@ -137,11 +172,12 @@ def verify_end(p, job, summary):
     travel=(widths(p)-job.widths)*1000
     summary["values"].update(measured_roll_delta_deg=roll,measured_outward_mm=travel.tolist())
     try:
-        field_view.check_empty(p.sense(),p.walker.measured()[0][0])
+        field_view.check_observed_hand(p,p.sense(),p.walker.measured()[0][0])
         natural=True
     except ValueError:
         natural=False
-    summary["checks"].update(natural_inward=natural,stationary=bool(p.ready),
+    summary["checks"]["measured_fingers" if getattr(p,"passive_fingers",False) else "natural_inward"]=natural
+    summary["checks"].update(stationary=bool(p.ready),
                               both_outward=bool(np.all(travel>0) and roll[0]>0 and roll[1]<0))
     summary["passed"]=all(summary["checks"].values())
     return summary
