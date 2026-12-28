@@ -1,0 +1,2 @@
+# These frozen sources have byte-level SHA-256 identities, including whitespace.
+portable/field-code/** -text -whitespace

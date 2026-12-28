@@ -95,6 +95,11 @@ def verify_local():
     toolkit=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(toolkit)
     toolkit.toolkit_identity()
+    return verify_platform()
+
+
+def verify_platform():
+    """Shared after the caller has verified its own host and toolkit manifests."""
     bundle=field_platform()
     ops=bindings()
     registry=packages.strict((HERE/"profile.json").read_bytes())

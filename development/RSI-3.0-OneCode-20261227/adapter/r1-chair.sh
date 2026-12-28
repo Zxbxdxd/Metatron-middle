@@ -15,7 +15,7 @@ if [[ ! -x "$original" ]]; then
   if [[ $# == 0 || "$1" == --check ]]; then
     exec "$root/run.sh" --onecode g0010 "$@"
   fi
-  printf '%s\n' 'Portable R1 supports --check [--require-full] only. No field authority or device connection.' >&2
+  printf '%s\n' 'Portable R1 supports --check [--require-full] [--field] only. No field authority or device connection.' >&2
   exit 2
 fi
 loader="$here/r1/local_verify.py"

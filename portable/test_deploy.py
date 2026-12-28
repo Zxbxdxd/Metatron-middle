@@ -9,6 +9,8 @@ import assets
 import native
 import paths
 import runtime
+import field
+from zipfile import ZipFile,ZipInfo
 
 
 class Tests(unittest.TestCase):
@@ -62,6 +64,45 @@ class Tests(unittest.TestCase):
                     paths.save(local,dict(cfg,**{key:value}))
                     with self.assertRaises(ValueError):
                         paths.config()
+
+    def test_field_kit(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            kit=root/"kit.zip"
+            info=ZipInfo("dir/file")
+            info.external_attr=0o100600<<16
+            with ZipFile(kit,"w") as z:
+                z.writestr(info,b"pins")
+            src=root/"known"
+            src.write_bytes(b"pins")
+            expected={Path("dir/file"):paths.sha(src)}
+            field.unpack(kit,root/"layout",expected)
+            self.assertEqual((root/"layout/dir/file").read_bytes(),b"pins")
+            with self.assertRaisesRegex(ValueError,"mismatch"):
+                field.unpack(kit,root/"other",{Path("dir/file"):"0"*64})
+            with ZipFile(kit,"a") as z:
+                z.writestr("../escape",b"outside")
+            with self.assertRaisesRegex(ValueError,"membership"):
+                field.unpack(kit,root/"bad",expected)
+            self.assertFalse((root/"escape").exists())
+
+    def test_manifest_rejects_duplicate_or_escape(self):
+        with tempfile.TemporaryDirectory() as td:
+            f=Path(td)/"pins"
+            for names in (("a","a"),("../a",),("/abs",)):
+                f.write_text("".join("0"*64+"  "+v+"\n" for v in names))
+                with self.assertRaisesRegex(ValueError,"invalid manifest"):
+                    field.pins(f)
+
+    def test_field_profile(self):
+        self.assertTrue(set(field.host_map().values())<=set(native.TARGETS))
+        self.assertEqual(len(field.SEALS),6)
+        self.assertEqual(len(field.pins(field.KIT)),565)
+        self.assertEqual(len(field.pins(paths.ROOT/"configs/field-wheels.sha256")),61)
+        with tempfile.TemporaryDirectory(dir=paths.ROOT) as td, patch.object(paths,"CONFIG",Path(td)/"site.json"), \
+                patch.object(paths.subprocess,"check_output",side_effect=AssertionError("GPU probe")):
+            paths.configure(probe_gpu=False)
+            self.assertIsNone(paths.config()["gpu_uuid"])
 
     def test_binaries(self):
         self.assertEqual(len(native.TARGETS),len(set(native.TARGETS)))

@@ -1,5 +1,7 @@
 # 从 GitHub 核对六份 OneCode，再部署适配层
 
+**[R1 真机依赖独立部署与无动作自检](FIELD_DEPLOYMENT.zh-CN.md)**　已部署工作站使用 `./check.sh`。首次部署用 `./setup-field.sh --library "$LIBRARY" --kit "$KIT" --wheelhouse "$WHEELS"`。本机加载站位、双臂、视觉载荷和执行器，不接触机器人。
+
 有同版 `real-ws4` 模型与 SDK 的工作站请先看[独立安装、编译和完整任务加载](INDEPENDENT_DEPLOYMENT.zh-CN.md)。该流程使用独立环境和本地清单。本文的第 4、5 节针对受控站点。仅核验公开证据时使用第 1 节。
 
 适用快照为 2026-12-28 的 [Metatron Middle](README.md)。第一次使用建议先跑第一节。无需机器人就可以核对六个程序、八份历史通过记录和适配层的收件结果。只想看具体结果，可直接打开[任务目录](onecodes/README.md)。

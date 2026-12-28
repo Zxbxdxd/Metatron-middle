@@ -36,10 +36,13 @@ def installed_modules(install=False):
     return sorted(expected)
 
 
-def environment(install=False):
+def environment(install=False,field=False):
     require(Path(sys.prefix)==STORE/"env" and sys.version_info[:2]==(3,10), "wrong isolated environment")
     versions={}
-    for req in ("requirements-offline-py310.txt","requirements-standalone.txt"):
+    files=["requirements-offline-py310.txt","requirements-standalone.txt"]
+    if field:
+        files.append("requirements-field.txt")
+    for req in files:
         for row in (ROOT/req).read_text().splitlines():
             if "==" not in row or row.startswith("#"):
                 continue
@@ -49,7 +52,7 @@ def environment(install=False):
             versions[name]=actual
     import numpy, scipy, mujoco, PIL, jsonschema
     import rsi_sim2real.direct_pose, rsi_sim2real.metatron_walk, rsi_sim2real.minimal
-    return {"python":sys.version.split()[0],"versions":versions,"source":sha(ROOT/"SHA256SUMS"),
+    return {"field":field,"python":sys.version.split()[0],"versions":versions,"source":sha(ROOT/"SHA256SUMS"),
             "rsi_sim2real":installed_modules(install)}
 
 
@@ -70,6 +73,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument("--environment",action="store_true",help=argparse.SUPPRESS)
     parser.add_argument("--configure",action="store_true",help="Create the uncommissioned local configuration")
+    parser.add_argument("--no-gpu-probe",action="store_true",help="Configure without invoking nvidia-smi")
     parser.add_argument("--nic",help="Optional physical NIC name, never activated")
     parser.add_argument("--gpu-index",type=int,help="Optional GPU inventory index, no inference")
     parser.add_argument("--import-assets",type=Path,metavar="LIBRARY")
@@ -81,11 +85,19 @@ def main():
     parser.add_argument("--load",action="store_true",help="Load a OneCode without executing a cell")
     parser.add_argument("--onecode",default="g0010",choices=["g0010"])
     parser.add_argument("--require-full",action="store_true",help="Require the original ZIP and chair scene")
+    parser.add_argument("--field",action="store_true",help="Require the full local R1 field dependency probe")
+    parser.add_argument("--field-kit",type=Path,metavar="ZIP",help="Import pinned private R1 dependencies")
     args=parser.parse_args()
+    if args.field and not (args.check or args.load or args.environment):
+        parser.error("--field requires a check")
+    if args.field_kit and (args.load or args.environment or not args.import_assets):
+        parser.error("use deploy.sh --import-assets LIBRARY --field-kit ZIP")
     if not any((args.environment,args.configure,args.import_assets,args.package,args.scope,args.scene,args.build,args.check,args.load)):
         parser.error("Select a deployment step or --check")
     if args.load and any((args.import_assets,args.package,args.scope,args.scene,args.build,args.configure,args.environment)):
         parser.error("Use deploy.sh for installation; run.sh never imports or builds")
+    if args.no_gpu_probe and (not args.configure or args.gpu_index is not None):
+        parser.error("--no-gpu-probe requires --configure and no --gpu-index")
     if not args.configure and (args.nic or args.gpu_index is not None):
         parser.error("--nic and --gpu-index require --configure")
     if args.require_full and not(args.check or args.load):
@@ -99,7 +111,9 @@ def main():
         count=verify_public()
         record=STORE/"installed.json"
         require(args.environment or record.is_file(),"run ./install.sh first")
-        env=environment(install=args.environment and not record.exists())
+        full_env=args.field if args.environment else read(record).get("field",False)
+        require(not (args.field_kit or args.field) or full_env,"need a fresh ./install.sh --field")
+        env=environment(install=args.environment and not record.exists(),field=full_env)
         if args.environment and not record.exists():
             save(record,env)
         require(read(record)==env,"environment or source changed; use a fresh clone")
@@ -111,7 +125,7 @@ def main():
                 config()
                 print("Reusing local configuration")
             else:
-                configure(args.nic,args.gpu_index)
+                configure(args.nic,args.gpu_index,probe_gpu=not args.no_gpu_probe)
         if args.import_assets:
             import_assets(args.import_assets)
         if args.package:
@@ -120,6 +134,10 @@ def main():
             install_scene(args.scene)
         if args.build:
             native.build()
+        if args.field_kit:
+            import field
+            native.verify_build()
+            field.install(args.field_kit,args.import_assets)
         if args.check or args.load:
             config()
             evidence=dict(schema=PROFILE,release_files=count,manifest=env["source"],
@@ -127,11 +145,18 @@ def main():
                           robot_output=False,motion_authorized=False,station_qualified=False,
                           assets=check_assets(),compiled_targets=native.verify_build(),
                           cpu=runtime.verify_native(),task=runtime.load_task())
-            if args.require_full:
+            if args.require_full or full_env:
                 require(evidence["task"]["scope"]=="closed_simulation" and evidence["task"]["scene_loaded"],
                         "full g0010 private assets required")
+            if full_env:
+                import field
+                evidence["field"]=field.check()
+                require(evidence["field"]["version"]==evidence["task"]["version"],"cross-check failed")
             save(STORE/"last-check.json",evidence)
             print(json.dumps(evidence,indent=2))
+            if full_env:
+                print("PASS R1 field dependencies; g0010 CPU only; no hardware or task execution.")
+                return
             print("PASS g0010",evidence["task"]["scope"],"CPU only; no physical execution.")
 
 

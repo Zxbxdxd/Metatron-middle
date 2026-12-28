@@ -67,6 +67,9 @@ def main():
     parser.add_argument("--json", action="store_true", help="Emit complete JSON instead of a table")
     parser.add_argument("--strict", action="store_true", help="Exit 2 for any mismatch or missing member")
     args = parser.parse_args()
+    if not args.json and (args.root/".portable/installed.json").is_file():
+        print("Historical site paths only. For this independent installation run ./check.sh "
+              "(full field kit) or ./deploy.sh --check (base install).")
     if not args.root.is_dir():
         parser.error("Expected a workspace directory")
     checks = compare(args.root.resolve())

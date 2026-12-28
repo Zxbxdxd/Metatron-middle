@@ -1,5 +1,9 @@
 # Metatron Middle
 
+**[R1 真机依赖独立部署与无动作自检](FIELD_DEPLOYMENT.zh-CN.md)**　已部署工作站使用 `./check.sh`。首次部署用 `./setup-field.sh --library "$LIBRARY" --kit "$KIT" --wheelhouse "$WHEELS"`。本机加载站位、双臂、视觉载荷和执行器，不接触机器人。
+
+## 基础版编译与任务加载
+
 **[工作站独立安装、编译与 g0010 完整加载](INDEPENDENT_DEPLOYMENT.zh-CN.md)**　适用于已有同版模型和原生开发库的工作站。无需复制原始 Python 工作区。下面的例子只做编译和 CPU 校验，私有交付材料的导入见教程第 4 节。
 
 ```bash

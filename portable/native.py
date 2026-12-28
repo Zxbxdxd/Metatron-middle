@@ -13,7 +13,7 @@ MODEL = ASSETS / "model"
 INC = ASSETS / "include"
 TARGETS = ("r1-owner", "feedback-reader", "shutter", "activity", "mode", "signals", "switch_once",
            "listen", "inspect", "states", "traffic", "packet", "input-probe", "native-limits", "entry-logic",
-           "model_only")
+           "model_only", "runtime-listen", "runtime-owner", "onecode-owner")
 CPU = {"packet", "input-probe", "entry-logic", "native-limits"}
 
 
@@ -95,6 +95,11 @@ def targets(out, cfg):
         ("packet",r1/"tests/packet.cpp",cpu,deploy),
         ("model_only",r1/"tests/model_only.cpp",["-I"+str(fixture)]+hw,engine+mujoco),
         ("r1-owner",r1/"station.cpp",hw+["-DRSI3_INIT"],engine+sdk+mujoco),
+        # Legacy runtime3 hosts are dependencies of the sealed toolkit. Compile
+        # in this installation for ABI verification only. They are never run.
+        ("runtime-listen",rt/"station.cpp",hw+["-DNO_TX"],engine+sdk+mujoco),
+        ("runtime-owner",rt/"station.cpp",hw,engine+sdk+mujoco),
+        ("onecode-owner",rt/"station.cpp",hw+["-DRSI3_INIT"],engine+sdk+mujoco),
         ("listen",field/"host/owner.cpp",hw+["-DNO_TX"],sdk+mujoco),
         ("feedback-reader",rt/"feedback_reader.cpp",hw,sdk),
         ("shutter",rt/"shutter.cpp",hw,sdk+mujoco),
@@ -121,7 +126,7 @@ def links(path):
             require(dest.parent==LIB, "external dependency: "+str(dest))
             names[parts[0]]=dest.name
     symbols=sp.check_output(["nm","-D",str(path)],env=env,text=True)
-    if path.name=="r1-owner":
+    if path.name in ("r1-owner","runtime-owner","onecode-owner"):
         require({"libddsc.so.0","libddscxx.so.0","libmujoco.so.3.3.6","libnvinfer.so.10",
                  "libcudart.so.12"}<=names.keys(),"owner ABI incomplete")
         require("MotionSwitcher" not in symbols and re.search("dds_write|DataWriter",symbols),"owner identity")
@@ -131,7 +136,7 @@ def links(path):
     if path.name=="model_only":
         require(not any(k.startswith("libddsc") for k in names) and "dds_" not in symbols,
                 "unexpected DDS linkage in model-only build")
-    if path.name in ("feedback-reader","shutter","activity","listen","states","traffic"):
+    if path.name in ("feedback-reader","shutter","activity","listen","runtime-listen","states","traffic"):
         require(not re.search("dds_(write|create_writer|create_publisher)|DataWriter",symbols),
                 "unexpected command publisher: "+path.name)
     return names

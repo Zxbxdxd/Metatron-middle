@@ -1,5 +1,7 @@
 # 独立部署 Metatron Middle 与加载 g0010
 
+**[R1 真机依赖独立部署与无动作自检](FIELD_DEPLOYMENT.zh-CN.md)**　已部署工作站使用 `./check.sh`。首次部署用 `./setup-field.sh --library "$LIBRARY" --kit "$KIT" --wheelhouse "$WHEELS"`。本机加载站位、双臂、视觉载荷和执行器，不接触机器人。
+
 适用 Linux x86_64、Python 3.10、G++ 11、Git、Bash、binutils。准备至少 4 GiB 可用空间。安装时需要带 pip 的 venv 或已有的 uv。本版本复用相符的本地引擎、SDK 和库，重新编译本机适配器，**不会启动真机、GPU 推理、DDS、相机、服务维护或仿真任务**。
 
 | 可用材料 | 操作 | 输出 |
@@ -22,7 +24,7 @@ export PYTHON=python3.10
 ./install.sh
 ```
 
-[安装器](install.sh)在 `.portable/env` 安装[固定版本依赖](requirements-standalone.txt)和 [rsi_sim2real 参考模块](portable/rsi_sim2real)，包括 metatron_walk、minimal、direct_pose、native_plant、tracking 和 io。只包含本次参考构造和校验需要的部分。无需复制原 RSI 的整个 Python 环境。出现 `Ran 41 tests`、`Ran 8 tests`、`Ran 6 tests` 且均为 `OK` 表示安装检查通过。
+[安装器](install.sh)在 `.portable/env` 安装[固定版本依赖](requirements-standalone.txt)和 [rsi_sim2real 参考模块](portable/rsi_sim2real)，包括 metatron_walk、minimal、direct_pose、native_plant、tracking 和 io。只包含本次参考构造和校验需要的部分。无需复制原 RSI 的整个 Python 环境。出现 `Ran 41 tests`、`Ran 8 tests`、`Ran 9 tests` 且均为 `OK` 表示安装检查通过。
 
 离线安装时先在同一架构和 Python 版本的准备机下载二进制 wheel，然后在目标机替换上面的安装步骤。
 
@@ -66,7 +68,7 @@ export ASSET_ROOT="$HOME/metatron-v1/real-ws4"
 
 | 类别 | 目标 |
 |---|---|
-| 主宿主与对照 | `r1-owner`、`listen`、`model_only` |
+| 主宿主与对照 | `r1-owner`、`listen`、`model_only`、`runtime-listen`、`runtime-owner`、`onecode-owner` |
 | 状态、模式与接收组件 | `feedback-reader`、`shutter`、`activity`、`mode`、`signals`、`switch_once`、`inspect`、`states`、`traffic` |
 | 无设备测试程序 | `packet`、`input-probe`、`native-limits`、`entry-logic` |
 
@@ -97,7 +99,7 @@ export KIT="$PWD/../g0010-private"
 
 | 字段 | 期望 |
 |---|---|
-| `compiled_targets`、`cpu.dofs`、`cpu.inputs_equal` | 16、29、37 |
+| `compiled_targets`、`cpu.dofs`、`cpu.inputs_equal` | 19、29、37 |
 | `task.scope`、`task.scene_loaded` | `closed_simulation`、`true` |
 | `task.cells`、`task.profile_count` | 2、3 |
 | `task.tools` | `observe`、`change_stance`、`preview_bimanual`、`move_bimanual` |

@@ -63,7 +63,7 @@ def verify_public():
     return len(seen)
 
 
-def configure(nic=None, gpu=None):
+def configure(nic=None, gpu=None, *, probe_gpu=True):
     require(not CONFIG.exists() and not CONFIG.is_symlink(), "site.local.json exists; review it rather than overwrite")
     cfg = read(ROOT / "configs/site.example.json")
     interfaces = sorted(p.name for p in Path("/sys/class/net").iterdir() if (p / "device").exists())
@@ -72,15 +72,16 @@ def configure(nic=None, gpu=None):
         require(nic in interfaces, "unknown physical interface")
         cfg["nic"] = nic
     devices = []
-    try:
-        lines = subprocess.check_output(["nvidia-smi", "--query-gpu=index,uuid,name", "--format=csv,noheader"],
-                                        text=True, timeout=8, stderr=subprocess.DEVNULL).splitlines()
-        for line in lines:
-            i, uid, name = map(str.strip, line.split(",", 2))
-            if gpu is None or str(gpu) == i:
-                devices.append((uid, name))
-    except (OSError, subprocess.SubprocessError):
-        pass
+    if probe_gpu:
+        try:
+            lines = subprocess.check_output(["nvidia-smi", "--query-gpu=index,uuid,name", "--format=csv,noheader"],
+                                            text=True, timeout=8, stderr=subprocess.DEVNULL).splitlines()
+            for line in lines:
+                i, uid, name = map(str.strip, line.split(",", 2))
+                if gpu is None or str(gpu) == i:
+                    devices.append((uid, name))
+        except (OSError, subprocess.SubprocessError):
+            pass
     if gpu is not None:
         require(len(devices) == 1, "GPU unavailable")
     if len(devices) == 1:
