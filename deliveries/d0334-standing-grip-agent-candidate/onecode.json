@@ -1,0 +1,93 @@
+{
+  "capability_version": "2963267c247ae1684f23d6cbac3848bc717ba7783aee278d4a1567e47990eb75",
+  "code": "for stage_id in task.stage_ids():\n    task.run_stage(stage_id)",
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "agent_runtime": "167e75480ffdb4d9eda9f35450a678e6eef1a0c9ec28038da28abd1b3ef2d698",
+    "continuation": "sim-branch/1",
+    "controller": "654e5df0d25e0932806bf2a1b332123852ed86ff32aa0245f20cd917bda6f230",
+    "demonstration": "f4a23f9a9667314bfdd8ebb4d4b0af0dfbcdc8eedce0b04940eb67ffe8898dd5",
+    "environment": "observed",
+    "foot_feedback": false,
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "natural": "natural-inward/2",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "phase_reference": "5d11e6115a35e4773a7cac3cd8fc44bd0b43ade51242600c1be711f6c33f4049",
+    "simulation_space": "rgbd",
+    "task": "chair_approach_grip",
+    "tool_contract": "a8854feae3e69ddf8269b8f53dd2dce1e5b08b12007d93cb49748aab11b5aa8b"
+  },
+  "execution_policy": "experiment-capabilities/1",
+  "frame_policy": "single_exposure_per_action_state",
+  "initial_observation_required": true,
+  "origin": {
+    "kind": "agent_generated",
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "medium"
+  },
+  "planning": {
+    "complete": true,
+    "mode": "stagewise",
+    "overall_intent": "以首帧为锚原地抬手，复核锁定后预演并执行双手握椅，保留原生持握。"
+  },
+  "schema_version": 2,
+  "stages": [
+    {
+      "cells": [
+        {
+          "code": "result = robo.call('observe', mode='capture')\nctx['initial_rgb'] = result['observation']['vision']",
+          "id": "capture",
+          "post": {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('capture')",
+      "id": "__initial_rgb",
+      "post": {
+        "eq": [
+          {
+            "path": "ctx.initial_rgb.status"
+          },
+          "captured"
+        ]
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "o=robo.observe()\nv=o['vision']\nctx['target']=None\nif o['robot']['control_phase']=='free' and v.get('static_target_available') and not v.get('stale'):\n    for end in [[0.232,0.184,-0.048,-0.30,1.7],[0.212,0.190,-0.051,-0.34,1.9],[0.222,0.199,-0.044,-0.32,2.0]]:\n        p=robo.call('preview_bimanual', observation_id=v['frame_id'], motion='view_ready', profile=[[0.153,0.213,-0.091,-0.76,1.8],end])\n        if p.get('assessment',{}).get('feasible') and p.get('plan_id'):\n            r=robo.call('move_bimanual',plan_id=p['plan_id'])\n            ctx['raise_status']=r.get('status')\n            target=r.get('locked_target')\n            if not target and (r.get('status')=='view_ready' or r.get('view_ready')):\n                shot=robo.call('observe',mode='capture')\n                nv=robo.observe()['vision']\n                if shot.get('status')=='completed' and nv.get('status')=='captured' and not nv.get('stale') and nv.get('frame_id')!=v['frame_id'] and nv.get('registered',{}).get('chair'):\n                    target=nv['frame_id']\n            if isinstance(target,dict):\n                target=target.get('observation_id')\n            ctx['target']=target\n            break\nif ctx['target']:\n    for gap in [0.046,0.065,0.083,0.028]:\n        g=robo.call('preview_bimanual', observation_id=ctx['target'],raise_outward_m=gap)\n        if g.get('assessment',{}).get('feasible') and g.get('plan_id'):\n            grip=robo.call('move_bimanual',plan_id=g['plan_id'])\n            ctx['grip_status']=grip.get('status')\n            break\ns=robo.observe()\nctx['phase']=s['robot']['control_phase']\nctx['task']=s['task']",
+          "id": "act",
+          "post": {
+            "const": true
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('act')",
+      "id": "stage_2",
+      "post": {
+        "const": true
+      },
+      "pre": {
+        "const": true
+      }
+    }
+  ],
+  "task_id": "chair_approach_grip"
+}

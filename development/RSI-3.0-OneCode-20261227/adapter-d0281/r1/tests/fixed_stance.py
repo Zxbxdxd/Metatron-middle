@@ -37,7 +37,12 @@ def denied(call, reason=None):
 def intake():
     info, program, tools = binding.load(ZIP)
     assert info["fixed_stance"] and info["r1_intake"] == "closed_simulation"
-    if info["fixed_single_frame"]:
+    if info.get("agent_candidate"):
+        assert info["package_sha256"] == "79a489d8732ec393fd92f6ad567497a6181e993c0970b2868fc1423092cf806b"
+        assert info["program_version"] == "711a02fab3e2da58ed3a7f48c28137acecb3cac68c1f3206ef226bb1e12d9d1e"
+        assert info["tool_contract"] == "a8854feae3e69ddf8269b8f53dd2dce1e5b08b12007d93cb49748aab11b5aa8b"
+        assert info["fixed_outward_candidates"] == [.046, .065, .083, .028]
+    elif info["fixed_single_frame"]:
         assert info["package_sha256"] == "27feab7118ccf16a51152abafd309ba0b65db3865d016e2e33db0022a14c69dc"
         assert info["program_version"] == "c39108cc907bf9ca0ce42720ab7b76ddeb2b9eb75625d099fbfdf87bac297471"
         assert info["tool_contract"] == "1383fbb76ed41bd9ea57c7e92f1d01d4b0705109b71769243cdf210890721f12"

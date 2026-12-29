@@ -147,6 +147,7 @@ class SingleFrame(Source):
             issue=self.log.get("fixed_chair_issue"))
         site.save(path/"visible-rim.json",rim)
         view=result["vision"]
+        view["static_target_available"]=chair is not None
         align=cal["single_exposure_alignment"]
         view.update(frame_time_s=stamp/1e9,single_exposure_alignment=align)
         static=self.quiet_capture(timing)

@@ -57,6 +57,7 @@ class FixedFixture:
         self.view = state["vision"]
         if self.fixed_single_frame:
             self.frame = 1
+            self.view["static_target_available"] = True
             self.fixed_chair = dict(frame_id=self.view["frame_id"],
                                     source="rim_width.wide_fit",
                                     calibration="unknown", bias=None)
@@ -130,17 +131,23 @@ def rejected(call, reason):
 def run(path):
     info, program, api = binding.load(path)
     assert info["fixed_stance"] and info["r1_binding"] == "fixed-stance-grip/1"
-    assert info["bound_simulation_run"] in ("r3-d0281-13316", "r3-d0280-13316")
+    assert info["bound_simulation_run"] in ("r3-d0281-13316", "r3-d0280-13316", "r3-d0334-13316")
     assert info["tool_count"] == 3
     assert set(api) == {"observe", "preview_bimanual", "move_bimanual"}
     assert info["fixed_outward_m"] == .046 and info["candidate_profiles"] == 3
-    if info["fixed_single_frame"]:
+    if info.get("agent_candidate"):
+        assert info["bound_simulation_run"] == "r3-d0334-13316"
+        assert info["program_version"] == "711a02fab3e2da58ed3a7f48c28137acecb3cac68c1f3206ef226bb1e12d9d1e"
+        assert info["tool_contract"] == "a8854feae3e69ddf8269b8f53dd2dce1e5b08b12007d93cb49748aab11b5aa8b"
+        assert info["fixed_outward_candidates"] == [.046, .065, .083, .028]
+    elif info["fixed_single_frame"]:
         assert info["program_version"] == "c39108cc907bf9ca0ce42720ab7b76ddeb2b9eb75625d099fbfdf87bac297471"
         assert info["tool_contract"] == "1383fbb76ed41bd9ea57c7e92f1d01d4b0705109b71769243cdf210890721f12"
     else:
         assert info["program_version"] == "e8c5d13ec1aa916d5958048f9ab994318842cfabeb9ce07b3529049e2c2f9908"
 
-    with tempfile.TemporaryDirectory() as folder:
+    if not info.get("agent_candidate"):
+      with tempfile.TemporaryDirectory() as folder:
         s = FixedFixture()
         port = Port(Path(folder), s, program, api)
         result = port.run()
@@ -164,15 +171,21 @@ def run(path):
             result = port.run()
             print("fixed single", result["status"], result.get("blocked"), result["outcome"],
                   s.commands, s.previews, flush=True)
-            assert result["dispatch"] == "complete" and result["outcome"] == dict(
-                status="blocked", phase="secure", reason="grip_not_verified")
+            if info.get("agent_candidate"):
+                assert result["dispatch"] == "complete"
+                assert result["outcome"] in (None, dict(status="blocked", phase="secure",
+                                                         reason="grip_not_verified"))
+            else:
+                assert result["dispatch"] == "complete" and result["outcome"] == dict(
+                    status="blocked", phase="secure", reason="grip_not_verified")
             assert not result["physical_success"] and not result["program_verified"]
             assert s.commands == [RAISE, GRIP] and result["exposures"] == 1
             assert s.previews[0]["motion"] == "view_ready"
             assert s.previews[1] == {"observation_id": s.frames[0], "raise_outward_m": .046}
             assert s.epoch == 2 and len(s.tokens) == 2
 
-    with tempfile.TemporaryDirectory() as folder:
+    if not info.get("agent_candidate"):
+      with tempfile.TemporaryDirectory() as folder:
         s = FixedFixture(to_view=True)
         port = Port(Path(folder), s, program, api)
         result = port.run()

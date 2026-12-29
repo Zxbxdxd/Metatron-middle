@@ -216,5 +216,99 @@
     "single_frame": true,
     "direct": true,
     "profile": "sweep1"
+  },
+  "fixed_stance_d0334": {
+    "agent_candidate": true,
+    "run": "r3-d0334-13316",
+    "package": "delivery/RSI3-D0334-StandingGrip-Agent-Candidate.zip",
+    "package_sha256": "79a489d8732ec393fd92f6ad567497a6181e993c0970b2868fc1423092cf806b",
+    "analysis": "analysis/api-explore-20261229/r3-d0334-13316",
+    "pool": "onecode-mc23-r3d0334",
+    "origin": {
+      "kind": "agent_generated",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "medium"
+    },
+    "program": "711a02fab3e2da58ed3a7f48c28137acecb3cac68c1f3206ef226bb1e12d9d1e",
+    "onecode_sha256": "e5d5a7ccd18aa8eeeda4ae6127beb0b49222615d2dc3eef6ef265b16bff56fdf",
+    "tools_sha256": "1279cf7f4826dc9421a23938d826be99f2e865b0c08cde3352fae609b29b5c0c",
+    "tool_contract": "a8854feae3e69ddf8269b8f53dd2dce1e5b08b12007d93cb49748aab11b5aa8b",
+    "controller": "654e5df0d25e0932806bf2a1b332123852ed86ff32aa0245f20cd917bda6f230",
+    "continuation": "sim-branch/1",
+    "agent_runtime": "167e75480ffdb4d9eda9f35450a678e6eef1a0c9ec28038da28abd1b3ef2d698",
+    "demonstration": "f4a23f9a9667314bfdd8ebb4d4b0af0dfbcdc8eedce0b04940eb67ffe8898dd5",
+    "phase_reference": "5d11e6115a35e4773a7cac3cd8fc44bd0b43ade51242600c1be711f6c33f4049",
+    "closure_sha256": "f93f54db0921281698a6e9fc7fc44f2ab58d5672cdb8a5b6d6017ecc3ad02c85",
+    "recorded_grip_sha256": "7e006dc81a21284141d597708c8ec37c91bf4b405be38d01981de3a2074a3b1b",
+    "candidate_seal_sha256": "d88b1fffd5e2afa59c139e3613408406da5e4028788b16e23e0761fb5692dac2",
+    "result_sha256": "28a7de0a9646cf53502cff285da60039af49e9c8a76844652ece8635aeb18c53",
+    "initial_frame": "1d23582838818de7127e668e334264d2723f4a5d386f007c5714e30994a06912",
+    "frame": "1d23582838818de7127e668e334264d2723f4a5d386f007c5714e30994a06912",
+    "scene_seed": 13316,
+    "observation_count": 1,
+    "raise_outward_m": 0.046,
+    "raise_outward_candidates": [
+      0.046,
+      0.065,
+      0.083,
+      0.028
+    ],
+    "view_profiles": [
+      [
+        [
+          0.153,
+          0.213,
+          -0.091,
+          -0.76,
+          1.8
+        ],
+        [
+          0.232,
+          0.184,
+          -0.048,
+          -0.3,
+          1.7
+        ]
+      ],
+      [
+        [
+          0.153,
+          0.213,
+          -0.091,
+          -0.76,
+          1.8
+        ],
+        [
+          0.212,
+          0.19,
+          -0.051,
+          -0.34,
+          1.9
+        ]
+      ],
+      [
+        [
+          0.153,
+          0.213,
+          -0.091,
+          -0.76,
+          1.8
+        ],
+        [
+          0.222,
+          0.199,
+          -0.044,
+          -0.32,
+          2.0
+        ]
+      ]
+    ],
+    "stage_ids": [
+      "__initial_rgb",
+      "stage_2"
+    ],
+    "single_frame": true,
+    "direct": true,
+    "profile": "sweep1"
   }
 }

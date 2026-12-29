@@ -4,9 +4,10 @@
 
 ## 2026-12-29 新 OneCode 完整交付
 
-本次同时上传当前 R1 现场适配层源码（`development/RSI-3.0-OneCode-20261227/adapter`，含 V2 注册、W/G 执行前加固、Hold VIO 传输容忍、执行优先数值 advisory 与 A4 空闲 GPU 自动选择），以及 D0280 单帧部署分支 `development/RSI-3.0-OneCode-20261227/adapter-d0281` 和三个新 OneCode 完整交付：
+本次同时上传当前 R1 现场适配层源码（`development/RSI-3.0-OneCode-20261227/adapter`，含 V2 注册、W/G 执行前加固、Hold VIO 传输容忍、执行优先数值 advisory 与 A4 空闲 GPU 自动选择），以及 D0280 单帧部署分支 `development/RSI-3.0-OneCode-20261227/adapter-d0281` 和四个新 OneCode 交付/候选：
 
 - [`microwave_open_only` 独立开门 D0306 完整交付](deliveries/d0306-microwave-open-only-r3-512231/)：程序、工具、回执、源码与 50fps 录像 ZIP，附验收 `review.json`。
+- [`still_grip` 原地单帧握椅 D0334 Agent 候选](deliveries/d0334-standing-grip-agent-candidate/)：最新 Agent 候选 ZIP、onecode/tools/task、recorded-grip 与 50fps 录像；同一 adapter-d0281 分支已绑定并离线通过。
 - [`still_grip` 原地单帧握椅 D0280 完整交付](deliveries/d0280-standing-grip-r3-13316/)：单帧锁定 `locked_target` 直接握椅程序包 ZIP、独立验收 `review.json`、仿真说明与 50fps 录像；真机部署见 [adapter-d0281 复现说明](development/RSI-3.0-OneCode-20261227/adapter-d0281/README.zh-CN.md)。
 - [`still_grip` 原地握椅 D0281 对照版完整交付](deliveries/d0281-standing-grip-r3-13316/)：完整程序包 ZIP、独立验收 `review.json` 与 50fps 录像。
 

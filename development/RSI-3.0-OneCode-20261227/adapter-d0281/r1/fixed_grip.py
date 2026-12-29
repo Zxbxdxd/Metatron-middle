@@ -24,40 +24,143 @@ def check_outward(value):
     return float(value)
 
 
+def _literal(node):
+    try:
+        return ast.literal_eval(node)
+    except (ValueError, TypeError, SyntaxError):
+        return None
+
+
+def _resolve_expression(node, loops):
+    """Substitute the innermost enclosing integer/row loop variable."""
+    if isinstance(node, ast.Name):
+        for name, values in reversed(loops):
+            if name == node.id:
+                return values, node.id
+        return None, None
+    if isinstance(node, ast.List):
+        names = []
+        parts = []
+        for element in node.elts:
+            value, name = _resolve_expression(element, loops)
+            if name is not None:
+                names.append(name)
+                parts.append((value, name, element))
+            else:
+                parts.append((value, None, element))
+        if not names:
+            return _literal(node), None
+        # Only a list with one varying entry is used by the delivered programs.
+        varying = [i for i, (_, name, _) in enumerate(parts) if name is not None]
+        ensure(len(varying) == 1, "fixed_profile_variable_count")
+        name = parts[varying[0]][1]
+        values = parts[varying[0]][0]
+        ensure(isinstance(values, list), "fixed_profile_variable_literal")
+        out = []
+        for value in values:
+            row = []
+            for i, (part, part_name, _) in enumerate(parts):
+                row.append(value if i == varying[0] else part)
+            out.append(row)
+        return out, name
+    return _literal(node), None
+
+
+def _preview_calls(code):
+    """Yield (profile_candidates, outward_candidates) from preview calls."""
+    tree = ast.parse(code)
+    results = []
+    def visit(node, loops):
+        if isinstance(node, ast.For):
+            name = node.target.id if isinstance(node.target, ast.Name) else None
+            values = _literal(node.iter) if name else None
+            if isinstance(values, list):
+                loops = loops + [(name, values)]
+            for child in node.body:
+                visit(child, loops)
+            return
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "call" and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and node.args[0].value == "preview_bimanual"):
+            kw = {k.arg: k.value for k in node.keywords if k.arg}
+            motion = _literal(kw["motion"]) if "motion" in kw else None
+            if motion == "view_ready" and "profile" in kw:
+                expr = kw["profile"]
+                # Existing delivered form: profile=path where for path in [profiles].
+                if isinstance(expr, ast.Name):
+                    for name, values in reversed(loops):
+                        if name == expr.id:
+                            ensure(isinstance(values, list) and values and
+                                   all(isinstance(p, list) and p and
+                                       all(isinstance(row, list) for row in p)
+                                       for p in values),
+                                   "fixed_profile_list")
+                            results.append(("profiles", values))
+                            break
+                else:
+                    resolved, _ = _resolve_expression(expr, loops)
+                    if resolved is None:
+                        resolved = _literal(expr)
+                    ensure(isinstance(resolved, list) and resolved, "fixed_profile_value")
+                    # A literal list of rows is one profile; a resolved list of
+                    # lists is either one profile or several profiles.
+                    if all(isinstance(row, list) and len(row) == 5 for row in resolved):
+                        profiles = [resolved]
+                    elif (resolved and all(isinstance(item, list) and item and
+                                          all(isinstance(row, list) and len(row) == 5
+                                              for row in item) for item in resolved)):
+                        profiles = resolved
+                    else:
+                        ensure(False, "fixed_profile_list")
+                    results.append(("profiles", profiles))
+            if "raise_outward_m" in kw:
+                value = kw["raise_outward_m"]
+                if isinstance(value, ast.Constant) and type(value.value) in (int, float):
+                    results.append(("outward", [float(value.value)]))
+                elif isinstance(value, ast.Name):
+                    for name, values in reversed(loops):
+                        if name == value.id:
+                            ensure(isinstance(values, list) and values and
+                                   all(type(x) in (int, float) for x in values),
+                                   "fixed_outward_literal")
+                            results.append(("outward", [float(x) for x in values]))
+                            break
+                    else:
+                        ensure(False, "fixed_outward_literal")
+                else:
+                    ensure(False, "fixed_outward_literal")
+        for child in ast.iter_child_nodes(node):
+            visit(child, loops)
+    visit(tree, [])
+    return results
+
+
 def view_profiles(code):
-    """Read the program's three delivered view_ready candidate profiles."""
-    found = []
-    for node in ast.walk(ast.parse(code)):
-        if (isinstance(node, ast.For) and isinstance(node.target, ast.Name)
-                and node.target.id == "path"):
-            try:
-                value = ast.literal_eval(node.iter)
-            except (ValueError, TypeError, SyntaxError):
-                continue
-            if isinstance(value, list) and value and all(isinstance(row, list) for row in value):
-                found.append(value)
+    """Read the delivered view_ready candidate profiles."""
+    found = [values for kind, values in _preview_calls(code) if kind == "profiles"]
     ensure(len(found) == 1 and 1 <= len(found[0]) <= 3, "fixed_view_profiles")
     for profile in found[0]:
         view.validate_view_path(profile)
     return found[0]
 
 
-def outward_from_code(code):
-    """The delivered program's single hard-coded left first-waypoint offset."""
+def outward_candidates_from_code(code):
+    """All left first-waypoint offsets the delivered program may request."""
     values = []
-    for node in ast.walk(ast.parse(code)):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "call" and node.args
-                and isinstance(node.args[0], ast.Constant)
-                and node.args[0].value == "preview_bimanual"):
-            for keyword in node.keywords:
-                if keyword.arg == "raise_outward_m":
-                    ensure(isinstance(keyword.value, ast.Constant)
-                           and type(keyword.value.value) in (int, float),
-                           "fixed_outward_literal")
-                    values.append(float(keyword.value.value))
-    ensure(len(values) == 1, "fixed_outward_binding")
-    return check_outward(values[0])
+    for kind, items in _preview_calls(code):
+        if kind == "outward":
+            for item in items:
+                checked = check_outward(item)
+                if checked not in values:
+                    values.append(checked)
+    ensure(values, "fixed_outward_binding")
+    return values
+
+
+def outward_from_code(code):
+    """Primary left first-waypoint offset (first candidate in program order)."""
+    return outward_candidates_from_code(code)[0]
 
 
 def preview(robot, frame, out, native_start, outward_m):

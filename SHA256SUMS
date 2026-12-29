@@ -4,7 +4,7 @@ d89befd18afbb824f3679538f0028e92cb6f74700873b985cf7d85f270e5030c  DEPLOYMENT.zh-
 7be9b8f91ae78199c3d8f2340206f05618851f78b5378862dd4d444d8acbb1fb  FIELD_DEPLOYMENT.zh-CN.md
 296f7eb559e35890f89d2d3f6e726c3f0669488f4d013095821f125c59160c69  INDEPENDENT_DEPLOYMENT.zh-CN.md
 59899c6091b540582ed617e8eeaac4919dc985ccfc35459ee9752b699be5205b  LICENSE-ProtoMotions.md
-b35794f051e8b4a89a6e34614b86c2c5161eae2d1aec44837496b65354456909  README.md
+c8170eb8ed000d2a428ec7bdd5159573c86d525675bc7b069a7c6081ec4a0566  README.md
 6777f0d3f379ae7ce5f66b0c0229edb6284453bf6e0fed5a07b7873ca8c30df5  RELEASE.md
 4f47094a2e64e21bb94cc99a4d9ed9731640bc7c1526334f9599fae6b2e3795d  REPRODUCE.zh-CN.md
 18c0b28dddc52758588dcba13ab7f726bbe5b29c4682efcf7c33d17cdd7d3293  check.sh
@@ -13,7 +13,7 @@ b35794f051e8b4a89a6e34614b86c2c5161eae2d1aec44837496b65354456909  README.md
 6654d3c43eb37aca215eae2d5440d10d61a1f4a99ad2cbdf3cd3d50ba73dfaea  configs/site.example.json
 5c11352a4160508511f44e23c4bd5016e73c876f2ee0270af37ad5286953477b  data/hardware/put_cup-20261217/metatron/engine37.cpp
 7c882e56e2238830ed11dd0bea254c8c1c72251776c3e64c8363065391876f82  data/hardware/put_cup-20261217/metatron/robot37.json
-6a70964d9244b34864c473fc1cd9a8c98994901251a984a7d2e7260377851e68  deliveries/README.zh-CN.md
+48de1c0c1117fbb505be3cc2775f6954f3a1f43d021b3fc264d72918580b44dd  deliveries/README.zh-CN.md
 1ce7cda783584af83c97eed9c545998e923778a6f74b932b001c28149754392b  deliveries/d0280-standing-grip-r3-13316/README.zh-CN.md
 27feab7118ccf16a51152abafd309ba0b65db3865d016e2e33db0022a14c69dc  deliveries/d0280-standing-grip-r3-13316/RSI3-StandingGrip-r3-d0280-13316.zip
 a6e8da2a5809620969ad642a500b8018a9e2c26ba45cd386e22d5ec30854c8cf  deliveries/d0280-standing-grip-r3-13316/manifest.json
@@ -32,10 +32,18 @@ ee44b4049124370ea726a6828600495536d6006c5bbc8921ca870ad703fc318b  deliveries/d03
 77b3ab720ce09672eaf9759e6a72c6ed1bf28a2a61e44757cf6d5aa277a289a5  deliveries/d0306-microwave-open-only-r3-512231/onecode.json
 10719fe70a9c2965d4a216c3f0d65eff60a179054de0e62d9b404740d84a7744  deliveries/d0306-microwave-open-only-r3-512231/review.json
 9d2a03f623654c93874638e8724f9a1ce94842f5fad31041a7eca74db7088e57  deliveries/d0306-microwave-open-only-r3-512231/tools.json
+c048c62c09ef786df85f8011f1ed461619a529d9aeba7f29028f0dd87ce69a2e  deliveries/d0334-standing-grip-agent-candidate/README.zh-CN.md
+79a489d8732ec393fd92f6ad567497a6181e993c0970b2868fc1423092cf806b  deliveries/d0334-standing-grip-agent-candidate/RSI3-D0334-StandingGrip-Agent-Candidate.zip
+d88b1fffd5e2afa59c139e3613408406da5e4028788b16e23e0761fb5692dac2  deliveries/d0334-standing-grip-agent-candidate/candidate-seal.json
+e5d5a7ccd18aa8eeeda4ae6127beb0b49222615d2dc3eef6ef265b16bff56fdf  deliveries/d0334-standing-grip-agent-candidate/onecode.json
+7e006dc81a21284141d597708c8ec37c91bf4b405be38d01981de3a2074a3b1b  deliveries/d0334-standing-grip-agent-candidate/recorded-grip.json
+66a49b558f2ba9f56cdd24da7e6ca0451048de4e51489fc3a143b1df2249f05d  deliveries/d0334-standing-grip-agent-candidate/simulation-50fps.mp4
+5015c9c125ce123d527442c113806c222fc75dbfc9273b8b9ef216e4e8e3f644  deliveries/d0334-standing-grip-agent-candidate/task.py
+1279cf7f4826dc9421a23938d826be99f2e865b0c08cde3352fae609b29b5c0c  deliveries/d0334-standing-grip-agent-candidate/tools.json
 67669db19e9ea945a805ca54f91b15c30954aef8eb4666dc8512188b9e250179  deploy.sh
 054157ebc3ba357ab91c71b55c575da320db1bf2d2282026e75f188e27ce08d9  development/RSI-3.0-OneCode-20261227/ARCHITECTURE.zh-CN.md
 0b001bb0461b5f4751792be4392f7a193ae37571ec8995f525a2f1663e010ec7  development/RSI-3.0-OneCode-20261227/ONECODE_RUNTIME_CONTRACT.zh-CN.md
-b95844d18330b666d4f8631063b8617351ee68c9afe77981eb3ea35b0d7772d6  development/RSI-3.0-OneCode-20261227/adapter-d0281/README.zh-CN.md
+55ab589dd6a8dcd6e5c3971c234174798e5473a9ccfe0e260b956dad12e8c22b  development/RSI-3.0-OneCode-20261227/adapter-d0281/README.zh-CN.md
 17572b05baef27c71e6fa61f7bc03ea0a9d6b963b940c87516fe0938e2c4971c  development/RSI-3.0-OneCode-20261227/adapter-d0281/bridge3/__init__.py
 ffb18e2dc8c20b9e4cebb912a513ec3bea1bed1c8e4ced181ec20c06fa371760  development/RSI-3.0-OneCode-20261227/adapter-d0281/bridge3/contracts.py
 6eaf62d3f50d39f451f3f790b87bec48cf8c267ce8cfe6ae5ddbf458e4ba02cf  development/RSI-3.0-OneCode-20261227/adapter-d0281/bridge3/control.py
@@ -77,6 +85,9 @@ eddb2a21d82149edb6fb399bd77519b8e895264ba5c4b4127d28be7189feb00e  development/RS
 bd0f9120182557518de91d559936ef2ffdcb17e754f264ab35b79de3e9d0c0d6  development/RSI-3.0-OneCode-20261227/adapter-d0281/evidence/r1-d0280-single-20261229/REVIEW.zh-CN.md
 0794af61fd7cc82b9cba58b47b3624d30bf21ad1fd7da583f4c875e61387e744  development/RSI-3.0-OneCode-20261227/adapter-d0281/evidence/r1-d0280-single-20261229/offline-receipt.json
 9abf83b0846c5912a4e6cf93232d6f6d5a4e2034b5c6586f14614b65f81293f3  development/RSI-3.0-OneCode-20261227/adapter-d0281/evidence/r1-d0280-single-20261229/runtime.sha256
+9729231ce28989050daa033c9a8d764a232c5802f2c657e1ac7bff940c7d3c16  development/RSI-3.0-OneCode-20261227/adapter-d0281/evidence/r1-d0334-20261229/REVIEW.zh-CN.md
+e7787220ad2221c1dd30221e8cddba9fefcfceb64a8ff3099fd4a636ff691f83  development/RSI-3.0-OneCode-20261227/adapter-d0281/evidence/r1-d0334-20261229/offline-receipt.json
+9c1bf19795f896c3f7d885b8b8e9de5dc8c7b754baf315b3cd5e604f211e28dd  development/RSI-3.0-OneCode-20261227/adapter-d0281/evidence/r1-d0334-20261229/runtime.sha256
 5c2ccac5447e7955abaf7fdb10e79ee0ecb36b3813c81ea02fbab0fc12b4c6c7  development/RSI-3.0-OneCode-20261227/adapter-d0281/g0001_field/R2_INTEGRATION.zh-CN.md
 347a68f6ced8027e93b8f0763b5bf530e09a34372e9e63cd930812c99cc86ec3  development/RSI-3.0-OneCode-20261227/adapter-d0281/g0001_field/SOURCE.sha256
 8f6e25128c47d1f9617c5056f0fb268fe4a02e40ce470ced6b4af75164097d0a  development/RSI-3.0-OneCode-20261227/adapter-d0281/g0001_field/START.zh-CN.md
@@ -159,7 +170,7 @@ c9f324d754022042bcb45034c4c0fc2a8c2459c828807476ae4740c36dd9af6a  development/RS
 7c0d73c3fa9d4f59d4cb43ca161e4e7dce62059b05f625294930a8dcb595c74e  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/STANCE_TIMING.zh-CN.md
 d811545f0222ee4ba9d109da5a6e59b9a4a254a80c2e4476c46c392fcb56818a  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/SUPPORT_SYNC.zh-CN.md
 aa81efa5a3f895edd5c0a399bdd368145d8842802178f16eafa0f187203b482e  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/VIEW_START.zh-CN.md
-16b0cf5f3996f3ae433259a83cee725363bfdecca0ba687b56742f73fa3efbb7  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/binding.py
+f5e334571f18c39bab9fcf9a3f693a22a108635f04e3ae23ce4b34e0e7f1916e  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/binding.py
 123193af8d3bc0824d96d7c7cc4d55a8d5b0d53f04ebe751f5f3d40f6c3ced70  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/build-entry.sh
 226aa89d1058bb27493efb6c8695847f5ae7da23cbd3b5e082e61ec6c42c1306  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/checked_write.hpp
 c6aa564bca083148133ff040f49a15b86761a3a4baec8e0dce21c06be3c0b685  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/collision_shell.py
@@ -169,7 +180,7 @@ efa2eb3799a5cf22313c6bedb96245c597423a9c9be656755ab161168e215635  development/RS
 b4dedac22beb52f4a1ad537640a087bb708decaf376763e008cd188904562c65  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/field_host.py
 71852efd54dd932f23ad54ed9c3d8d238dfcd925d51e72ed51a3ec68ec036e53  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/field_mount.py
 43117ded6bbd5e87281948b3dd9d22d7fc39a48bd61c701b2579cc2b3d8435d7  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/field_view.py
-10631b167fdd1ee58b19944fc7d736b8a2b684696c62af487f744981ed453006  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/fixed_grip.py
+34a83ed736e028f9d3f1e1b68418985414cf8b3e13449c23ebc4a93e317742aa  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/fixed_grip.py
 c0045dfb8565fe8c311171522330711c8795d8395cb0c55299b67c01c415de0b  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/fixed_support.hpp
 5be6454e5cfa800b44cc00173914a12404875d789576c214fe1d8ac7a1627c22  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/frame_alignment.py
 e5ca64be04f653b2b706f50a08f48a9dcb2aa4473db36e56394811b4d5149aa9  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/grip_session.py
@@ -188,9 +199,9 @@ dd09f49244d0cad54f94081e9358576eae481f675837543842ff1916d4499d09  development/RS
 ba405218ec222331c847de92ee50cc0d7b7f83a9242fcd35c385ce58c9453a25  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/owner_io.hpp
 cb22fa6e80863a50d8377139ce8acf80c0e502d4bc66b2317fe9d26bcbab0b3f  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/port.py
 08f5ab9f04e87f7ddceec1b993db4853dd3053adba2052b101673c0762c3e42b  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/posture.py
-c45eacf65bcc2fce4572248093d1c897801d36d2e3985b2aec62f82188eed8de  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/profile.json
+641e1d2bb004173beeba6880293ed7f57696d3853712ccaec850e5dc24ee6b23  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/profile.json
 f6f4ce3698694002512200414e9449309b0bfd1f231e57b7d86a326a176fe252  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/r2_clock.hpp
-baeb8b9408f2998054c47a32cf63008e58edbdc2ea8f9eebfd8f48ec8029da79  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/raised_frame.py
+ffbe023d3f441ea707760cdb64cedf3543013606058927cca63879ed95290662  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/raised_frame.py
 ae39f93adf2ada1ce1da4409aff134717ae8dd18117abe80818e30a26371d83f  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/ready_service.py
 fba6df6c1e5fb3e0d942789380e457cbb7404083eee401ed6b63198adcb4f383  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/reboot_recovery.py
 e9b99e8fff21fabfcee38bf3b832009d29f77823f73e650c50e8a8990fa0bc83  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/receipt_report.py
@@ -198,7 +209,7 @@ e9b99e8fff21fabfcee38bf3b832009d29f77823f73e650c50e8a8990fa0bc83  development/RS
 1612b0ea430967743332de24a08392d8da5765d045a1832773dc25dbb8afe3b3  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/reference.py
 04dfda84cc50fb1d3c9fee38cb8ffbaf71419d01599288a32efe75d8949ac039  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/result_screen.py
 9ef7831c3b0700f7a0caed641c943e945eab7cce40d21624ff2e37b5891c7e80  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/rim_width.py
-9abf83b0846c5912a4e6cf93232d6f6d5a4e2034b5c6586f14614b65f81293f3  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/runtime.sha256
+9c1bf19795f896c3f7d885b8b8e9de5dc8c7b754baf315b3cd5e604f211e28dd  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/runtime.sha256
 c855732f4824630c471ac500532cbb835601762dca76ddee4da3c464348ca8d1  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/session.py
 c5acc9250843b9dc040bcb3cf381a48bf5cff3ef0747c179d7441017975dee35  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/simulation.py
 792161d15cf9cf98784f47094bb087e48199e3cc45d0272544041445a976f965  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/site_support.py
@@ -215,8 +226,8 @@ bc1b2b094df63d267e65d0a49fba4634d3b6b7f2c37212b0145f37e01b3ddff9  development/RS
 54c91cd5dc24c32b1a883fb5625a00fd73f248ea36273d431b1502e232ba7454  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/event_clock.cpp
 3400e62e890be47d5a9be7d8437e8687ef5dbd4e329e58b6e14e8b8af2c7a3b0  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/event_replay.py
 c1c9b1960b085e8270af427c26a848111bf175aa7f354777e1510f8f3db9508c  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/first_frame.py
-c3c7d7de4e29526b9e2c937de2c2153ec28f39267e5b48c5378df379823e7750  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/fixed_contract.py
-d4dd294761c975de3da0b2d0f8d0d82cdd4d4028d6de66f003703776e016c713  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/fixed_stance.py
+391c71faf7c0149b0af69f943e400588207b35c2af53839192554748430529df  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/fixed_contract.py
+8b17ed16c6e471cb6d6acdd65b773033bd160d05dd4669f214d8da747799658e  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/fixed_stance.py
 c9f9ce1b4ba4e870c3e570f3159345d91b153b3618ffe1af544e59c9a5e6e1c5  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/full_grip.py
 af3163293c04cef8617b0f8b717bc7c453e779e5b50f1b01ba863cc80dd2a45e  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/g0010.py
 6adad7e105b8f6994a6de61e9dd9a68679684cfbbd3ee3384216f2a879d6b695  development/RSI-3.0-OneCode-20261227/adapter-d0281/r1/tests/hand_progress.py

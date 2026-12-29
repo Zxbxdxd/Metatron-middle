@@ -7,7 +7,7 @@
   SHA-256 `27feab7118ccf16a51152abafd309ba0b65db3865d016e2e33db0022a14c69dc`
   程序 `c39108cc907bf9ca0ce42720ab7b76ddeb2b9eb75625d099fbfdf87bac297471`
   工具契约 `1383fbb76ed41bd9ea57c7e92f1d01d4b0705109b71769243cdf210890721f12`
-- 本目录适配层运行清单：`r1/runtime.sha256` 摘要 `9abf83b0846c5912a4e6cf93232d6f6d5a4e2034b5c6586f14614b65f81293f3`
+- 本目录适配层运行清单：`r1/runtime.sha256` 摘要 `9c1bf19795f896c3f7d885b8b8e9de5dc8c7b754baf315b3cd5e604f211e28dd`
   （当前 `r1-owner` 重建摘要 `671c1ea21dea1d67728677fe73ca89afe5f4dac77a8edb80c77e3c54d6c9f640`）。
 - 离线证据：[evidence/r1-d0280-single-20261229/REVIEW.zh-CN.md](evidence/r1-d0280-single-20261229/REVIEW.zh-CN.md)
   与 `offline-receipt.json`（25 项本机回归，`r1-offline-057g9rfm`，无真机连接）。
@@ -45,6 +45,18 @@
    - A4 常驻视觉默认可驻留在任意空闲 RTX 6000D（`a4_gpu3.py` 优先 3 后按 6/7/4/5/0/1/2）；当原常驻
      进程所在 GPU 被占用且空闲时，`runtime3/resident_vision.py` 自动换到空闲 GPU 重新加载。活动 lease
      或没有空闲 GPU 时不抢占不重启。
+
+
+## D0334 Agent 候选（同分支支持）
+
+同一 `adapter-d0281` 也绑定了最新 Agent 生成的单帧原地抓椅候选
+`deliveries/d0334-standing-grip-agent-candidate/RSI3-D0334-StandingGrip-Agent-Candidate.zip`
+（SHA-256 `79a489d8…`，程序 `711a02fa…`，工具契约 `a8854fea…`，run `r3-d0334-13316`）。
+`profile.json` 的 `fixed_stance_d0334` 校验 candidate-seal、receipt/result、recorded-grip 与 report；
+程序的三候选 view profile 与 0.046/0.065/0.083/0.028 多档左外让由 AST 解析绑定；首帧暴露
+`static_target_available`。测试命令只需把 `--package` 换为 D0334 ZIP；证据见
+`evidence/r1-d0334-20261229/`。该候选的程序未设置 outcome，真机仍取决于独立握稳验收，
+不会伪装 `task.success`。
 
 ## 从克隆复现部署
 

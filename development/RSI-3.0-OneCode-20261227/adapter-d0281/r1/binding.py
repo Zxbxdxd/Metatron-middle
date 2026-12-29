@@ -36,7 +36,8 @@ def load(path):
     if "manifest.json" in files:
         try:probe=packages.strict(files["manifest.json"])
         except (ValueError,TypeError,KeyError,IndexError):probe=None
-    if isinstance(probe,dict) and probe.get("scope")=="fixed_stance_grip":
+    if ((isinstance(probe,dict) and probe.get("scope")=="fixed_stance_grip")
+            or ("candidate-seal.json" in files and "recorded-grip.json" in files)):
         return load_fixed(path,raw,files)
     return load_g0010(path)
 
@@ -57,6 +58,9 @@ def load_fixed(path,raw,files):
     if raw!=entry["package_sha256"]:
         alt=registry.get("fixed_stance_d0280")
         if isinstance(alt,dict) and raw==alt.get("package_sha256"):entry=alt
+    if raw!=entry["package_sha256"]:
+        alt=registry.get("fixed_stance_d0334")
+        if isinstance(alt,dict) and raw==alt.get("package_sha256"):entry=alt
     ensure(raw==entry["package_sha256"],"fixed_package_not_bound")
     single=bool(entry.get("single_frame",False))
     hashes={name:packages.sha(data) for name,data in files.items()}
@@ -76,6 +80,98 @@ def load_fixed(path,raw,files):
     program=Program(doc); audit_document(doc)
     ensure(program.version==entry["program"],"fixed_program_changed")
     deps=program.dependencies
+    if entry.get("agent_candidate"):
+        ensure(doc.get("schema_version")==2 and doc.get("initial_observation_required") is True
+               and doc.get("frame_policy")=="single_exposure_per_action_state"
+               and doc.get("task_id")==TASK and doc.get("origin")==entry["origin"],
+               "fixed_program_identity")
+        core=registry["dependencies"]
+        for key in ("agent_hand","agent_hand_main","environment","helper_hash","model_sha256",
+                    "owner","simulation_space","task"):
+            ensure(deps.get(key)==core[key],"different_release_"+key)
+        ensure(deps.get("natural")==registry["view_ready"]["natural_start"],
+               "different_release_natural")
+        ensure(deps.get("controller")==entry["controller"]
+               and deps.get("tool_contract")==entry["tool_contract"]
+               and deps.get("continuation")==entry["continuation"]
+               and deps.get("agent_runtime")==entry["agent_runtime"]
+               and deps.get("phase_reference")==entry["phase_reference"]
+               and deps.get("demonstration")==entry["demonstration"]
+               and deps.get("foot_feedback") is False,"different_release")
+        ensure(doc["task_id"]==deps["task"]==TASK
+               and set(tools)=={"observe","preview_bimanual","move_bimanual"}
+               and packages.digest(tools)==deps["tool_contract"],"fixed_toolkit")
+        for definition in tools.values():
+            packages.Draft202012Validator.check_schema(definition["parameters"])
+        ensure([s["id"] for s in doc["stages"]]==entry["stage_ids"]
+               and len(doc["stages"][0]["cells"])==len(doc["stages"][1]["cells"])==1,
+               "fixed_stage_structure")
+        cell=doc["stages"][1]["cells"][0]
+        profiles=fixed_grip.view_profiles(cell["code"])
+        ensure(profiles==entry["view_profiles"],"fixed_view_profiles_changed")
+        candidates=fixed_grip.outward_candidates_from_code(cell["code"])
+        ensure(candidates==entry["raise_outward_candidates"]
+               and candidates[0]==entry["raise_outward_m"],"fixed_outward_changed")
+        ensure(files["task.py"].decode()==cell["code"],"candidate_task_source_changed")
+        seal=packages.strict(files["candidate-seal.json"])
+        ensure(hashes["candidate-seal.json"]==entry["candidate_seal_sha256"]
+               and seal.get("program")==program.version
+               and seal.get("sha256")==entry["onecode_sha256"]
+               and seal.get("seed")==entry["scene_seed"],"candidate_seal_changed")
+        result=packages.strict(files["receipt/result.json"])
+        ensure(hashes["receipt/result.json"]==entry["result_sha256"]
+               and result.get("accepted") is True and all(result.get("gates",{}).values())
+               and result.get("stopped") is None and result.get("error") is None
+               and result.get("simulation_only") is True and result.get("robot_output") is False
+               and result.get("task")==TASK and result.get("seed")==entry["scene_seed"]
+               and result.get("frames")==entry["observation_count"]
+               and result.get("previews")==1 and result.get("moves")==0,"candidate_result_not_accepted")
+        rg=packages.strict(files["recorded-grip.json"])
+        ensure(hashes["recorded-grip.json"]==entry["recorded_grip_sha256"]
+               and hashes["receipt/closed.json"]==entry["closure_sha256"]
+               and rg.get("program")==program.version and rg.get("tool_contract")==deps["tool_contract"]
+               and rg.get("run")==entry["run"] and rg.get("seed")==entry["scene_seed"]
+               and rg.get("capture_count")==1 and rg.get("closure")==entry["closure_sha256"]
+               and rg.get("grasp_source")=="static_chair_with_live_bilateral_fk"
+               and rg.get("independent_physical") is True and rg.get("initial_and_held") is True
+               and rg.get("automatic_footsteps") is False,"candidate_grip_evidence_changed")
+        frames=rg.get("measured_frames") or []
+        ensure(len(frames)==1 and frames[0].get("frame_id")==entry["initial_frame"]
+               and frames[0].get("calibration")=="unknown"
+               and set(frames[0].get("registration_frames",{}))=={"chair"},
+               "candidate_frame_evidence_changed")
+        report=packages.strict(files["report.json"])
+        physical=report.get("physical_result") or {}
+        ensure(report.get("task_success") is True and report.get("error") is None
+               and physical.get("accepted") is True and all(physical.get("gates",{}).values()),
+               "candidate_report_not_accepted")
+        info=dict(schema="rsi3-intake/1",program_version=program.version,task_id=TASK,
+            tool_contract=deps["tool_contract"],program_file_sha256=entry["onecode_sha256"],
+            tools_file_sha256=entry["tools_sha256"],package_sha256=raw,
+            content_sha256=packages.digest(hashes),selector=TASK,files=len(files),
+            listed_checksums=len(listed),source=dict(simulation_only=True,origin=doc["origin"]),
+            dependencies=deps,toolkit={name:dict(service=None,
+                required=list(definition.get("parameters",{}).get("required",[])),
+                declaration_sha256=packages.digest(definition),field_scope="unbound")
+                for name,definition in tools.items()},
+            tool_count=len(tools),protocol_known=True,
+            terminal=dict(terminal_phase="grip",accepted_terminal="secure",auto_release=False),
+            extensions={},runtime_sha256=packages.sha((RT/"runtime.sha256").read_bytes()),
+            registry_sha256=packages.digest(registry),preview_installed=False,readiness=None,
+            device_status="not_queried",motion_authorized=False,dispatchable=False,
+            unbound=["field_extrinsics","task_motion_owner","physical_acceptance","fixed_stance_outward"],
+            needs=["operator_keys","fixed_stance_grip","outward_preview","independent_physical_judgement"])
+        info.update(r1_binding="fixed-stance-grip/1",r1_helper=view.UPSTREAM,r1_intake="closed_simulation",
+            candidate_profiles=len(profiles),host_type="operator_feet_only",
+            control_family="R1 / FK11 / R1",physical_acceptance=None,
+            terminal={"terminal_phase":"grip","accepted_terminal":"secure","auto_release":False},
+            protocol_known=True,
+            needs=["operator_keys","fixed_stance_grip","outward_preview","independent_physical_judgement"],
+            fixed_stance=True,fixed_single_frame=True,fixed_profiles=profiles,
+            fixed_outward_m=candidates[0],fixed_outward_candidates=candidates,
+            bound_simulation_run=entry["run"],agent_candidate=True,
+            candidate_classification="complete_agent_exploration")
+        return info,program,tools
     ensure(doc.get("schema_version")==2 and doc.get("initial_observation_required") is True
            and doc.get("frame_policy")=="single_exposure_per_action_state"
            and doc.get("task_id")==TASK and doc.get("required_method")=="observed_agent_hand_b74"
