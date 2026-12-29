@@ -1,7 +1,5 @@
 # G1 原地 Teleop 双手入镜体验
 
-> **公开源码快照** · 文中的运行范围和回执指原开发环境。公开仓库只提供源码审阅和离线检查。现场参数已替换，未收录的本地资产与历史附件以文字标注。
-
 2026-12-27，独立入口。正式 OneCode 与独立站姿入口保持原版。定位为吊架承托下的手部参考响应观察，双脚自主承重的稳定性需要另行验证。
 
 ## 现场范围
@@ -9,7 +7,7 @@
 仅在上次控制已交还，独立吊架可靠承托全重，机器人即使失去主动支撑也不会碰撞，双手上电空载，关节全范围净空，无其他控制器，独立监护和急停就位时，才使用以下现场命令。保持吊架承托，人员远离运动范围。不能以软件按键代替独立急停。
 
 ```bash
-cd /path/to/Metatron-middle/development/RSI-3.0-OneCode-20261227/adapter
+cd /home/zxb/RSI_CODE_ws/development/RSI-3.0-OneCode-20261227/adapter
 ./teleop-trial.sh --rig --login
 ```
 
@@ -22,7 +20,7 @@ cd /path/to/Metatron-middle/development/RSI-3.0-OneCode-20261227/adapter
 | H | 取消未下发的继续推进，锁定已接受的参考进度。本轮不会重新启动动作。全身仍在出力和调节 |
 | X | 接管前取消。接管后申请阻尼退出，会撤去主动支撑。送达未知等异常下不能保证完成阻尼。核实现场交还结果 |
 
-本版保留上一轮大幅抬手的双手终点和时长。采用握椅入镜参考的左右手标终点，按前、左、上为正，相对直立躯干分别为 (36.38, 17.82, −5.79) cm 和 (36.59, −20.10, −5.12) cm。按原生直立躯干相对双踝支撑平面的高度换算到 Teleop 支撑系。终点固定，各手位移取决于 S 锚点。没有复用旧动作、命令或旧关节输出。
+本版保留上一轮大幅抬手的双手终点和时长。采用[握椅入镜参考](../../../../data/hardware/chair3-preflight-s0-6pe_1eww/view-reference.json)的左右手标终点，按前、左、上为正，相对直立躯干分别为 (36.38, 17.82, −5.79) cm 和 (36.59, −20.10, −5.12) cm。按原生直立躯干相对双踝支撑平面的高度换算到 Teleop 支撑系。终点固定，各手位移取决于 S 锚点。没有复用旧动作、命令或旧关节输出。
 
 不行走、不握物、不合指、不自动回落、不取景。控制器在 S 与 A 之间不切换模式，首次上力和跟随误差仍可能引起姿态变化。若接管后已有明显晃动，请勿继续按 A，按现场安全流程处置。
 
@@ -34,7 +32,7 @@ cd /path/to/Metatron-middle/development/RSI-3.0-OneCode-20261227/adapter
 
 ## 双臂 IK 对照
 
-仅本入口编译了[官方双臂 IK 源码](https://github.com/NVlabs/ProtoMotions/blob/main/deployment/native/src/metatron_v1_arm_ik.cpp)。本机旧静态库基于 MuJoCo 3.3.3，故用当前宿主的 3.3.6 再编译。[构建步骤](prepare_ik.py)在私有命名空间为求解器添加修正量快照和恢复接口，保持原始求解公式与参数。对照库从未改动的源码独立编译。共享源码、OneCode、模型和增益没有调整。
+仅本入口编译了[官方双臂 IK 源码](../../../../data/local-runtime/metatron/ProtoMotions/deployment/native/src/metatron_v1_arm_ik.cpp)。本机旧静态库基于 MuJoCo 3.3.3，故用当前宿主的 3.3.6 再编译。[构建步骤](prepare_ik.py)在私有命名空间为求解器添加修正量快照和恢复接口，保持原始求解公式与参数。对照库从未改动的源码独立编译。共享源码、OneCode、模型和增益没有调整。
 
 [提交逻辑](arm_ik.hpp)从实测状态和同一帧的双手世界系目标计算修正。保持原有关节限位、力矩、角度、超时、独占和退出检查。未发出的提案不推进 IK 修正历史。正常提交后按真实接受目标更新策略历史。旧版回执仍保留其原始标记。
 
@@ -42,8 +40,8 @@ cd /path/to/Metatron-middle/development/RSI-3.0-OneCode-20261227/adapter
 
 ## 实现与验证
 
-[官方演示的 Real robot / Teleoperation](https://research.nvidia.com/labs/par/projects/metatron/) 和[官方手部操作文档](https://github.com/NVlabs/ProtoMotions/blob/main/deployment/native/docs/metatron_v1_teleop_metrics.md#hand-teleoperation)描述了原生手部目标。本站通过真实 [MetatronTask](https://github.com/NVlabs/ProtoMotions/blob/main/deployment/native/src/metatron_v1_task.cpp#L194) 生成静止双手和双脚、躯干目标。以一次按键触发的双手入镜参考代替 Pico 操作输入，仅独立 Teleop 开启官方 ArmIkCorrection。首拍建立支撑参考，确认提交后按官方默认参数对双臂做位置修正。保持原先的手标轨迹，未启用手部旋转目标。保留本机 37 输入图、原始增益、实际提交历史、原生保护和已有 R2 调度。恢复资源只用于官方对象构造，恢复模式不能发令。
+[官方演示的 Real robot / Teleoperation](https://research.nvidia.com/labs/par/projects/metatron/) 和[官方手部操作文档](https://github.com/NVlabs/ProtoMotions/blob/main/deployment/native/docs/metatron_v1_teleop_metrics.md#hand-teleoperation)描述了原生手部目标。本站通过真实 [MetatronTask](../../../../data/local-runtime/metatron/ProtoMotions/deployment/native/src/metatron_v1_task.cpp#L194) 生成静止双手和双脚、躯干目标。以一次按键触发的双手入镜参考代替 Pico 操作输入，仅独立 Teleop 开启官方 ArmIkCorrection。首拍建立支撑参考，确认提交后按官方默认参数对双臂做位置修正。保持原先的手标轨迹，未启用手部旋转目标。保留本机 37 输入图、原始增益、实际提交历史、原生保护和已有 R2 调度。恢复资源只用于官方对象构造，恢复模式不能发令。
 
-- [参考适配](stationary_teleop.hpp)和[现场按键](entry_session.hpp)独立于握椅任务。对照检查覆盖了 10 份已存姿态、共 1,550 次原生目标比较，含首拍锚定、保持、撤销、H 和重复 A。双臂修正后目标逐轴对比同版本官方库，最大差 0 rad。20 次未提交的提案已核对回滚。该测试使用记录姿态和测试输入，没有将测试数据用于真机控制。
-- 旧版小幅抬手的待命回执及写入复核确认 5.000526 秒待命和 2 个本体匹配端。实际控制按键禁用，运动、手指和阻尼写入均为零。本次变更后仅在本机核对参考，未重新验证真机待命、上力、抬手或站立稳定性。
+- [参考适配](stationary_teleop.hpp)和[现场按键](entry_session.hpp)独立于握椅任务。[对照检查](tests/check.log)覆盖了 10 份已存姿态、共 1,550 次原生目标比较，含首拍锚定、保持、撤销、H 和重复 A。双臂修正后目标逐轴对比同版本官方库，最大差 0 rad。20 次未提交的提案已核对回滚。该测试使用记录姿态和测试输入，没有将测试数据用于真机控制。
+- 旧版小幅抬手的[待命回执](../../../../data/hardware/chair3-preflight-s0-zcdh547q/receipt.json)及[写入复核](../../../../data/hardware/chair3-preflight-s0-zcdh547q/return-audit.json)确认 5.000526 秒待命和 2 个本体匹配端。实际控制按键禁用，运动、手指和阻尼写入均为零。本次变更后仅在本机核对参考，未重新验证真机待命、上力、抬手或站立稳定性。
 - 退出后以终端打印的回执路径为准。该目录的 `teleop.json` 使用 rsi3-teleop-trial/2 格式，记录躯干系左右手标 torso_marker_m、支撑系终点 endpoint_m、首个锚点、参考进度、测量位置、误差、支撑变化和可获得的角度拒绝信息。`receipt.json` 中的 `audit.teleop` 另有 A 首拍相对上一已提交目标的最大单轴变化。位置目标差不等于实际关节位移。

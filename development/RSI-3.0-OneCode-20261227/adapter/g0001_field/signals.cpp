@@ -54,8 +54,8 @@ int main(int argc,char**argv) try {
             || !S_ISREG(st.st_mode) || st.st_dev!=ref.st_dev || st.st_ino!=ref.st_ino
             || flock(fd,LOCK_EX|LOCK_NB)) return 4;
     const char* cfg=R"xml(<CycloneDDS><Domain Id="any"><General><Interfaces>
-      <NetworkInterface name="g1demo0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex>
-      <Peers><Peer Address="192.0.2.10:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
+      <NetworkInterface name="enp130s0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex>
+      <Peers><Peer Address="192.168.123.164:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
     auto domain=dds_create_domain(0,cfg);
     if(domain<0) return 5;
     auto dp=dds_create_participant(0,nullptr,nullptr);

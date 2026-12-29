@@ -1,0 +1,14 @@
+{
+  "checked_tool_requests": 500,
+  "comparable_signature": "6c8c3b297b76e2680229b5d15d96f6f463fb42f17fabe031a453d4cba912b84f",
+  "field_interrupt_rate": null,
+  "host_exceptions": 0,
+  "new_trials": 0,
+  "passed": 100,
+  "physical_commands": 0,
+  "program": "7405d76cd4ee9ecf08aa29b1d8078d263531183c360128e1e06a092f0c6402a8",
+  "recorded_response_sets": 1,
+  "reference": "r3-g0001-13316",
+  "source": "one_archived_success_repeated_on_fresh_offline_hosts",
+  "unique_sessions": 100
+}

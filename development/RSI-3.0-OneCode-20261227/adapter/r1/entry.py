@@ -25,7 +25,7 @@ def select(explicit,check):
 def main():
     os.umask(0o077)
     cli=argparse.ArgumentParser(prog="r1-chair.sh",allow_abbrev=False,
-        epilog="离线读取最近回执可用 ./r1-chair.sh --report [记录后缀] [--json]")
+        epilog="离线读取单轮用 ./r1-chair.sh --report [记录后缀] [--json]，批量汇总用 --report --recent 6")
     mode=cli.add_mutually_exclusive_group(required=True)
     mode.add_argument("--feet",action="store_true",help="双脚承重和独立防跌条件下的现场分段测试")
     mode.add_argument("--check",action="store_true",help="仅核对本机包及绑定，不访问设备")
@@ -42,7 +42,7 @@ def main():
     cli.add_argument("--track-palms",action="store_true",help="试验选项。O、A 的末段使用有界的双手位置参考跟踪，仅搭配 --feet")
     scope=cli.add_mutually_exclusive_group()
     scope.add_argument("--to-view",action="store_true",help="仅测到抬手后的第二次 V。禁用 P、W、G，仍需重新承托后 X 退出")
-    scope.add_argument("--full-grip",action="store_true",help="完整握椅。含双肩外展和双掌跟踪，按原包选择已对齐或一次换站，G 后持续保持")
+    scope.add_argument("--full-grip",action="store_true",help="完整握椅，默认 S → V → A → V。仅加 --spread-5 时启用 O。G 后持续保持")
     cli.add_argument("--hands-clear",action="store_true",help="仅限 --feet。确认吊架独立承托、双手空载上电、全范围净空、监护及急停就位，授权 S 前检查并按需张手一次")
     args=cli.parse_args()
     ensure(not args.login or args.feet or args.prepare,"--login 只适用于现场前台")
@@ -51,7 +51,7 @@ def main():
     ensure(not args.to_view or args.feet,"--to-view 仅限 --feet 现场前台")
     ensure(not args.full_grip or args.feet,"--full-grip 仅限 --feet 现场前台")
     if args.full_grip:
-        args.spread_5=args.track_palms=True
+        args.track_palms=True
     ensure(not args.hands_clear or args.feet,"--hands-clear 仅限 --feet 现场前台")
     path=select(args.package,args.check)
     info,program,tools=load(path)
@@ -82,17 +82,23 @@ def main():
         print("仅准备 R1 现场依赖，完成即退出。D 会撤去原厂支撑，I 恢复相机数据服务，M 会触发手部重新枚举。"
               "仅在独立承托全重、双手上电空载、净空、监护和急停到位时确认。",flush=True)
     if args.feet:
+        print("若保护或异常已停止控制，终端保留结果，单按 X 关闭。控制仍在运行时，X 仅在已承托及安全交还后使用。",flush=True)
         if args.full_grip:
-            print("完整握椅模式。S → O → V → A → V。已对齐则预演 G，需换站时按提示确认 P 或直接 W，"
+            start="S → O → V → A → V" if args.spread_5 else "S → V → A → V"
+            print(f"完整握椅模式。{start}。已对齐则预演 G，需换站时按提示确认 P 或直接 W，"
                   "停稳后第三次 V 再预演 G。G 会驱动双手接触椅背，末段保持，不推行、不自动松手。",flush=True)
         if args.to_view:
             print("本轮只测到抬手后第二帧。禁用收臂、换站和握椅。"
                   "按 S 后不发手指指令，身体可能突然运动。",flush=True)
         if args.hands_clear:
-            print("本轮 --hands-clear 在 S 前连续检查双手，已张开则跳过写入，否则按需张手。保持独立承托、双手上电空载、全活动范围净空、"
-                  "监护和急停就位。X 取消，未确认张开不接管。",flush=True)
+            print("本轮 --hands-clear 在 S 前连续检查双手。"+
+                  ("单侧小指稳定轻弯时保留实测指形。" if args.full_grip or args.to_view else "")+
+                  "其他需要复位的姿态可能自动张手。保持独立承托、双手上电空载、全活动范围净空、"
+                  "监护和急停就位。X 取消。",flush=True)
         if args.track_palms:
-            print("本次显式选择末段双手位置跟踪。A 预演保留额外净空，原地动作在线监测脚位、躯干及倾角。"
+            if args.full_grip or args.to_view:
+                print("A 用观测后实测站姿和本帧净空预演。抬升初段可能略向两侧绕髋，确认两侧和线缆净空后按 A。",flush=True)
+            print("末段双手位置跟踪已启用。A 预演保留额外净空，原地动作在线监测脚位、躯干及倾角。"
                   "手部参考有界，原始掌位和停稳要求不变。",flush=True)
         if args.spread_5:
             print("站姿准备已选择双侧外展。S 仅接管，站稳后单按 O 确认双臂各向外 5° 的参考。"

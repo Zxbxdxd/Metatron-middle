@@ -20,7 +20,7 @@ from preflight import site,meta,ensure
 import prepare
 import run_custody
 
-GPU="GPU-00000000-0000-0000-0000-000000000001"
+GPU="GPU-54a39c9d-2093-b4e2-5b9e-ba9206d29bee"
 GPU_LOCK=site.LAB/"vision"/(GPU+".lock")
 PENDING=site.ROOT/"data/hardware/g0001-owner-unreconciled"
 TRACE=struct.Struct("<13q87d87f4x7d")
@@ -30,10 +30,11 @@ clock=time.monotonic_ns
 
 def verify(binary):
     import field_mount
+    import site_support
     meta.checked()
     import local_verify
     local_verify.verify_list(HERE/"runtime.sha256")
-    ensure(site.fingerprint(site.METATRON/"robot.xml")=="232fb164352fe1557735e09169b32bbdf7221732231ea0546acabfe2d6f29a84",
+    ensure(site.fingerprint(site.METATRON/"robot.xml")==site_support.MODEL_SHA,
            "geometry_changed")
     ensure(binary==HERE/"r1-owner" and binary.resolve()==binary,"host_identity")
     cfg=json.loads((site.METATRON/"robot37.json").read_bytes())
@@ -223,6 +224,8 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None,prepare_o
     out=Path(tempfile.mkdtemp(prefix="chair3-preflight-s0-",dir=site.ROOT/"data/hardware"))
     print("RSI 3.0 · R1 + FK11 ·","prepare" if prepare_only else action,out,flush=True)
     record=dict(schema="rsi3-station/1",scope=action,preparation_only=prepare_only,started_ns=clock(),events=[],binding=binding,
+                requested_route=("prepare" if prepare_only else "standby" if standby else
+                                 "full_grip" if entry.full_grip else "to_view" if entry.to_view else "onecode"),
                 launch_ns=local_verify.LAUNCH_NS,
                 physical_acceptance=None,captures=0,mode_changes=0,program=package,closed=None,
                 operator_reported_full_rig=bool(hands_clear),startup_hands_clear=bool(hands_clear),automatic_action_retries=0)
@@ -273,9 +276,13 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None,prepare_o
                 state=first
                 if maintenance:
                     import reboot_recovery
-                    if "hands" in first["decision"]["eligible_repairs"]:
-                        print("确认手部维护时请输入 M 并回车。若出现 [sudo] 提示，仅在本机终端输入机载密码。"
-                              "手指可能在 S 前初始化，复查通过后本流程会继续。",flush=True)
+                    if any(name in first["decision"]["eligible_repairs"] for name in ("hands","camera","vio")):
+                        if hands_clear:
+                            print("检测到手部/VIO/相机依赖缺失或退化，按本轮 --hands-clear 自动核查并按需重启一次，"
+                                  "手指可能在 S 前初始化；复查通过后本流程继续。",flush=True)
+                        else:
+                            print("确认手部维护时请输入 M 并回车。若出现 [sudo] 提示，仅在本机终端输入机载密码。"
+                                  "手指可能在 S 前初始化，复查通过后本流程会继续。",flush=True)
                     state,_=reboot_recovery.recover(first,fd,out,record)
                     if state is not first:console.display(state)
                 record["dependencies_ok"]=state["decision"]["dependencies_ok"]
@@ -420,4 +427,11 @@ def run(action,*,login=False,hands_clear=False,package=None,entry=None,prepare_o
             except Exception as error:
                 print("本轮摘要生成失败，保留原始回执。",site.reason(error),flush=True)
         print("回执",out/"receipt.json",flush=True)
+    # Outside the owner, SSH/GPU contexts and exclusive locks. Never wait
+    # to stop/record an unsafe condition, or consume X from a live owner.
+    if live and not prepare_only:
+        from result_screen import wait_for_x
+        try:wait_for_x(record)
+        except (Exception,KeyboardInterrupt) as exc:
+            print("结果屏幕已断开，原始回执和退出状态不变。",site.reason(exc),flush=True)
     return rc

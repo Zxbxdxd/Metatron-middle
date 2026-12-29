@@ -77,3 +77,6 @@ pending/
 /data/validation/
 /data/local-runtime/
 /data/unitree/
+
+# Published complete OneCode delivery archives
+!deliveries/**/*.zip

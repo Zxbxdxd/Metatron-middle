@@ -27,7 +27,7 @@ def checked():
         ensure(path.resolve()==path and site.fingerprint(path)==digest,"changed "+name)
         if name.startswith("bin/"):
             ensure(site.command([path,"--check"])[0]==0,"self-check "+name)
-    for path,digest in (("SOURCE.sha256","a0defd0ca80ef1c7d1447ddc42eca862684f623593d1dea1a28ea0ce82366676"),
+    for path,digest in (("SOURCE.sha256","03e58edeb61a029df63cb41409e39793fc2a5f686d70104348b524d7a4e3a696"),
                         ("bin/targets.sha256","4094a77c0d397cb5cda1a668090f7109cee59afb37af6f70459683a86536aa4b")):
         manifest = STATION/"ready3"/path
         ensure(site.fingerprint(manifest)==digest,"old assets manifest")

@@ -19,8 +19,8 @@ MT=ROOT/"data/hardware/put_cup-20261217/metatron"
 LIB=ROOT/"data/hardware/ws2-import/runtime"
 MJ=ROOT/"data/validation/rsi-compact-20261224/sim-deps/mujoco"
 SDK=ROOT/"data/unitree/sdk2"
-GPU="GPU-00000000-0000-0000-0000-000000000001"
-HEADER="ed14ea907efafe3a01cd6e59e80c3507ff4e2e3fd8e7510217759c90ae3fa93b"
+GPU="GPU-54a39c9d-2093-b4e2-5b9e-ba9206d29bee"
+HEADER="8bd483cab2a911b9a182dcfc268ad2e4edf9414c0e36c469c2e8cfd197733f16"
 
 
 def local_types(dst):
@@ -41,7 +41,7 @@ def local_types(dst):
           +'#include "robot.hpp"\n'
           +fragment('#include "gains.hpp"','inline Low encode(')
           +'} // namespace field\n')
-    if any(x in only for x in ("dds::","rt/lowcmd","<unitree","g1demo0","class Bus")):
+    if any(x in only for x in ("dds::","rt/lowcmd","<unitree","enp130s0","class Bus")):
         raise ValueError("unexpected transport")
     (dst/"feedback.hpp").write_text(only.replace('#include "statecrc.inc"',""))
 

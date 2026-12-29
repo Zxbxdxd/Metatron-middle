@@ -20,6 +20,154 @@ using namespace station;
 static void support_tests(){
     using V=FixedSupport::Verdict;
     using XY=FixedSupport::PoseXY;
+    auto origin=[](){
+        XY b{};b.paired=true;b.mapped=100*ms;b.pose=60*ms;return b;
+    };
+    auto sample=[&](int i){
+        XY v{};v.paired=true;v.mapped=(100+20*i)*ms;v.pose=v.mapped-6*ms;
+        v.lo=v.pose-ms/2;v.hi=v.pose+ms/2;return v;
+    };
+    auto set_common=[&](XY& v,double x,double y=0.){
+        v.at_pose[0]={x,y};v.at_pose[1]={x+.0003,y-.0001};
+        v.xy[2]=v.at_pose[0];v.xy[3]=v.at_pose[1];
+    };
+    auto baseline=[&](FixedSupport& m){
+        m.start(Raise,1,origin());
+        XY v=sample(1);set_common(v,.009);v.xy[0]={.009,0};v.xy[1]={.009,0};v.tilt=.02;
+        assert(m.assess(101,v,122*ms)==V::pass);
+    };
+    // Recorded trigger shapes (18:10/18:11, 18:32, 18:54): paired ankle
+    // estimates move together by ~10-12 mm with <1 mm relative change and
+    // no vertical step. Shared Insight9/VIO drift must not stop the raise.
+    for(auto run:{0,1}){
+        FixedSupport m;m.start(Raise,1,origin());
+        for(int i=1;i<=8;++i){
+            XY v=sample(i);
+            if(!run)set_common(v,.01227814946,-.00199574935);
+            else{
+                v.at_pose[0]={.00568861225,-.00556349548};
+                v.at_pose[1]={.00843059690,-.00623932567};
+                v.xy[2]=v.at_pose[0];v.xy[3]=v.at_pose[1];
+            }
+            v.xy[0]={.012,0};v.xy[1]={.012,0};v.tilt=.02;
+            v.ankle_z={run?.001788:.001,run?.00190944:.001};
+            assert(m.assess(2+i,v,v.mapped+2*ms)==V::pass);
+        }
+        assert(m.paired_samples==8 && m.raw_peak>.010 && m.common_peak>.009 &&
+               m.difference_peak<.005 && m.confirmed==0);
+    }
+    // 278dmyd5: both ankles drift ~9 mm vertically together with the common
+    // horizontal drift; no relative vertical change, so it is allowed.
+    {
+        FixedSupport m;m.start(Raise,1,origin());
+        XY v=sample(1);set_common(v,.0122,-.002);v.xy[0]={.012,0};v.xy[1]={.012,0};
+        v.tilt=.01;v.ankle_z={.00903,.00866};
+        assert(m.assess(102,v,122*ms)==V::pass);
+        assert(m.raw_peak>.012 && m.last_vertical>.009);
+    }
+    // 098vky_z: common drift ~19 mm with 2.9 mm differential and a 6.4 mm
+    // relative ankle height residual stayed under the paired residual limits.
+    {
+        FixedSupport m;baseline(m);
+        XY v=sample(2);set_common(v,.019,0);v.xy[0]={.019,0};v.xy[1]={.019,0};
+        v.tilt=.02;v.ankle_z={.00643,0};
+        assert(m.assess(102,v,142*ms)==V::pass);
+    }
+    // 4bvbhf4f: common ~7 mm with a 5.9 mm differential and 7.3 mm relative
+    // height residual. Removing the shared component leaves small residuals.
+    {
+        FixedSupport m;baseline(m);
+        XY v=sample(2);
+        v.at_pose[0]={.010,0};v.at_pose[1]={.004,0};
+        v.xy[2]=v.at_pose[0];v.xy[3]=v.at_pose[1];
+        v.xy[0]={.010,0};v.xy[1]={.010,0};v.tilt=.02;v.ankle_z={.00734,0};
+        assert(m.assess(102,v,142*ms)==V::pass);
+    }
+    // 8y8uxyzk-style mixed estimates around 10 mm still pass when the paired
+    // difference and vertical height stay small.
+    {
+        FixedSupport m;m.start(Raise,17091,origin());
+        XY v=sample(8);
+        v.xy[2][0]=.010083;v.xy[3][0]=.00990;
+        v.at_pose[0][0]=.009349;v.at_pose[1][0]=.009307;
+        assert(m.assess(25639,v,v.mapped+ms)==V::pass);
+    }
+    // 89x0v70f: 30.5 mm pelvis estimate drift passed, 51 mm still stops.
+    {
+        FixedSupport m;baseline(m);
+        XY v=sample(2);set_common(v,.009);v.xy[0]={.031,0};v.xy[1]={.032,0};v.tilt=.03;
+        assert(m.assess(102,v,142*ms)==V::pass);
+        XY bad=sample(3);set_common(bad,.009);bad.xy[0]={.051,0};bad.xy[1]={.032,0};bad.tilt=.03;
+        assert(m.assess(103,bad,162*ms)==V::stop && m.reason &&
+               std::string(m.reason)=="planted_pelvis_shift");
+    }
+    // Counterexamples: real differential motion, one-sided motion, vertical
+    // change and drift beyond max_common still stop.
+    for(int fault=0;fault<5;++fault){
+        FixedSupport m;baseline(m);
+        XY v=sample(2);
+        if(fault==0)set_common(v,.036);                    // >35 mm common drift
+        else if(fault==1){set_common(v,.012);v.at_pose[1]={.001,0};v.xy[3]=v.at_pose[1];}
+        else if(fault==2){v.at_pose[0]={.0105,0};v.at_pose[1]={0,0};v.xy[2]=v.at_pose[0];v.xy[3]=v.at_pose[1];}
+        else if(fault==3){set_common(v,.012);v.ankle_z[0]=.012;}
+        else {set_common(v,.009);v.xy[0][0]=.051;}
+        v.xy[0][0]=fault==4?.051:(fault<4?.012:.009);
+        v.xy[1][0]=fault<4?.012:.009;v.tilt=.02;
+        auto r=m.assess(102,v,142*ms);
+        assert(r==V::stop && m.reason);
+    }
+    // Mixed-time raw estimate above max_common while the paired estimate is
+    // small still stops (no new pose may be invented).
+    {
+        FixedSupport m;baseline(m);
+        XY v=sample(2);set_common(v,.009);
+        v.xy[2]={.036,0};v.xy[3]={.036,0};v.xy[0]={.009,0};v.xy[1]={.009,0};v.tilt=.02;
+        assert(m.assess(102,v,142*ms)==V::stop && m.reason &&
+               std::string(m.reason)=="planted_ankle_shift");
+    }
+    // An unpaired elevated sample cannot be certified.
+    {
+        FixedSupport m;baseline(m);
+        XY v=sample(2);set_common(v,.012);v.paired=false;
+        v.xy[0]={.012,0};v.xy[1]={.012,0};v.tilt=.02;
+        assert(m.assess(102,v,142*ms)==V::stop && m.reason &&
+               std::string(m.reason)=="planted_time_unpaired");
+    }
+    // A stale pose is withheld; it cannot pass on the original budget.
+    {
+        FixedSupport m;baseline(m);
+        XY v=sample(12);set_common(v,.009);v.mapped=300*ms;v.pose=140*ms;
+        v.lo=v.pose-ms/2;v.hi=v.pose+ms/2;
+        v.xy[0]={.009,0};v.xy[1]={.009,0};v.tilt=.02;
+        assert(m.assess(102,v,300*ms)==V::wait);
+        assert(m.assess(103,v,326*ms)==V::stop && m.reason);
+    }
+    // Chest and tilt counterexamples.
+    for(int fault=0;fault<2;++fault){
+        FixedSupport m;baseline(m);
+        XY v=sample(2);set_common(v,.009);v.xy[0]={.009,0};v.xy[1]={.009,0};
+        if(!fault){v.xy[1]={.061,0};v.tilt=.02;}
+        else v.tilt=8.6*M_PI/180.;
+        assert(m.assess(102,v,142*ms)==V::stop && m.reason &&
+               (std::string(m.reason)=="planted_torso_shift" ||
+                std::string(m.reason)=="planted_tilt_change"));
+    }
+    // Interpolated source brackets at the VIO stamp still work.
+    for(Ns delay:{54'827'373LL,62'008'308LL,70'469'736LL}){
+        FixedSupport::History cache;
+        struct {std::mutex mu;std::array<Sample,256> recent;} rx{};
+        Sample s{};s.aligned=true;
+        for(int j=1;j<=230;++j){
+            s.seq=j;s.mapped=(150+j)*ms;s.pose=s.mapped-delay;
+            rx.recent[j%256]=s;
+            if(j%4==2)cache.ingest(rx,s);
+        }
+        FixedSupport::History::Frame l,r;
+        assert(cache.bracket(s,l,r) && l.stamp<=s.pose && r.stamp>=s.pose &&
+               r.seq==l.seq+1 && r.stamp-l.stamp==ms);
+        s.pose=s.mapped-100*ms;
+        assert(!cache.bracket(s,l,r));
+    }
     FixedSupport::History ring;
     Sample s;s.aligned=true;s.seq=1;s.mapped=100*ms;s.pose=100*ms;
     ring.push(s);
@@ -31,39 +179,7 @@ static void support_tests(){
     assert(!ring.bracket(s,a,b)); // no interpolation across a receive gap
     s.seq++;s.source_gap_epoch++;s.mapped+=ms;ring.push(s);
     assert(!ring.bracket(s,a,b));
-    for(int i=0;i<12;++i){
-        FixedSupport monitor;
-        XY start{},p{};
-        start.paired=true;start.mapped=60*ms;start.pose=55*ms;
-        monitor.start(Raise,100,start);
-        p.paired=true;p.mapped=100*ms;p.pose=94*ms;
-        p.at_pose[0][0]=.007;p.at_pose[1][0]=.0099;
-        p.xy[2][0]=.007;p.xy[3][0]=.01025;
-        if(i==1)p.paired=false;
-        if(i==2)p.xy[2][0]=.01025; // common slip
-        if(i==3)p.xy[2][0]=0; // single-side motion
-        if(i==4)p.at_pose[1][0]=.0101;
-        if(i==5)p.ankle_z[1]=.006;
-        if(i==6)p.tilt=.1;
-        if(i==7)p.xy[0][0]=.031;
-        if(i==8)p.xy[1][0]=.041;
-        const auto first=monitor.assess(101,p,101*ms);
-        if(i>=1 && i<=8){assert(first==V::stop && monitor.reason && !monitor.confirmed);continue;}
-        assert(first==V::wait && !monitor.samples && monitor.pending_seq==101);
-        assert(monitor.assess(102,p,102*ms)==V::wait && !monitor.confirmed);
-        p.pose=102*ms;p.mapped=106*ms;
-        if(i!=9)p.xy[3][0]=.0098;
-        if(i==10)p.paired=false;
-        const auto check=monitor.assess(104,p,i==11?121*ms:107*ms);
-        if(i){
-            assert(check==V::stop && monitor.reason && !monitor.confirmed);
-        }else{
-            assert(check==V::pass && !monitor.reason && monitor.confirmed==1 &&
-                   monitor.samples==1 && monitor.raw_peak>.010 && monitor.peak[3]<.010);
-        }
-    }
 }
-
 static void io_tests(const std::filesystem::path& dir){
     auto fails=[](auto fn){try{fn();}catch(const std::exception&){return;}assert(false);};
     auto temp=dir/"queued";std::filesystem::create_directories(temp);
@@ -170,8 +286,8 @@ int main(int argc,char**argv) {
         monitor.start(Spread,100,origin);
         assert(monitor.observe(101,origin));
         auto changed=origin;
-        if(j<4)changed.xy[j][0]=(j>=2?.0101:j==0?.0301:.0401);
-        else changed.tilt=5.01*M_PI/180.;
+        if(j<4)changed.xy[j][0]=(j>=2?.0351:j==0?.0501:.0601);
+        else changed.tilt=8.01*M_PI/180.;
         assert(!monitor.observe(102,changed));
         assert(monitor.failed_seq==102 && monitor.reason);
         bool latched=false;

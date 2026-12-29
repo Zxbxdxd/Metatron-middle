@@ -25,6 +25,8 @@
 #include <signal.h>
 #include <sstream>
 #include <stdexcept>
+#include <string>
+#include <vector>
 #include <sys/file.h>
 #include <sys/resource.h>
 #include <sys/prctl.h>
@@ -47,11 +49,15 @@ using Vec=std::array<double,3>;
 using Row=std::array<double,29>;
 using Hands=std::array<double,12>;
 using Stamp=dds::core::InstanceHandle;
-constexpr Ns ms=1000000, slot=2500000, period=20*ms, pose_limit=120*ms, hand_limit=40*ms;
+constexpr Ns ms=1000000, slot=2500000, period=20*ms, pose_limit=300*ms, hand_limit=40*ms;
+// Motion writes keep the original 100 ms odometry freshness; stationary Hold
+// writes tolerate a bounded VIO transport pause (camera capture on G1 shares
+// the Insight9/SSH datapath). See FeedbackBudget::hold_until.
+constexpr Ns motion_pose_limit=100*ms;
 constexpr Ns hardware_age=8*ms; // upper bound of the registered G1 position interface
 constexpr Ns reserve=500000;
 constexpr double tilt=29.79*M_PI/180.;
-constexpr auto xml=R"xml(<CycloneDDS><Domain Id="any"><General><Interfaces><NetworkInterface name="g1demo0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex><Peers><Peer Address="192.0.2.10:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
+constexpr auto xml=R"xml(<CycloneDDS><Domain Id="any"><General><Interfaces><NetworkInterface name="enp130s0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex><Peers><Peer Address="192.168.123.164:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
 
 inline Ns now(){return std::chrono::duration_cast<std::chrono::nanoseconds>(
     std::chrono::steady_clock::now().time_since_epoch()).count();}
@@ -75,18 +81,74 @@ inline void wait_until(Ns due){
     }
     while(now()<due)pause_poll();
 }
+// Pick the least-busy cores for this process's real-time threads at startup.
+// The shared workstation can carry unrelated parallel jobs; fixed CPU numbers
+// (the former 5/6/7 inference and 10/11 writer groups) can then be saturated
+// and preempt a DDS write or feedback read for tens of milliseconds. Threads
+// still receive disjoint small groups; scheduling policy and other processes
+// are never changed.
+inline const std::vector<int>& ranked_cpus(){
+    static const std::vector<int> ranking=[]{
+        auto read=[]{
+            std::vector<std::array<unsigned long long,2>> out;
+            std::ifstream f("/proc/stat");
+            std::string line;
+            while(std::getline(f,line)){
+                if(line.rfind("cpu",0)!=0 || line.size()<4 || line[3]==' ')continue;
+                std::istringstream s(line);
+                std::string name; s>>name;
+                if(name.size()<=3)continue;
+                const int id=std::atoi(name.c_str()+3);
+                std::vector<unsigned long long> vals;
+                unsigned long long v=0;
+                while(s>>v)vals.push_back(v);
+                if(vals.size()<4 || id<0)continue;
+                unsigned long long total=0,idle=0;
+                for(size_t i=0;i<vals.size() && i<8;++i){
+                    total+=vals[i];
+                    if(i==3 || i==4)idle+=vals[i];
+                }
+                if(id>=(int)out.size())out.resize(id+1,{0,0});
+                out[id]={total,idle};
+            }
+            return out;
+        };
+        const auto a=read();
+        std::this_thread::sleep_for(std::chrono::milliseconds(30));
+        const auto b=read();
+        std::vector<std::pair<double,int>> scored;
+        for(size_t i=0;i<a.size() && i<b.size();++i){
+            if(a[i][0]==0 || b[i][0]<=a[i][0] || b[i][1]<a[i][1])continue;
+            const double busy=1.-double(b[i][1]-a[i][1])/double(b[i][0]-a[i][0]);
+            scored.push_back({busy,(int)i});
+        }
+        std::sort(scored.begin(),scored.end());
+        std::vector<int> result;
+        for(const auto& item:scored)result.push_back(item.second);
+        return result;
+    }();
+    return ranking;
+}
+inline std::vector<int> cpu_group(size_t offset,size_t count){
+    const auto& rank=ranked_cpus();
+    std::vector<int> out;
+    for(size_t i=0;i<count && !rank.empty();++i)out.push_back(rank[(offset+i)%rank.size()]);
+    return out;
+}
 // Affinity is private to the calling thread. The receiver pool is created
 // before the clock thread, never on the dedicated NIC or display IRQ core.
 struct CpuScope {
     cpu_set_t original{};
     bool saved=false;
-    explicit CpuScope(std::initializer_list<int> desired){
+    explicit CpuScope(const std::vector<int>& desired){
         if(sched_getaffinity(0,sizeof original,&original))return;
         cpu_set_t group;
         CPU_ZERO(&group);
         for(int i:desired)if(CPU_ISSET(i,&original))CPU_SET(i,&group);
         saved=CPU_COUNT(&group)>=2 && !sched_setaffinity(0,sizeof group,&group);
     }
+    explicit CpuScope(std::initializer_list<int> desired):
+        CpuScope(std::vector<int>(desired)){}
     void restore(){
         if(saved)check(!sched_setaffinity(0,sizeof original,&original),"restore_process_affinity");
         saved=false;
@@ -97,13 +159,13 @@ inline void timer_setup(bool pacing=false){
     // Only this thread. Leave IRQ, DDS, SSH, other tasks and global scheduling unchanged.
     check(!prctl(PR_SET_TIMERSLACK,1UL,0,0,0),"timer_slack");
     if(!pacing)return;
-    CpuScope timer({10,11});
+    CpuScope timer(cpu_group(0,2));
     timer.saved=false;  // stays with this thread until its termination
 }
 inline bool online(const char* path){int value=0;return (std::ifstream(path)>>value)&&value==1;}
 inline void hardware(){
     check(online("/sys/class/power_supply/ADP0/online"),"external_power_lost");
-    check(online("/sys/class/net/g1demo0/carrier"),"G1_link_lost");
+    check(online("/sys/class/net/enp130s0/carrier"),"G1_link_lost");
 }
 template<class M> uint32_t checksum(const M& msg) {
     static_assert(sizeof(M)%4==0);

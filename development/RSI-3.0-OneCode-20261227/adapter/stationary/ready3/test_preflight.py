@@ -100,14 +100,20 @@ class Checks(unittest.TestCase):
         s["pairing"]["full"] = False
         self.assertEqual(d.decide(s)["eligible_repairs"], ["vio"])
         s["onboard"]["vio_status"] = dict(ready=True, age_s=.4)
-        self.assertFalse(d.decide(s)["eligible_repairs"])
+        self.assertEqual(d.decide(s)["eligible_repairs"], ["vio"])
         self.assertFalse(d.decide(s)["dependencies_ok"])
+        # Published but degraded pose stream is also restartable from the stream, not the status file.
+        s["vio"] = dict(frames=488, issues=["gap"])
+        self.assertEqual(d.decide(s)["eligible_repairs"], ["vio"])
 
     def test_unknown_vio_is_not_absent(self):
         for why in ("VIO_channel_ended","gap","stale","pose_reader_error"):
             row=good()
             row["vio"]=dict(frames=0,issues=[why])
             self.assertFalse(d.decide(row)["eligible_repairs"])
+        row=good()
+        row["vio"]=dict(frames=10,issues=["pose_reader_error"])
+        self.assertFalse(d.decide(row)["eligible_repairs"])
 
     def test_registered_does_not_mean_sending_or_owning(self):
         row = good()
@@ -162,9 +168,9 @@ class Checks(unittest.TestCase):
             d.endpoints(["rt/lowcmd 1 1 0 1"])
 
     def test_network(self):
-        profile = "g1demo0\n192.0.2.98/24\nyes\nyes\nno\n1800\nmanual"
+        profile = "enp130s0\n192.168.123.98/24\nyes\nyes\nno\n1800\nmanual"
         prepare.validate_profile(profile)
-        for val in ("g1demo0","98","yes","1800","manual"):
+        for val in ("enp130s0","98","yes","1800","manual"):
             with self.assertRaises(ValueError):
                 prepare.validate_profile(profile.replace(val,"x"))
         with patch.object(site,"command",side_effect=[(0,"--"),(0,profile),(0,"")]) as query:
@@ -277,11 +283,15 @@ class Checks(unittest.TestCase):
         self.assertEqual(d.decide(row)["eligible_repairs"],[])
 
     def test_changed_vio_launcher_or_clock(self):
-        for update in (dict(vio_launcher_sha256="changed"),dict(vio_launcher_present=False),
-                       dict(vio_status=dict(ready=True,age_s=-4)),dict(vio_status=dict(ready=True,age_s=.01))):
+        for update in (dict(vio_launcher_sha256="changed"),dict(vio_launcher_present=False)):
             row=no_vio(good())
             row["onboard"].update(update)
             self.assertFalse(d.decide(row)["eligible_repairs"])
+        # A status file is diagnostic only; the actual stream and launcher identity decide.
+        for update in (dict(vio_status=dict(ready=True,age_s=-4)),dict(vio_status=dict(ready=True,age_s=.01))):
+            row=no_vio(good())
+            row["onboard"].update(update)
+            self.assertEqual(d.decide(row)["eligible_repairs"],["vio"])
         row=no_vio(good())
         row["vio"]["issues"].append("pose_reader_error")
         self.assertFalse(d.decide(row)["eligible_repairs"])

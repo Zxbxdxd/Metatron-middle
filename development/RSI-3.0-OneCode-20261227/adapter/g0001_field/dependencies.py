@@ -86,8 +86,10 @@ def service_check(status,service,fresh,faults):
                        or faults.get(side)=="silent_worker"),"bound_port_closed")
     elif service=="vio":
         vio=status["vio"]
-        ensure(vio.get("launcher_hash")==d.VIO_LAUNCHER and not vio["known_process_names"] and
-               vio["visible_processes_in_project"]==0,"vio_process_or_identity_unresolved")
+        # The installed launcher stops any existing pure-VIO instance cleanly,
+        # so an active but degraded stream is restartable when identity is pinned.
+        ensure(vio.get("launcher_hash")==d.VIO_LAUNCHER and not vio["known_process_names"],
+               "vio_process_or_identity_unresolved")
 
 
 def check_silent_worker(probe,snapshot):
@@ -138,7 +140,8 @@ def recheck(previous,snapshot,fd,out,service):
     prepare.same_generation(snapshot["onboard"],fresh)
     service_check(status,service,fresh,faults)
     if service=="vio":
-        ensure(d.vio_absent(snapshot["vio"],fresh),"vio_status_changed")
+        ensure(d.vio_restartable(previous.get("vio") or {},fresh) and
+               d.vio_restartable(snapshot["vio"],fresh),"vio_status_changed")
     ensure(meta.query_mode(fd)==IDLE,"mode_changed")
     guard(snapshot["wire"])
     return fresh
@@ -189,7 +192,8 @@ def can_settle(snapshot):
     if any(set(snapshot["streams"].get(side,{}).get("issues",()))-timing for side in SIDES):
         return False
     pose=(snapshot.get("vio") or {}).get("issues",())
-    return not set(pose)-{"gap","stale","short_stream","VIO_end_gap","no_frames","no_publisher"}
+    transient_pose=set(d.VIO_DEGRADED_ISSUES)|set(d.VIO_ABSENT_ISSUES)
+    return not set(pose)-transient_pose
 
 
 def refresh_transient(snapshot,fd,out,record):

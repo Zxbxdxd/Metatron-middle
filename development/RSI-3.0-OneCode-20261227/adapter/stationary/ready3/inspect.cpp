@@ -52,8 +52,8 @@ struct Endpoints {
 
 static int topics(){
     const char* cfg=R"xml(<CycloneDDS><Domain Id="any"><General><Interfaces>
-      <NetworkInterface name="g1demo0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex>
-      <Peers><Peer Address="192.0.2.10:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
+      <NetworkInterface name="enp130s0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex>
+      <Peers><Peer Address="192.168.123.164:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
     auto domain=dds_create_domain(0,cfg);
     if(domain<0) return 6;
     auto dp=dds_create_participant(0,nullptr,nullptr);
@@ -88,7 +88,7 @@ int main(int argc,char** argv) try {
        || flock(fd,LOCK_EX|LOCK_NB)) return 4;
     if(std::string(argv[1])=="--topics") return topics();
     if(std::string(argv[1])!="--query") return 2;
-    unitree::robot::ChannelFactory::Instance()->Init(0,"g1demo0");
+    unitree::robot::ChannelFactory::Instance()->Init(0,"enp130s0");
     unitree::robot::b2::MotionSwitcherClient client;
     client.SetTimeout(4.f); client.Init();
     std::string form,mode;

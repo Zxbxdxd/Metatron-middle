@@ -1,0 +1,865 @@
+{
+  "body_reference_ns": 2500000,
+  "controlled_stand_attempts": 0,
+  "field_interruption_rate": null,
+  "grip_attempts": 0,
+  "hand_reference_ns": 40000000,
+  "hardware_ready": false,
+  "interpretation": "historical numeric files only",
+  "legacy_r2_body_freshness_ns": 8000000,
+  "observed_grip": null,
+  "phase_sweep_bruteforce_checks": 300,
+  "schema": "stationary-passive-review/1",
+  "windows": [
+    {
+      "captures": 0,
+      "control_acquired": false,
+      "ended": "2026-12-27T13:07:27.814574521+08:00",
+      "exit": 1,
+      "folder": "data/hardware/chair3-read-ar8a4s10",
+      "hardware_ready": false,
+      "missing": [
+        "left"
+      ],
+      "mode_changes": 0,
+      "overlap_ms": null,
+      "physical_commands": 0,
+      "process_elapsed_s": 5.142265514,
+      "raw_sha256": "a983b94de4d9dfadebaceefaa8e79b4a6b495cf3a76c66fba9059d3e66c4a491",
+      "receipt_sha256": "5dfe970aa2312e61a01095b0fffe3dc04fea658d606b7bebd16d5235ee302815",
+      "result": "incomplete_stream_discovery",
+      "retries": 0,
+      "started": "2026-12-27T13:07:22.672305312+08:00",
+      "stderr_sha256": "cd64e558a395d198b09fb9ae2b224079535c3fac15ff032f98bed50edf703969",
+      "streams": {
+        "body": {
+          "advancing_dequeue": {
+            "above_limit": 130,
+            "backwards": 0,
+            "equal": 316,
+            "first_to_last_ms": 4990.630323,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 3034,
+            "max_ms": 8.225312,
+            "p99_ms": 4.043786900000011,
+            "pairs": 4991
+          },
+          "advancing_source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4990.889103,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 2552,
+            "max_ms": 2.149003,
+            "p99_ms": 1.883264500000001,
+            "pairs": 4991
+          },
+          "advancing_ticks": 4992,
+          "channels": 29,
+          "crc_match": 5200,
+          "dequeue": {
+            "above_limit": 125,
+            "backwards": 0,
+            "equal": 344,
+            "first_to_last_ms": 4990.630323,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 3161,
+            "max_ms": 8.225312,
+            "p99_ms": 3.970088879999996,
+            "pairs": 5199
+          },
+          "dq_abs_max": 0.541495264,
+          "first_tick": 5405284,
+          "flagged_rows": 0,
+          "gaps_over_legacy_r2_8ms": 2,
+          "gyro_norm_peak": 0.026158693036718788,
+          "imu_norm_range": [
+            0.9999999362756239,
+            1.000000143985188
+          ],
+          "issues": [
+            "dequeue_gap_over_2.5ms_reference"
+          ],
+          "last_tick": 5410275,
+          "leg_tau_est_abs_peak": 0.263671875,
+          "machine": [
+            5
+          ],
+          "measured": true,
+          "optimistic_advancing_ticks": {
+            "earliest_minimum_phase_ns": 288850,
+            "minimum_empty_slots": 5,
+            "original_phase_empty": 7,
+            "period_ns": 2500000,
+            "phase_events": 27,
+            "reserve_ns": 0,
+            "slots": 1994,
+            "worst_empty_slots": 8
+          },
+          "optimistic_all_rows": {
+            "earliest_minimum_phase_ns": 288850,
+            "minimum_empty_slots": 4,
+            "original_phase_empty": 6,
+            "period_ns": 2500000,
+            "phase_events": 23,
+            "reserve_ns": 0,
+            "slots": 1994,
+            "worst_empty_slots": 7
+          },
+          "pr": [
+            0
+          ],
+          "publisher_conflict_rows": 0,
+          "q_all_zero": false,
+          "q_span_max": 0.036611810300000006,
+          "regressions": 0,
+          "relative_delay_peak_ms": 7.667998,
+          "repeated_tick_but_crc_changed": 208,
+          "repeated_tick_pairs": 208,
+          "rows": 5200,
+          "skipped_ticks": 0,
+          "source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4990.889103,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 833,
+            "max_ms": 1.414002,
+            "p99_ms": 1.1933911599999998,
+            "pairs": 5199
+          }
+        },
+        "left": {
+          "issues": [
+            "no_samples"
+          ],
+          "measured": false,
+          "rows": 0
+        },
+        "right": {
+          "channels": 6,
+          "dequeue": {
+            "above_limit": 1,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4983.314685,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 271,
+            "max_ms": 1628.899795,
+            "p99_ms": 18.30255759,
+            "pairs": 308
+          },
+          "dq_abs_max": 1.11099994,
+          "dq_all_zero": false,
+          "flagged_rows": 0,
+          "issues": [
+            "dequeue_gap_over_40ms_reference",
+            "source_gap_over_reference"
+          ],
+          "measured": true,
+          "publisher_conflict_rows": 0,
+          "q_all_zero": false,
+          "q_max": [
+            0.0,
+            0.196999997,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_min": [
+            0.0,
+            0.00300000003,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_span_max": 0.19399999697,
+          "relative_delay_peak_ms": 3.687245,
+          "rows": 309,
+          "source": {
+            "above_limit": 1,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4983.114949,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 271,
+            "max_ms": 1628.583973,
+            "p99_ms": 18.112422640000002,
+            "pairs": 308
+          },
+          "tau_est_max": [
+            0.00200000009,
+            0.00100000005,
+            0.0160000008,
+            0.0,
+            0.00100000005,
+            0.00100000005
+          ],
+          "tau_est_min": [
+            -0.0179999992,
+            -0.103,
+            -0.00100000005,
+            -0.0199999996,
+            -0.926999986,
+            -0.0820000023
+          ]
+        }
+      },
+      "vio_observed": false
+    },
+    {
+      "captures": 0,
+      "control_acquired": false,
+      "ended": "2026-12-27T13:08:58.335369861+08:00",
+      "exit": 1,
+      "folder": "data/hardware/chair3-read-q93c96ls",
+      "hardware_ready": false,
+      "missing": [
+        "left"
+      ],
+      "mode_changes": 0,
+      "overlap_ms": null,
+      "physical_commands": 0,
+      "process_elapsed_s": 5.140643925,
+      "raw_sha256": "5fdee36c3ee0d3ca2ab1cc8d6555727d8be652a3ac1a8d993d5a0f11076a4fee",
+      "receipt_sha256": "6aad384db29a5ef62dd2ab11b9d39163fecf1900b43341b2c9144c60327f98cd",
+      "result": "incomplete_stream_discovery",
+      "retries": 0,
+      "started": "2026-12-27T13:08:53.194722620+08:00",
+      "stderr_sha256": "cd64e558a395d198b09fb9ae2b224079535c3fac15ff032f98bed50edf703969",
+      "streams": {
+        "body": {
+          "advancing_dequeue": {
+            "above_limit": 129,
+            "backwards": 0,
+            "equal": 342,
+            "first_to_last_ms": 4982.414332,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 4293,
+            "max_ms": 8.930712,
+            "p99_ms": 4.159019339999998,
+            "pairs": 4982
+          },
+          "advancing_source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4982.400467,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 1303,
+            "max_ms": 2.050044,
+            "p99_ms": 1.8830679999999995,
+            "pairs": 4982
+          },
+          "advancing_ticks": 4983,
+          "channels": 29,
+          "crc_match": 5191,
+          "dequeue": {
+            "above_limit": 128,
+            "backwards": 0,
+            "equal": 364,
+            "first_to_last_ms": 4982.414332,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 4472,
+            "max_ms": 8.930712,
+            "p99_ms": 4.029286479999987,
+            "pairs": 5190
+          },
+          "dq_abs_max": 0.0668523461,
+          "first_tick": 5495817,
+          "flagged_rows": 0,
+          "gaps_over_legacy_r2_8ms": 4,
+          "gyro_norm_peak": 0.019671368565859642,
+          "imu_norm_range": [
+            0.9999999326014465,
+            1.000000137119054
+          ],
+          "issues": [
+            "dequeue_gap_over_2.5ms_reference"
+          ],
+          "last_tick": 5500799,
+          "leg_tau_est_abs_peak": 0.263671875,
+          "machine": [
+            5
+          ],
+          "measured": true,
+          "optimistic_advancing_ticks": {
+            "earliest_minimum_phase_ns": 773124,
+            "minimum_empty_slots": 11,
+            "original_phase_empty": 12,
+            "period_ns": 2500000,
+            "phase_events": 31,
+            "reserve_ns": 0,
+            "slots": 1990,
+            "worst_empty_slots": 15
+          },
+          "optimistic_all_rows": {
+            "earliest_minimum_phase_ns": 0,
+            "minimum_empty_slots": 11,
+            "original_phase_empty": 11,
+            "period_ns": 2500000,
+            "phase_events": 27,
+            "reserve_ns": 0,
+            "slots": 1990,
+            "worst_empty_slots": 15
+          },
+          "pr": [
+            0
+          ],
+          "publisher_conflict_rows": 0,
+          "q_all_zero": false,
+          "q_span_max": 0.0002544465999999995,
+          "regressions": 0,
+          "relative_delay_peak_ms": 8.401423,
+          "repeated_tick_but_crc_changed": 208,
+          "repeated_tick_pairs": 208,
+          "rows": 5191,
+          "skipped_ticks": 0,
+          "source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4982.400467,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 1681,
+            "max_ms": 1.460502,
+            "p99_ms": 1.2011116199999983,
+            "pairs": 5190
+          }
+        },
+        "left": {
+          "issues": [
+            "no_samples"
+          ],
+          "measured": false,
+          "rows": 0
+        },
+        "right": {
+          "channels": 6,
+          "dequeue": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4987.642915,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 431,
+            "max_ms": 23.366795,
+            "p99_ms": 20.57901690000001,
+            "pairs": 472
+          },
+          "dq_abs_max": 0.0,
+          "dq_all_zero": true,
+          "flagged_rows": 0,
+          "issues": [],
+          "measured": true,
+          "publisher_conflict_rows": 0,
+          "q_all_zero": true,
+          "q_max": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_min": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_span_max": 0.0,
+          "relative_delay_peak_ms": 7.426037,
+          "rows": 473,
+          "source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4987.760402,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 451,
+            "max_ms": 22.398445,
+            "p99_ms": 20.272605360000004,
+            "pairs": 472
+          },
+          "tau_est_max": [
+            0.0160000008,
+            -0.25999999,
+            0.0189999994,
+            -0.00899999961,
+            0.023,
+            0.0270000007
+          ],
+          "tau_est_min": [
+            0.0120000001,
+            -0.266000003,
+            0.0149999997,
+            -0.0120000001,
+            0.0189999994,
+            0.023
+          ]
+        }
+      },
+      "vio_observed": false
+    },
+    {
+      "captures": 0,
+      "control_acquired": false,
+      "ended": "2026-12-27T13:14:20.059127897+08:00",
+      "exit": 1,
+      "folder": "data/hardware/chair3-read-ipsnrj5h",
+      "hardware_ready": false,
+      "missing": [
+        "left"
+      ],
+      "mode_changes": 0,
+      "overlap_ms": null,
+      "physical_commands": 0,
+      "process_elapsed_s": 5.13814554,
+      "raw_sha256": "8d713b3456b784a8a23e3a4506a5f0184da4be81594931494e9ff9253a9cbcbf",
+      "receipt_sha256": "01d0cf3512523d6ef53cf09b08c99184bda86ca894174a42d4982696f0bfaf65",
+      "result": "incomplete_stream_discovery",
+      "retries": 0,
+      "started": "2026-12-27T13:14:14.920978879+08:00",
+      "stderr_sha256": "cd64e558a395d198b09fb9ae2b224079535c3fac15ff032f98bed50edf703969",
+      "streams": {
+        "body": {
+          "advancing_dequeue": {
+            "above_limit": 124,
+            "backwards": 0,
+            "equal": 309,
+            "first_to_last_ms": 4964.40618,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 2348,
+            "max_ms": 8.70983,
+            "p99_ms": 3.9659885600000004,
+            "pairs": 4963
+          },
+          "advancing_source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4965.311776,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 4809,
+            "max_ms": 2.286962,
+            "p99_ms": 1.9177693800000029,
+            "pairs": 4963
+          },
+          "advancing_ticks": 4964,
+          "channels": 29,
+          "crc_match": 5173,
+          "dequeue": {
+            "above_limit": 121,
+            "backwards": 0,
+            "equal": 327,
+            "first_to_last_ms": 4964.40618,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 2447,
+            "max_ms": 8.70983,
+            "p99_ms": 3.95782445,
+            "pairs": 5172
+          },
+          "dq_abs_max": 0.0719948336,
+          "first_tick": 5817579,
+          "flagged_rows": 0,
+          "gaps_over_legacy_r2_8ms": 2,
+          "gyro_norm_peak": 0.019233847873246855,
+          "imu_norm_range": [
+            0.9999999284356972,
+            1.0000001351782883
+          ],
+          "issues": [
+            "dequeue_gap_over_2.5ms_reference",
+            "tick_gap"
+          ],
+          "last_tick": 5822544,
+          "leg_tau_est_abs_peak": 0.263671875,
+          "machine": [
+            5
+          ],
+          "measured": true,
+          "optimistic_advancing_ticks": {
+            "earliest_minimum_phase_ns": 3659,
+            "minimum_empty_slots": 4,
+            "original_phase_empty": 5,
+            "period_ns": 2500000,
+            "phase_events": 23,
+            "reserve_ns": 0,
+            "slots": 1983,
+            "worst_empty_slots": 11
+          },
+          "optimistic_all_rows": {
+            "earliest_minimum_phase_ns": 3659,
+            "minimum_empty_slots": 4,
+            "original_phase_empty": 5,
+            "period_ns": 2500000,
+            "phase_events": 23,
+            "reserve_ns": 0,
+            "slots": 1983,
+            "worst_empty_slots": 11
+          },
+          "pr": [
+            0
+          ],
+          "publisher_conflict_rows": 0,
+          "q_all_zero": false,
+          "q_span_max": 0.0001438110999999985,
+          "regressions": 0,
+          "relative_delay_peak_ms": 7.879701,
+          "repeated_tick_but_crc_changed": 209,
+          "repeated_tick_pairs": 209,
+          "rows": 5173,
+          "skipped_ticks": 2,
+          "source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4965.311776,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 4357,
+            "max_ms": 1.545252,
+            "p99_ms": 1.2469234299999998,
+            "pairs": 5172
+          }
+        },
+        "left": {
+          "issues": [
+            "no_samples"
+          ],
+          "measured": false,
+          "rows": 0
+        },
+        "right": {
+          "channels": 6,
+          "dequeue": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4982.361922,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 240,
+            "max_ms": 22.696794,
+            "p99_ms": 19.697460879999987,
+            "pairs": 473
+          },
+          "dq_abs_max": 0.0,
+          "dq_all_zero": true,
+          "flagged_rows": 0,
+          "issues": [],
+          "measured": true,
+          "publisher_conflict_rows": 0,
+          "q_all_zero": true,
+          "q_max": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_min": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_span_max": 0.0,
+          "relative_delay_peak_ms": 7.042277,
+          "rows": 474,
+          "source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 4982.492691,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 333,
+            "max_ms": 21.373403,
+            "p99_ms": 18.726041799999944,
+            "pairs": 473
+          },
+          "tau_est_max": [
+            0.0179999992,
+            -0.0909999982,
+            0.0199999996,
+            -0.00899999961,
+            0.023,
+            0.0270000007
+          ],
+          "tau_est_min": [
+            0.0140000004,
+            -0.0970000029,
+            0.0160000008,
+            -0.0120000001,
+            0.0199999996,
+            0.023
+          ]
+        }
+      },
+      "vio_observed": false
+    },
+    {
+      "captures": 0,
+      "control_acquired": false,
+      "ended": "2026-12-27T13:19:06.677141215+08:00",
+      "exit": 0,
+      "folder": "data/hardware/chair3-read-79bmdlmx",
+      "hardware_ready": false,
+      "missing": [],
+      "mode_changes": 0,
+      "overlap_ms": 6095.052021,
+      "physical_commands": 0,
+      "process_elapsed_s": 6.258941393,
+      "raw_sha256": "615fcd97aa765436ea102aabd05ac0319fec25fb0d9502768e5fced8b734e1de",
+      "receipt_sha256": "d7321c01cc776abb673c99f8f9200a6c74c72a3b3adbe19f45265d5c30e5802c",
+      "result": "three_streams_recorded_only",
+      "retries": 0,
+      "started": "2026-12-27T13:19:00.418196539+08:00",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "streams": {
+        "body": {
+          "advancing_dequeue": {
+            "above_limit": 193,
+            "backwards": 0,
+            "equal": 450,
+            "first_to_last_ms": 6099.67611,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 824,
+            "max_ms": 9.140551,
+            "p99_ms": 4.1876187200000015,
+            "pairs": 6100
+          },
+          "advancing_source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 6099.655093,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 1890,
+            "max_ms": 2.156295,
+            "p99_ms": 1.9063768400000007,
+            "pairs": 6100
+          },
+          "advancing_ticks": 6101,
+          "channels": 29,
+          "crc_match": 6355,
+          "dequeue": {
+            "above_limit": 185,
+            "backwards": 0,
+            "equal": 484,
+            "first_to_last_ms": 6099.67611,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 858,
+            "max_ms": 9.140551,
+            "p99_ms": 4.130411180000001,
+            "pairs": 6354
+          },
+          "dq_abs_max": 3.69689393,
+          "first_tick": 6103082,
+          "flagged_rows": 0,
+          "gaps_over_legacy_r2_8ms": 7,
+          "gyro_norm_peak": 0.39734501432999897,
+          "imu_norm_range": [
+            0.999999940814415,
+            1.0000001369042453
+          ],
+          "issues": [
+            "dequeue_gap_over_2.5ms_reference"
+          ],
+          "last_tick": 6109182,
+          "leg_tau_est_abs_peak": 0.615234375,
+          "machine": [
+            5
+          ],
+          "measured": true,
+          "optimistic_advancing_ticks": {
+            "earliest_minimum_phase_ns": 1943746,
+            "minimum_empty_slots": 14,
+            "original_phase_empty": 19,
+            "period_ns": 2500000,
+            "phase_events": 51,
+            "reserve_ns": 0,
+            "slots": 2437,
+            "worst_empty_slots": 24
+          },
+          "optimistic_all_rows": {
+            "earliest_minimum_phase_ns": 1859353,
+            "minimum_empty_slots": 13,
+            "original_phase_empty": 18,
+            "period_ns": 2500000,
+            "phase_events": 41,
+            "reserve_ns": 0,
+            "slots": 2437,
+            "worst_empty_slots": 22
+          },
+          "pr": [
+            0
+          ],
+          "publisher_conflict_rows": 0,
+          "q_all_zero": false,
+          "q_span_max": 1.763778389,
+          "regressions": 0,
+          "relative_delay_peak_ms": 8.630513,
+          "repeated_tick_but_crc_changed": 254,
+          "repeated_tick_pairs": 254,
+          "rows": 6355,
+          "skipped_ticks": 0,
+          "source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 6099.655093,
+            "limit_ms": 2.5,
+            "max_after_row_zero_based": 752,
+            "max_ms": 1.406419,
+            "p99_ms": 1.25226377,
+            "pairs": 6354
+          }
+        },
+        "left": {
+          "channels": 6,
+          "dequeue": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 1,
+            "first_to_last_ms": 6105.46695,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 114,
+            "max_ms": 29.556806,
+            "p99_ms": 20.764373000000013,
+            "pairs": 579
+          },
+          "dq_abs_max": 0.0,
+          "dq_all_zero": true,
+          "flagged_rows": 0,
+          "issues": [],
+          "measured": true,
+          "publisher_conflict_rows": 0,
+          "q_all_zero": false,
+          "q_max": [
+            0.0,
+            0.0179999992,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_min": [
+            0.0,
+            0.0179999992,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_span_max": 0.0,
+          "relative_delay_peak_ms": 7.766573,
+          "rows": 580,
+          "source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 6105.923036,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 114,
+            "max_ms": 22.363724,
+            "p99_ms": 20.3108033,
+            "pairs": 579
+          },
+          "tau_est_max": [
+            -0.0160000008,
+            -0.0970000029,
+            -0.00200000009,
+            0.0199999996,
+            0.00999999978,
+            0.0149999997
+          ],
+          "tau_est_min": [
+            -0.0209999997,
+            -0.104000002,
+            -0.00700000022,
+            0.0130000003,
+            0.00600000005,
+            0.0109999999
+          ]
+        },
+        "right": {
+          "channels": 6,
+          "dequeue": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 2,
+            "first_to_last_ms": 6111.380173,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 50,
+            "max_ms": 27.828058,
+            "p99_ms": 22.313360400000008,
+            "pairs": 566
+          },
+          "dq_abs_max": 0.0,
+          "dq_all_zero": true,
+          "flagged_rows": 0,
+          "issues": [],
+          "measured": true,
+          "publisher_conflict_rows": 0,
+          "q_all_zero": true,
+          "q_max": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_min": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q_span_max": 0.0,
+          "relative_delay_peak_ms": 7.547174,
+          "rows": 567,
+          "source": {
+            "above_limit": 0,
+            "backwards": 0,
+            "equal": 0,
+            "first_to_last_ms": 6110.862078,
+            "limit_ms": 40.0,
+            "max_after_row_zero_based": 50,
+            "max_ms": 24.541349,
+            "p99_ms": 21.67059150000002,
+            "pairs": 566
+          },
+          "tau_est_max": [
+            0.0179999992,
+            -0.0909999982,
+            0.0189999994,
+            -0.00899999961,
+            0.023,
+            0.0270000007
+          ],
+          "tau_est_min": [
+            0.0140000004,
+            -0.0960000008,
+            0.0160000008,
+            -0.0120000001,
+            0.0199999996,
+            0.023
+          ]
+        }
+      },
+      "vio_observed": false
+    }
+  ]
+}

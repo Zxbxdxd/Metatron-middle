@@ -1,0 +1,1037 @@
+{
+  "count": 94,
+  "faults": [
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "delay",
+      "exit": null,
+      "reason": "late_or_early_submission",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "clock_regress",
+      "exit": null,
+      "reason": "clock_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "out_of_order",
+      "exit": null,
+      "reason": "out_of_sequence",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "lost_packet",
+      "exit": null,
+      "reason": "out_of_sequence",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "stale_fk",
+      "exit": null,
+      "reason": "stale_feedback",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "stale_feedback",
+      "exit": null,
+      "reason": "stale_or_unsynced",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "clock_unsynced",
+      "exit": null,
+      "reason": "stale_or_unsynced",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "imu_skew",
+      "exit": null,
+      "reason": "sensor_desynchronization",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "ownership",
+      "exit": null,
+      "reason": "owner_conflict",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "wrong_side",
+      "exit": null,
+      "reason": "marker_or_mask_order",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "wrong_mask_ids",
+      "exit": null,
+      "reason": "marker_or_mask_order",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "mask_polarity",
+      "exit": null,
+      "reason": "mask_polarity",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "mask_shift",
+      "exit": null,
+      "reason": "mask_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "mask_channel",
+      "exit": null,
+      "reason": "mask_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "mask_slot",
+      "exit": null,
+      "reason": "mask_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "closed_component",
+      "exit": null,
+      "reason": "closed_component",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "window_offset",
+      "exit": null,
+      "reason": "reference_window",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "future_as_due",
+      "exit": null,
+      "reason": "future_reference_as_present",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "wrong_unit",
+      "exit": null,
+      "reason": "frame_or_unit_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "wrong_frame",
+      "exit": null,
+      "reason": "frame_or_unit_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "palm_as_marker",
+      "exit": null,
+      "reason": "wrist_marker_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "joint_order",
+      "exit": null,
+      "reason": "joint_order",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "history_reset",
+      "exit": null,
+      "reason": "unsubmitted_history",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "ik_overlay",
+      "exit": null,
+      "reason": "wrong_native_owner",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "gain",
+      "exit": null,
+      "reason": "non_native_gains",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "target_changed",
+      "exit": null,
+      "reason": "packet_rewritten",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "guard_wrong_tick",
+      "exit": null,
+      "reason": "unpaired_guard",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "veto_then_write",
+      "exit": null,
+      "reason": "write_after_veto",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "owner_hold",
+      "exit": "owner_hold",
+      "reason": "attitude_protection",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "owner_damping",
+      "exit": "owner_damping",
+      "reason": "control_stop",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 2,
+      "at": "change_stance",
+      "case": "partial_stop",
+      "exit": "owner_lock",
+      "reason": "attitude_protection",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 7,
+      "at": "change_stance",
+      "case": "late_ack",
+      "exit": null,
+      "reason": "late_or_reordered_ack",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 2,
+      "at": "change_stance",
+      "case": "premature_ack",
+      "exit": null,
+      "reason": "ack_before_substep",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 7,
+      "at": "change_stance",
+      "case": "lost_ack",
+      "exit": null,
+      "reason": "missing_ack",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 3,
+      "at": "change_stance",
+      "case": "reordered_ack",
+      "exit": null,
+      "reason": "ack_sequence",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "change_stance",
+      "case": "extra_ack",
+      "exit": null,
+      "reason": "duplicate_ack",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 4,
+      "at": "change_stance",
+      "case": "substep_skew",
+      "exit": null,
+      "reason": "substep_clock",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 2,
+      "at": "change_stance",
+      "case": "double_write_same_value",
+      "exit": null,
+      "reason": "write_count",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 7,
+      "at": "change_stance",
+      "case": "missing_write",
+      "exit": null,
+      "reason": "write_count",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 1,
+      "at": "change_stance",
+      "case": "hand_writes_wrist",
+      "exit": null,
+      "reason": "wrong_axis_owner",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 2,
+      "at": "change_stance",
+      "case": "hand_swap",
+      "exit": null,
+      "reason": "wrong_axis_owner",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 3,
+      "at": "change_stance",
+      "case": "external_writer",
+      "exit": null,
+      "reason": "external_writer",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 4,
+      "at": "change_stance",
+      "case": "lease_changed",
+      "exit": null,
+      "reason": "owner_changed",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 1,
+      "at": "change_stance",
+      "case": "control_changed",
+      "exit": null,
+      "reason": "write_value_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 3,
+      "at": "change_stance",
+      "case": "after_stop",
+      "exit": null,
+      "reason": "write_after_stop",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 8,
+      "at": "change_stance",
+      "case": "exit_feedback",
+      "exit": null,
+      "reason": "feedback_sequence",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 8,
+      "at": "change_stance",
+      "case": "endpoint",
+      "exit": null,
+      "reason": "endpoint_mismatch",
+      "subsequent": "locked",
+      "tick": 416
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "delay",
+      "exit": null,
+      "reason": "late_or_early_submission",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "clock_regress",
+      "exit": null,
+      "reason": "clock_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "out_of_order",
+      "exit": null,
+      "reason": "out_of_sequence",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "lost_packet",
+      "exit": null,
+      "reason": "out_of_sequence",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "stale_fk",
+      "exit": null,
+      "reason": "stale_feedback",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "stale_feedback",
+      "exit": null,
+      "reason": "stale_or_unsynced",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "clock_unsynced",
+      "exit": null,
+      "reason": "stale_or_unsynced",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "imu_skew",
+      "exit": null,
+      "reason": "sensor_desynchronization",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "ownership",
+      "exit": null,
+      "reason": "owner_conflict",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "wrong_side",
+      "exit": null,
+      "reason": "marker_or_mask_order",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "wrong_mask_ids",
+      "exit": null,
+      "reason": "marker_or_mask_order",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "mask_polarity",
+      "exit": null,
+      "reason": "mask_polarity",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "mask_shift",
+      "exit": null,
+      "reason": "mask_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "mask_channel",
+      "exit": null,
+      "reason": "mask_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "mask_slot",
+      "exit": null,
+      "reason": "mask_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "closed_component",
+      "exit": null,
+      "reason": "closed_component",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "window_offset",
+      "exit": null,
+      "reason": "reference_window",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "future_as_due",
+      "exit": null,
+      "reason": "future_reference_as_present",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "wrong_unit",
+      "exit": null,
+      "reason": "frame_or_unit_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "wrong_frame",
+      "exit": null,
+      "reason": "frame_or_unit_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "palm_as_marker",
+      "exit": null,
+      "reason": "wrist_marker_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "joint_order",
+      "exit": null,
+      "reason": "joint_order",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "history_reset",
+      "exit": null,
+      "reason": "unsubmitted_history",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "ik_overlay",
+      "exit": null,
+      "reason": "wrong_native_owner",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "gain",
+      "exit": null,
+      "reason": "non_native_gains",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "target_changed",
+      "exit": null,
+      "reason": "packet_rewritten",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "guard_wrong_tick",
+      "exit": null,
+      "reason": "unpaired_guard",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "veto_then_write",
+      "exit": null,
+      "reason": "write_after_veto",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "owner_hold",
+      "exit": "owner_hold",
+      "reason": "attitude_protection",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "owner_damping",
+      "exit": "owner_damping",
+      "reason": "control_stop",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 2,
+      "at": "grip",
+      "case": "partial_stop",
+      "exit": "owner_lock",
+      "reason": "attitude_protection",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 7,
+      "at": "grip",
+      "case": "late_ack",
+      "exit": null,
+      "reason": "late_or_reordered_ack",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 2,
+      "at": "grip",
+      "case": "premature_ack",
+      "exit": null,
+      "reason": "ack_before_substep",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 7,
+      "at": "grip",
+      "case": "lost_ack",
+      "exit": null,
+      "reason": "missing_ack",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 3,
+      "at": "grip",
+      "case": "reordered_ack",
+      "exit": null,
+      "reason": "ack_sequence",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 0,
+      "at": "grip",
+      "case": "extra_ack",
+      "exit": null,
+      "reason": "duplicate_ack",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 4,
+      "at": "grip",
+      "case": "substep_skew",
+      "exit": null,
+      "reason": "substep_clock",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 2,
+      "at": "grip",
+      "case": "double_write_same_value",
+      "exit": null,
+      "reason": "write_count",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 7,
+      "at": "grip",
+      "case": "missing_write",
+      "exit": null,
+      "reason": "write_count",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 1,
+      "at": "grip",
+      "case": "hand_writes_wrist",
+      "exit": null,
+      "reason": "wrong_axis_owner",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 2,
+      "at": "grip",
+      "case": "hand_swap",
+      "exit": null,
+      "reason": "wrong_axis_owner",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 3,
+      "at": "grip",
+      "case": "external_writer",
+      "exit": null,
+      "reason": "external_writer",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 4,
+      "at": "grip",
+      "case": "lease_changed",
+      "exit": null,
+      "reason": "owner_changed",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 1,
+      "at": "grip",
+      "case": "control_changed",
+      "exit": null,
+      "reason": "write_value_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 3,
+      "at": "grip",
+      "case": "after_stop",
+      "exit": null,
+      "reason": "write_after_stop",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 8,
+      "at": "grip",
+      "case": "exit_feedback",
+      "exit": null,
+      "reason": "feedback_sequence",
+      "subsequent": "locked",
+      "tick": 1595
+    },
+    {
+      "ack_prefix": 8,
+      "at": "grip",
+      "case": "endpoint",
+      "exit": null,
+      "reason": "endpoint_mismatch",
+      "subsequent": "locked",
+      "tick": 1595
+    }
+  ],
+  "hardware_evidence": false,
+  "robot_writes": 0,
+  "scope": "synthetic_clock_fk_imu_masks_guard_owner_writes_and_ack_on_archived_numbers",
+  "terminal_future_window_generated": false,
+  "transitions": [
+    {
+      "at": "change_stance",
+      "checks": [
+        {
+          "ack_prefix": 8,
+          "after_guard": "f63b40a03f7d3c9a591bf27edb5db4ed8599cc8d73230f7eb178b69885f1ee37",
+          "native_digest": "f63b40a03f7d3c9a591bf27edb5db4ed8599cc8d73230f7eb178b69885f1ee37",
+          "phase": "compute/depth_clearance",
+          "sample_digest": "e010b84d3fe4351ad6dd680fa08989b0052db38b7eb8b14a559dea74772cc425",
+          "tick": 415
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "31cc8420e1376c837a4078a02d4c59a3a93f3ddbb47052b4de4ac9adf827eba0",
+          "native_digest": "31cc8420e1376c837a4078a02d4c59a3a93f3ddbb47052b4de4ac9adf827eba0",
+          "phase": "change_stance",
+          "sample_digest": "ed28241897b458814f05fb8c1dd2993647f16d0a6b586a2ae1d4e81c23c0e6f6",
+          "tick": 416
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "231e4012282c384d1c85c33395d7f9b81cf19a7ba55d9a74b2fd156cf7805d04",
+          "native_digest": "231e4012282c384d1c85c33395d7f9b81cf19a7ba55d9a74b2fd156cf7805d04",
+          "phase": "change_stance",
+          "sample_digest": "6134c3567948a0fe0c6d36a0cea2d91ef260998d7a521bfb2a2e6753d2bdcde0",
+          "tick": 417
+        }
+      ],
+      "first_tick": 416
+    },
+    {
+      "at": "stance_settle",
+      "checks": [
+        {
+          "ack_prefix": 8,
+          "after_guard": "07747ce1296c55ce2fac3531474e2facf0d16f60ed27e061056ecec4b6726307",
+          "native_digest": "07747ce1296c55ce2fac3531474e2facf0d16f60ed27e061056ecec4b6726307",
+          "phase": "change_stance",
+          "sample_digest": "3e12be94e60e60868c8a1e2fb67b219dd576cedfd598a27598b6c55df68ffe4f",
+          "tick": 567
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "e3dccb218d01c1853fe23088dac2bfa579fd363f28818da609f7e89d174a7144",
+          "native_digest": "e3dccb218d01c1853fe23088dac2bfa579fd363f28818da609f7e89d174a7144",
+          "phase": "stance_settle",
+          "sample_digest": "915783bda6390d8cbe1329bb663fb9c96d94ad997a906705eee29bda3cb94882",
+          "tick": 568
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "1c8d2b26145f8712d68c23833cc7ba898b47b5179db7680792a3364084313a13",
+          "native_digest": "1c8d2b26145f8712d68c23833cc7ba898b47b5179db7680792a3364084313a13",
+          "phase": "stance_settle",
+          "sample_digest": "7d8df5bf11d2a4a1fbb1854ffdc17fddd557be86990bbbb4c68a0a3439ba98a3",
+          "tick": 569
+        }
+      ],
+      "first_tick": 568
+    },
+    {
+      "at": "raise",
+      "checks": [
+        {
+          "ack_prefix": 8,
+          "after_guard": "9e7befe26e3885e0bbb142e724c3643993d144f4672e99cbd8ce7b8a239382b7",
+          "native_digest": "9e7befe26e3885e0bbb142e724c3643993d144f4672e99cbd8ce7b8a239382b7",
+          "phase": "compute/plan",
+          "sample_digest": "76e9023a22e7ea080fd847c170b0b4b452324edffc3875cee308bc8287b43c5a",
+          "tick": 1271
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "71da2f8f2d302b8a19dcbf40827624f3a62cfabad7189fe551691ea949b5b713",
+          "native_digest": "71da2f8f2d302b8a19dcbf40827624f3a62cfabad7189fe551691ea949b5b713",
+          "phase": "raise",
+          "sample_digest": "977bedcc1353a895c8e2a6e81a834dad37ddf4436cb4cf67e0d74f127c9aa914",
+          "tick": 1272
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "039b420de0cf69b4b2bc97dafef7d295402c0b0ef7a3539312dd40dfa768490f",
+          "native_digest": "039b420de0cf69b4b2bc97dafef7d295402c0b0ef7a3539312dd40dfa768490f",
+          "phase": "raise",
+          "sample_digest": "bfd5f60350f25e2c3c4e0a5287e194d382ac9f34147caa8f31078ffd4eb853f3",
+          "tick": 1273
+        }
+      ],
+      "first_tick": 1272
+    },
+    {
+      "at": "over",
+      "checks": [
+        {
+          "ack_prefix": 8,
+          "after_guard": "b0e5f75d193e5e8fe947389da5b59155d8455af4d1b6226a67ced2dc64291479",
+          "native_digest": "b0e5f75d193e5e8fe947389da5b59155d8455af4d1b6226a67ced2dc64291479",
+          "phase": "raise",
+          "sample_digest": "60bfd4d4aa6ceacb3e0b15ca666a30f635c84a10ad2172cd88dfbb49afd475d3",
+          "tick": 1407
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "ee3a0bcc690f4930d3e2e4a8038af21773ccdd042490a08ae088831176a60a68",
+          "native_digest": "ee3a0bcc690f4930d3e2e4a8038af21773ccdd042490a08ae088831176a60a68",
+          "phase": "over",
+          "sample_digest": "155842723c11b924882f7e92e09852f8351e81260ec29ee6475024ac9f459ae5",
+          "tick": 1408
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "cd0b89b2b347d316d568745e11237c245b22dba71d66be8bd6468ba4f03742fb",
+          "native_digest": "cd0b89b2b347d316d568745e11237c245b22dba71d66be8bd6468ba4f03742fb",
+          "phase": "over",
+          "sample_digest": "de8d8ddbfd9eb5cbdbe344a69c12281a211f318edf2035805d6ce20f65498de3",
+          "tick": 1409
+        }
+      ],
+      "first_tick": 1408
+    },
+    {
+      "at": "lower",
+      "checks": [
+        {
+          "ack_prefix": 8,
+          "after_guard": "d6ecf275734933b6fd5c7fff12ce0e67b613a96b1ecfe9d19d1c1e2b8243029c",
+          "native_digest": "d6ecf275734933b6fd5c7fff12ce0e67b613a96b1ecfe9d19d1c1e2b8243029c",
+          "phase": "over",
+          "sample_digest": "a7934e9e88a97d6048d85a60c4372f7b023e4be5117fcfc12905a4e6d0dc838a",
+          "tick": 1527
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "92a4a7d7a28fc22d2496a7edf79b654b17ba3309ad6163eb541f190dd37f1dcb",
+          "native_digest": "92a4a7d7a28fc22d2496a7edf79b654b17ba3309ad6163eb541f190dd37f1dcb",
+          "phase": "lower",
+          "sample_digest": "70cf4a55d4a09f92aad3b884f22360a11a8f7eb2299dcf67068ca11c55dd73ce",
+          "tick": 1528
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "43be63bbdbac60da3312af29e5f588f644f859f20a2324bd96912acb8564f205",
+          "native_digest": "43be63bbdbac60da3312af29e5f588f644f859f20a2324bd96912acb8564f205",
+          "phase": "lower",
+          "sample_digest": "c0c8ada5cfe60d04b92422adbb9420f29966efdc9bed8c09fae4a5a7e35100a1",
+          "tick": 1529
+        }
+      ],
+      "first_tick": 1528
+    },
+    {
+      "at": "grip",
+      "checks": [
+        {
+          "ack_prefix": 8,
+          "after_guard": "6c0e9012cdf77b72acf31e64064992b31c615d555ca30fb4a0c37390bbf5cee5",
+          "native_digest": "6c0e9012cdf77b72acf31e64064992b31c615d555ca30fb4a0c37390bbf5cee5",
+          "phase": "lower",
+          "sample_digest": "77cb26fb2dc22dd76bf30aa6cdecbc7d3b411f1f19826f24ea1c4e10c38884ee",
+          "tick": 1594
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "65586bf5fec8c24990b18d01474e84f07d67d5fb196681a17f146db38b18b063",
+          "native_digest": "65586bf5fec8c24990b18d01474e84f07d67d5fb196681a17f146db38b18b063",
+          "phase": "grip",
+          "sample_digest": "6ad521afe14ce0d0d6b78bac07a2d09f24661718f575c327edbdfee85f75d442",
+          "tick": 1595
+        },
+        {
+          "ack_prefix": 8,
+          "after_guard": "98a33109cbef4f18a828f761bd7bd3c44000d7a9ea2c885d05d9b3dc6e54bdb2",
+          "native_digest": "98a33109cbef4f18a828f761bd7bd3c44000d7a9ea2c885d05d9b3dc6e54bdb2",
+          "phase": "grip",
+          "sample_digest": "693919917d3552e9b7862ed8dc5476fefda80183a56b3cae6f05c86f0a582f46",
+          "tick": 1596
+        }
+      ],
+      "first_tick": 1595
+    }
+  ]
+}

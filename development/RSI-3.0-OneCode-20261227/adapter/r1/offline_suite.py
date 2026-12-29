@@ -47,12 +47,16 @@ def run(package,info):
             writer=json.loads((bins/"writer-time.json").read_bytes())
             if (writer["calls"],len(writer["slow"]),writer["last"]["within_window"])!=(145,96,False):
                 raise ValueError("native timer ring")
-            execute("submission",[bins/"check_submission",REQUEST,PRIOR])
+            incidents=[ROOT/("data/hardware/chair3-preflight-s0-"+name) for name in
+                       ("bkcb2vxc","jpet20r7","52ybgdp5","tw6683oc","m6959qx1")]
+            execute("submission",[bins/"check_submission",REQUEST,PRIOR,*incidents])
             script("timing","event_replay.py",bins/"event_clock")
             script("recent-receipt","incident.py")
             script("hands-and-handoff","dec28_recheck.py")
             script("stance-incident","stance_incident.py")
-            script("motion-receipts","receipts.py")
+            script("raise-path","raise_path.py")
+            script("motion-receipts","receipts.py",bins/"support-packet.bin")
+            script("result-screen","result_screen.py")
             script("finger-pairs","hand_progress.py")
             script("takeover","takeover.py")
             script("support","spread_start.py")
@@ -66,6 +70,7 @@ def run(package,info):
             execute("handover",[sys.executable,"-IBu",HERE.parent/"runtime3/tests/test_custody.py"])
             script("selected-program","port_contract.py",package)
             if info.get("package_sha256")=="b81a4d8f1f500d7307aefa74c924ea72757497936e4df8a2896c52895e9ac3d6":
+                script("view-start","view_start.py",package)
                 script("full-grip","full_grip.py",package)
         record["passed"]=True
     except (Exception,KeyboardInterrupt) as exc:

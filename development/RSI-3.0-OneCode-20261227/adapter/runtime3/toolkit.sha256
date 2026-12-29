@@ -25,8 +25,8 @@ e394b3d8e7be86f40f0d424cc8c70687abeac4165e7d5f0bc517475dae8ee985  development/RS
 2a261008bec2c823a491fc3901072fe29d5aeeca95bac9d8529b43a368fcf9d4  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/policy.py
 d9b953e0b6a9d426f31d23949258d4b029ad677fb9af26148f82163691bc85f5  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/real.py
 364ba0e590decc7c85b794d161cd62369a1450e2ed448a1107689f85af1df695  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/taskport.py
-c3bb704d058eef35e0933153230c64c2ea2520f49d9a17be7e7269144bdd72a7  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/vision.py
-b6f09f76bfde44450cb0565993f8e4e647c4b3abe2bffde97f4081bafcb3e4c6  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/vision_worker.py
+11c8493a34ae504c857bd4de0a9651291b92f5d9053a1b2abd49e2d4e172c559  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/vision.py
+16bce498c531c310c5a6a59bb7c0cb6b5d1c13df9a7166f48048eb63c916233d  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/vision_worker.py
 14e2435794974cd6274fcdc1cabb4c7004edad0373edaf9bd3104242267696ae  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/toolkit.sha256
 57d1db1fe08ccdaec29f2d271bdf07abf89f106fafbc488e662135b2a6bebb7a  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/host/listen
 efab2148a2dab9ddc5761ab70205831d59b4952ce2de0be5e7617b8d7c187305  development/RSI-3.0-OneCode-20261227/adapter/g0001_field/delivery.py
@@ -56,5 +56,5 @@ fc66219014813a10f0649f2c2b0e45b418d52304aa7071ef9f3dfdc97d333018  src/rsi_code/b
 eae01116fa6bfe077d4eba2fd5b7ea016946be22e61f6e0ea17f7584062692aa  src/rsi_code/store.py
 cf16da5b66b7b92a890b5ef32c7c4968a7965ce3eb8c34feb6f32e892a73b64e  src/rsi_code/observation_feedback.py
 5189f52e4b7e2af86d3b2927f645c1a92cab5ec95d01316f20d64467b04aa401  src/rsi_code/planning.py
-bf8afd5cc8b9ea251bfec6d7c543e70361503b4627308d7ffd2b2a08743ccb12  development/RSI-3.0-OneCode-20261227/adapter/runtime3/resident_vision.py
-77770993086d527876655b3098dbaf1a5fa2375a32f4419b846ce22c64e028d8  development/RSI-3.0-OneCode-20261227/adapter/runtime3/a4_resident.py
+716c89043b6ec4a535566c68a952bd4187a012c077b60299a06b8bf26eb1f731  development/RSI-3.0-OneCode-20261227/adapter/runtime3/resident_vision.py
+26e79f586e6afe8353bfa72382b47b65e6e4c599231c07272c1bac7bef04e2bf  development/RSI-3.0-OneCode-20261227/adapter/runtime3/a4_resident.py

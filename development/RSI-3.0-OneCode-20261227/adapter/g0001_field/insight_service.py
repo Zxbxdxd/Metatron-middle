@@ -4,7 +4,7 @@ import json
 import sys
 import time
 
-ADDRESS="192.0.2.30"
+ADDRESS="169.254.40.1"
 
 
 def api(path, *, start=False):

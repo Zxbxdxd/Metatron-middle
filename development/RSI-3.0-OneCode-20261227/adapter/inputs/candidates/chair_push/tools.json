@@ -1,0 +1,170 @@
+{
+  "change_stance": {
+    "description": "双手空闲时在当前身体坐标系中自主挪步，支持转向。每次提交后实测落点。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "xy_m": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "yaw_rad": {
+          "maximum": 1.6,
+          "minimum": -1.6,
+          "type": "number"
+        }
+      },
+      "required": [
+        "xy_m",
+        "yaw_rad"
+      ],
+      "type": "object"
+    }
+  },
+  "fine_translation": {
+    "description": "双脚保持支撑，双手整体平移微调，使用机体坐标，左正。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "xy_m": {
+          "items": {
+            "maximum": 0.1,
+            "minimum": -0.1,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "xy_m"
+      ],
+      "type": "object"
+    }
+  },
+  "hold": {
+    "description": "实际保持。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "seconds": {
+          "maximum": 6,
+          "minimum": 0.04,
+          "type": "number"
+        }
+      },
+      "required": [
+        "seconds"
+      ],
+      "type": "object"
+    }
+  },
+  "move_bimanual": {
+    "description": "仅执行双手握持阶段，未含推行。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "plan_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "type": "object"
+    }
+  },
+  "observe": {
+    "description": "实际动作后显式采一帧，返回 observation.vision。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "capture"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "type": "object"
+    }
+  },
+  "preview_bimanual": {
+    "description": "对当前帧独立注册的椅背生成抓姿并预演，返回 plan_id 和 assessment。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id"
+      ],
+      "type": "object"
+    }
+  },
+  "push_bimanual": {
+    "description": "保持双手约束主动推进。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "xy_m": {
+          "items": {
+            "maximum": 2.75,
+            "minimum": -2.75,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "yaw_rad": {
+          "maximum": 0.6,
+          "minimum": -0.6,
+          "type": "number"
+        }
+      },
+      "required": [
+        "xy_m",
+        "yaw_rad"
+      ],
+      "type": "object"
+    }
+  },
+  "release_bimanual": {
+    "description": "张指后上移再后撤。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "raise_m": {
+          "maximum": 0.22,
+          "minimum": 0,
+          "type": "number"
+        },
+        "withdraw_m": {
+          "maximum": 0.25,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "withdraw_m",
+        "raise_m"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -29,18 +29,20 @@ def load(folder,name,required=False):
     return result
 
 
+def sessions():
+    items=[]
+    for path in ROOT.glob(PREFIX+"*/receipt.json"):
+        if path.parent.is_symlink() or path.is_symlink():continue
+        try:r=load(path.parent,path.name,True)
+        except (OSError,ValueError):continue
+        if r.get("scope")=="onecode" and not r.get("preparation_only") and (r.get("controller_mode")=="R1-direct-pose"
+            or (r.get("program") or {}).get("control_family")=="R1 / FK11 / R1"):
+            items.append((path.stat().st_mtime_ns,r.get("started_ns",0),path.parent))
+    if not items:raise ValueError("没有已结束的 R1 握椅记录")
+    return [item[-1] for item in sorted(items,reverse=True)]
+
 def locate(key):
-    if key=="latest":
-        items=[]
-        for path in ROOT.glob(PREFIX+"*/receipt.json"):
-            if path.parent.is_symlink() or path.is_symlink():continue
-            try:r=load(path.parent,path.name,True)
-            except (OSError,ValueError):continue
-            if r.get("scope")=="onecode" and not r.get("preparation_only") and (r.get("controller_mode")=="R1-direct-pose"
-                or (r.get("program") or {}).get("control_family")=="R1 / FK11 / R1"):
-                items.append((path.stat().st_mtime_ns,r.get("started_ns",0),path.parent))
-        if not items:raise ValueError("没有已结束的 R1 握椅记录")
-        return max(items)[2]
+    if key=="latest":return sessions()[0]
     name=key.removeprefix(PREFIX)
     if not re.fullmatch("[a-z0-9_]{8}",name):raise ValueError("请提供终端显示的八位记录后缀")
     p=ROOT/(PREFIX+name)
@@ -188,6 +190,9 @@ def delivery(folder,r):
                 prompt_times=job.get("motion_prompts_ns"),key_deadlines=job.get("motion_deadlines_ns"),
                 angle_fault=job.get("angle_fault"),
                 retired_spread=bool(job.get("retired_spread")),retired_delta=job.get("retired_delta"),
+                raise_wait=job.get("raise_wait"),raise_load_rechecks=r.get("raise_load_rechecks",0),
+                lift_start=job.get("lift_start"),view_start_version=r.get("view_start_version"),
+                last_raise_recheck=r.get("last_raise_recheck"),
                 retired_count=len(job.get("withdrawn_tokens",[])) or int(bool(job.get("retired_spread"))),
                 before_offer_changes=len(r.get("unoffered_spreads",[])),
                 rejection_delta=job.get("rejection_delta"),prestart=summary.get("prestart"),
@@ -195,8 +200,9 @@ def delivery(folder,r):
                 first_requested_ns=summary.get("first_request_ns"),first_produced_ns=summary.get("first_produced_ns"),
                 first_received_ns=summary.get("first_received_ns"),
                 write_time=percentiles(delays),timing=obs.get("last"),
-                deferred=obs.get("hold_schedule"),spread_measured=shoulder,
-                captures_ns=job.get("capture_keys_ns"),finger_writes=n.get("finger_writes"),
+                deferred=obs.get("hold_schedule"),input_schedule=obs.get("input_schedule"),spread_measured=shoulder,
+                measured_peak_deg=n.get("peak_tilt_deg"),
+                captures_ns=job.get("capture_keys_ns"),start_ns=n.get("key_S_ns"),finger_writes=n.get("finger_writes"),
                 tracking=job.get("track_palms",False),stance_guard=job.get("fixed_support"),
                 native_rejection=job.get("rejection",0),feedback_review=job.get("reviewed_terminal"),
                 accepted=n.get("accepted"),history=n.get("history_commits"),holds=n.get("hold_packets"),
@@ -214,15 +220,19 @@ def analyze(folder):
     n=r.get("native") or {}
     decision=(r.get("onecode") or {})
     result=dict(schema="rsi3-session-report/1",run=folder.name,scope=r["scope"],exit=r.get("exit"),
+        runtime_sha256=(r.get("binding") or {}).get("source"),requested_route=r.get("requested_route"),
+        s_wait=r.get("waiting_for_s"),last_lift_comparison=r.get("last_lift_comparison"),
         preparation_only=r.get("preparation_only",False),preparation_completed=r.get("preparation_completed",False),
         to_view=r.get("to_view",False),view_scope_complete=r.get("view_scope_complete",False),
-        full_grip=r.get("full_grip",False),grip_execution=r.get("grip_execution"),
+        full_grip=r.get("full_grip",False),spread_requested=r.get("spread_requested"),grip_execution=r.get("grip_execution"),
         landing=r.get("landing"),grip_preview=r.get("grip_preview"),
         standing_input=r.get("standing_input"),
         reason=n.get("reason") or r.get("fault"),tool_error=r.get("tool_error"),
         startup_ms=r.get("startup_ms"),projection=r.get("after_raise_projection"),
         after_S_geometry=r.get("after_S_geometry"),before_O_geometry=r.get("before_O_geometry"),
-        views=r.get("views",[]),walk_result=r.get("walk_result"),walk_load=r.get("walk_load"),
+        views=r.get("views",[]),stance_wait=r.get("stance_wait"),
+        sole_review=(r.get("lift_plans") or [{}])[-1].get("sole_review"),
+        walk_result=r.get("walk_result"),walk_load=r.get("walk_load"),
         grip_tracking=r.get("grip_tracking"),finger_delivery=r.get("finger_delivery"),
         after_walk_projection=r.get("after_walk_projection"),
         dependencies_ok=r.get("dependencies_ok"),package=(r.get("program") or {}).get("program_version"),
@@ -234,7 +244,103 @@ def analyze(folder):
     if n:
         if n.get("mode")!="R1-FK11":raise ValueError("记录来自另一套宿主")
         result.update(delivery(folder,r))
+    result["progress"]=progress(result)
     return result
+
+def progress(data):
+    """Keep program calls, native submissions, returned measurements and success distinct."""
+    phases={p["key"]:p for p in data.get("phases",())}
+    prompts=data.get("prompt_times") or []
+    lift=phases.get("A",{})
+    calls=data.get("tools") or []
+    second=next((x for x in (data.get("views") or []) if x.get("frame")==2),{})
+    issued=lift.get("count",0)
+    planned=lift.get("planned",0)
+    segment=None
+    if issued and planned>216:
+        if issued==planned:segment="已提交末笔"
+        elif issued<=36:segment="起点保持"
+        elif issued<=planned-180:segment="抬升段"
+        elif issued<=planned-100:segment="末段调整"
+        else:segment="终点保持"
+    stop=next((m.get("reason") for m in (data.get("stance_guard") or []) if m.get("reason")),None)
+    return dict(lift_segment=segment,stance_stop=stop,
+                standing=bool(data.get("accepted")),first_view=data.get("captures",0)>0,
+                lift_request="move_bimanual" in calls,lift_prompt=len(prompts)>1 and bool(prompts[1]),
+                lift_key=bool(lift.get("requested")),lift_submitted=lift.get("count",0),
+                lift_planned=lift.get("planned"),lift_readbacks=lift.get("readbacks"),
+                lift_complete=bool(lift.get("planned") and lift["count"]==lift["planned"]==lift["readbacks"]),
+                second_view=bool(second),registered=second.get("registered") is True,
+                walk_submitted=phases.get("W",{}).get("count",0),
+                grip_submitted=phases.get("G",{}).get("count",0),
+                grip_verified=data.get("physical_acceptance") is True)
+
+def headline(data):
+    text=confirmed_progress(data)
+    unknown=data.get("delivery_unknown")
+    if unknown:
+        text+=f'。第 {unknown["row"]} 笔{unknown["label"]}写入送达未知，仅计已确认前缀'
+    if (data.get("finger_delivery") or {}).get("incomplete_pair"):
+        text+="。双手写入不完整，未确认握稳"
+    return text
+
+def confirmed_progress(data):
+    x=data["progress"]
+    if not data.get("verified_files"):return "准备阶段，未取得原生提交证据"
+    if data.get("reason")=="prestart_task_channel_closed" and not data.get("start_key"):
+        return "S 前任务通道关闭，未接管" + ("，上层等候超时" if data.get("tool_error")=="TimeoutError" else "")
+    if not x["standing"]:return "未取得站立策略提交"
+    text=["已接管"]
+    if x["first_view"]:
+        text.append("首帧已取" if data.get("views") else "首帧已取，观测未返回")
+    if x["lift_submitted"]:
+        seen=x["lift_readbacks"]
+        text.append(f'A 提交 {x["lift_submitted"]}/{x["lift_planned"]}，回读 {seen if seen is not None else "未知"}')
+        if x["lift_segment"] and not x["lift_complete"]:text.append(x["lift_segment"])
+        if x["stance_stop"]:
+            text.append({"planted_ankle_shift":"脚位保护","planted_time_unpaired":"脚位缺同刻反馈",
+                         "planted_shift_unconfirmed":"脚位复核未完成"}.get(x["stance_stop"],x["stance_stop"]))
+    elif x["lift_key"]:text.append("A 已确认，提交 0")
+    elif x["lift_prompt"]:text.append("已提示 A，提交 0")
+    elif x["lift_request"]:text.append("原包已请求 A，未提示，提交 0")
+    elif x["first_view"]:
+        if (data.get("stance_wait") or {}).get("settled") is False:
+            text.append("A 预演支撑余量不足，复核未通过")
+        text.append("原包未请求 A")
+    if x["second_view"]:text.append("第二帧已注册" if x["registered"] else "第二帧未完成注册")
+    phases={p["key"]:p for p in data.get("phases",())}
+    for key in ("P","W","G"):
+        if key=="G":
+            third=next((v for v in data.get("views",[]) if v.get("frame")==3),None)
+            if third:text.append("第三帧已注册" if third.get("registered") else "第三帧未完成注册")
+        if key not in phases:continue
+        p=phases[key]
+        seen=p.get("readbacks")
+        text.append(f'{key} 提交 {p["count"]}/{p["planned"]}，回读 {seen if seen is not None else "未知"}')
+    return " → ".join(text)
+
+def recent(limit):
+    if not 1<=limit<=100:raise ValueError("回执数量应为 1 到 100")
+    rows=[]
+    for folder in sessions()[:limit]:
+        d=analyze(folder)
+        result=d.get("task")
+        failure=result.get("reason") if isinstance(result,dict) else result
+        scope=("完整" if d["full_grip"] else "入镜" if d["to_view"] else
+               {"full_grip":"完整申请","to_view":"入镜申请"}.get(d["requested_route"],"未标明"))
+        rows.append(dict(run=folder.name,scope=scope,runtime=d["runtime_sha256"],program=d["package"],
+                         progress=d["progress"],headline=headline(d),stop=d["reason"],
+                         task=failure,review=d["pending_confirmation"]))
+    totals={k:sum(bool(x["progress"][k]) for x in rows) for k in
+            ("standing","first_view","lift_request","lift_prompt","lift_submitted","lift_complete",
+             "second_view","registered","walk_submitted","grip_submitted","grip_verified")}
+    groups={}
+    for row in rows:
+        group=groups.setdefault((row["runtime"],row["program"],row["scope"]),dict(
+            runtime=row["runtime"],program=row["program"],scope=row["scope"],runs=[],totals=dict.fromkeys(totals,0)))
+        group["runs"].append(row["run"])
+        for key in totals:group["totals"][key]+=int(bool(row["progress"][key]))
+    return dict(runs=rows,totals=totals,groups=list(groups.values()))
 
 
 def explain(data):
@@ -242,10 +348,21 @@ def explain(data):
     if data.get("preparation_only"):
         lines.append("仅准备依赖，已通过。" if data["preparation_completed"] else "依赖准备未完成。")
         return lines
+    if data["scope"]=="onecode" and "progress" in data:
+        lines.append("实机进度  "+headline(data))
+        if data.get("start_key") and data.get("captures_ns"):
+            keys=data["captures_ns"]
+            lines.append("现场 V 有效按键  "+("、".join(f'V{i+1} 在 S 后 {(t-data["start_ns"])/1e9:.2f} 秒'
+                         for i,t in enumerate(keys) if t) or "无"))
+        if data.get("task") and data.get("last_lift_comparison") and "view_start_context_changed" in str(data["task"]):
+            a=data["last_lift_comparison"]
+            lines.append(f'首帧至预演起姿的基座位置变化 {math.hypot(*a["base_delta_mm"]):.1f} mm，'
+                         f'指轴最大变化 {a["max_digit_delta"]:.3f}，同帧 {a["same_frame"]}，参考一致 {a["same_anchor"]}。')
     if data.get("to_view"):
         lines.append("范围上限为第二次 V，未授权换站或握椅。")
     if data.get("full_grip"):
-        lines.append("完整握椅测试，最多换站一次，G 后保持。")
+        start={True:"S → O → V → A",False:"S → V → A"}.get(data.get("spread_requested"),"")
+        lines.append(f"完整握椅测试 {start}，最多换站一次，G 后保持。")
     if (not data["captures"] and not data.get("capture_attempts") and not any(data.get("captures_ns") or [])
             and data.get("verified_files") and data.get("scope")=="onecode"):
         lines.append("没有按 V 取景，双手和椅背尚未进入视觉识别。")
@@ -259,6 +376,11 @@ def explain(data):
         lines.append(f'首提案请求至计算完成 {(data["first_produced_ns"]-data["first_requested_ns"])/1.e6:.3f} ms。')
     if data.get("retired_spread") or data.get("before_offer_changes"):
         lines.append(f'外展前站位改变，提示前撤回 {data["before_offer_changes"]} 个计划，宿主撤回 {data["retired_count"]} 个。撤回计划没有动作提交。')
+    if data.get("raise_load_rechecks"):
+        lines.append(f'A 提示前起姿复核 {data["raise_load_rechecks"]} 次。')
+    wait=data.get("raise_wait") or {}
+    if wait.get("pauses"):
+        lines.append(f'A 提示后等待起姿恢复 {wait["pauses"]} 次，恢复 {wait["resumed"]} 次，作废按键 {wait["discarded_keys"]} 次。')
     if data.get("prestart",{}):
         info=data["prestart"]
         lines.append(f'S 前独立预热 {info["probes"]} 次，预热超时 {info["late"]} 次。')
@@ -269,7 +391,13 @@ def explain(data):
             lines.append(f'姿态复核最大关节差 {delta["joint_rad"]:.4f} rad（轴 {delta["joint_index"]}），基座 {delta["translation_mm"]:.2f} mm，姿态 {delta["imu_delta_rad"]:.4f} rad，手指 {delta["finger_norm"]:.4f}。')
     if data.get("verified_files"):
         opening=data.get("startup_open") or {}
-        if opening.get("already_open"):
+        if opening.get("retained_channel"):
+            ch=opening["retained_channel"]
+            side="左" if ch==6 else "右"
+            detail=(f"其余指轴复位，两手整包写入返回 {opening['returned']}/{opening['attempted']}"
+                    if opening.get("passive_during_drive") else "复位写入 0 次")
+            lines.append(f"S 前保留{side}小指实测弯曲量 {opening['end'][ch-1]:.3f}，{detail}，未验证小指主动跟随。")
+        elif opening.get("already_open"):
             lines.append("S 前连续确认双手已张开，复位写入 0 次。")
         elif opening.get("enabled"):
             lines.append(f'S 前双手复位写入返回 {opening["returned"]}/{opening["attempted"]}，'+
@@ -282,7 +410,17 @@ def explain(data):
         if angle:
             kind="目标" if angle["source"]=="target" else "实测"
             lines.append(f'原生角度保护，{kind}躯干倾角 {angle["torso_deg"]:.2f}°，骨盆 {angle["pelvis_deg"]:.2f}°。')
-        lines.append(f'策略已提交 {data["accepted"]} 拍，历史 {data["history"]} 拍，额外保持 {data["holds"]} 次，任务手指写入 {data["finger_writes"]-opening.get("returned",0)} 次，阻尼 {data["damping"]} 次。')
+            if angle["source"]=="target" and data.get("measured_peak_deg") is not None:
+                lines.append(f'该目标未发送，实测角度监测峰值 {data["measured_peak_deg"]:.2f}°。')
+        timing=data.get("input_schedule")
+        if timing:
+            lines.append(f'策略请求前等待较新反馈 {timing["windows"]} 次，取得较新且及时反馈 {timing["drained"]} 次，'
+                         f'额外保持让出请求时机 {timing["hold_yields"]} 次。')
+        sole=data.get("sole_review")
+        if sole and sole["used"]:
+            lines.append(f'A 脚底几何复核 {sole["knots"]} 点，质心及捕获点余量 '
+                         f'{sole["com_mm"]:.2f} / {sole["capture_mm"]:.2f} mm，未测足载。')
+        lines.append(f'策略已提交 {data["accepted"]} 拍，历史 {data["history"]} 拍，额外保持 {data["holds"]} 次，任务手指写入 {data["finger_writes"]-opening.get("returned",0)-opening.get("straighten_returned",0)} 次，阻尼 {data["damping"]} 次。')
         names={"no_key":"未确认","confirmed":"已按键，尚无确认提交","prefix":"仍在起点参考段",
                "partial":"部分提交","submitted":"参考已完整提交，仍须核对实测"}
         for stage in data["phases"]:
@@ -339,11 +477,21 @@ def explain(data):
                 lines.append(f'V{v["frame"]} 同帧注册 {v["paired_ids"]}，'+(
                     f'未对齐项 {failures}。' if v["registered"] else f'注册不完整，原因 {v["reason"]}。'))
         for m in data.get("stance_guard") or []:
+            if m.get("kind") and "paired_samples" in m:
+                lines.append(f'同刻脚位核对 {m["paired_samples"]} 次，定位与本体最大时差 {m["max_body_minus_vio_ms"]:.1f} ms，'
+                             f'配对后双踝最大水平变化 {m["aligned_peak_mm"]:.2f} mm。')
             if m.get("checks") or m.get("last_check"):
                 lines.append(f'脚位核对，原始峰值 {m["raw_ankle_peak_mm"]:.2f} mm，双足共同位移峰值 {m["common_peak_mm"]:.2f} mm，'
                              f'双足相对位移峰值 {m["differential_peak_mm"]:.2f} mm，独立复核 {m["confirmed"]}/{m["checks"]}。')
+            if m.get("peak_rechecks"):
+                lines.append(f'同一拍踝位复核恢复 {m["peak_recovered"]}/{m["peak_rechecks"]}，'
+                             f'原采样峰值 {m["recheck_peak_mm"]:.2f} mm。')
             if m.get("reason"):
                 lines.append(f'固定站姿保护 {m["reason"]}，本体序号 {m["stopped_seq"]}。')
+                check=m.get("last_check") or {}
+                if check.get("seq")==m["stopped_seq"] and check.get("aligned_mm",-1)>=0:
+                    lines.append(f'触发样本的踝位偏移 {check["aligned_mm"]:.2f} mm，'
+                                 f'双踝共同变化 {check["common_mm"]:.2f} mm，相对变化 {check["difference_mm"]:.2f} mm。')
         timing=data.get("owner_timing")
         if timing and timing["queued"]:
             label,slow=max(timing["peak"].items(),key=lambda kv:kv[1]["elapsed_ns"])
@@ -387,7 +535,27 @@ def main(argv):
     parser=argparse.ArgumentParser(prog="r1-chair.sh --report",allow_abbrev=False)
     parser.add_argument("id",nargs="?",default="latest")
     parser.add_argument("--json",action="store_true")
+    parser.add_argument("--recent",type=int,metavar="N",help="按落盘时间汇总最近 N 次 R1 启动，排除准备和待命")
     args=parser.parse_args(argv)
+    if args.recent is not None:
+        if args.id!="latest":parser.error("单次编号与 --recent 不能同时指定")
+        report=recent(args.recent)
+        if args.json:print(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
+        else:
+            for row in report["runs"]:
+                print(row["run"][-8:],(row["runtime"] or "清单未知")[:12],row["scope"],row["headline"],row["task"] or "",row["stop"] or "",
+                      "待交还" if row["review"] else "")
+            if len(report["groups"])>1:
+                for g in report["groups"]:
+                    t=g["totals"]
+                    print((g["runtime"] or "清单未知")[:12],(g["program"] or "程序未知")[:12],g["scope"],
+                          f'{len(g["runs"])} 轮，接管 {t["standing"]}，A 完整回读 {t["lift_complete"]}，V2 注册 {t["registered"]}，G 有提交 {t["grip_submitted"]}')
+            t=report["totals"]
+            print(f'最近 {len(report["runs"])} 次 R1 启动，按轮数统计，含入镜专测和启动失败。')
+            print(f'接管 {t["standing"]}，首帧 {t["first_view"]}，请求 A {t["lift_request"]}，提示 A {t["lift_prompt"]}，'
+                  f'A 有提交 {t["lift_submitted"]}，A 完整回读 {t["lift_complete"]}，第二帧同帧注册 {t["registered"]}，'
+                  f'W 有提交 {t["walk_submitted"]}，G 有提交 {t["grip_submitted"]}，独立握稳 {t["grip_verified"]}。')
+        return 0
     folder=locate(args.id)
     data=analyze(folder)
     if args.json:print(json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False))

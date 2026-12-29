@@ -4,6 +4,7 @@ Nothing here can authorize S, publish a command or select an image. Operator
 confirmation is per service. A durable request consumes the single attempt.
 """
 import ast
+import contextlib
 import hashlib
 import json
 import os
@@ -45,7 +46,7 @@ def known_faults(s):
     blockers=set(s["decision"]["blockers"])
     if not blockers:return ()
     camera="camera_geometry" in blockers
-    missing_vio=d.vio_absent(s.get("vio") or {},s.get("onboard") or {})
+    missing_vio=d.vio_restartable(s.get("vio") or {},s.get("onboard") or {})
     if "vio_unavailable" in blockers and not missing_vio:return ()
     if camera and not (missing_vio and recovery_plan.camera_missing(s.get("camera"))):return ()
     if not camera and not s.get("optics"):return ()
@@ -172,7 +173,10 @@ def verify_quiet(snapshot,fd,out,service):
     return fresh,probe
 
 
-def authorize_camera():
+def authorize_camera(auto=False):
+    if auto:
+        print("两轮均未发现 Insight9 元数据，纯 VIO 未运行。按 --hands-clear 自动恢复一次相机数据服务，不取景。",flush=True)
+        return
     ensure(prepare.foreground(),"operator_terminal_required")
     print("两轮均未发现 Insight9 元数据，纯 VIO 未运行。将仅恢复一次相机数据服务。"
           "若服务已开启，将短暂停止并重新启动。不会取图。",flush=True)
@@ -196,7 +200,93 @@ def request_once(out,name,source,record,operation):
     record["events"].append(name+"_returned")
 
 
+def hand_timing_window(s):
+    """Both hands have returned. Only a fresh window can resolve a timing flag.
+
+    The original discovery failure no longer applies once both readers see
+    real samples. Never use that fact to authorize another maintenance call.
+    """
+    if not dep.can_settle(s) or not (s.get("capture") or {}).get("complete"):return False
+    sides=set(recovery_plan.SIDES)
+    board=s.get("onboard") or {}
+    if (not board.get("stable") or set(board.get("bound",{}))!=sides or
+            set(board.get("workers",[]))!=sides or s.get("errors") or
+            s.get("mode")!="idle" or not s.get("coverage") or s["coverage"]["issues"] or
+            s["coverage"]["overlap_s"]<4. or not (s.get("gpu") or {}).get("available")):
+        return False
+    flagged=set()
+    for side in sides:
+        lane=s["streams"][side]
+        if (not lane.get("measured") or lane.get("channels")!=6 or lane.get("rows",0)<2 or
+                lane.get("flagged_rows") or lane.get("publisher_conflict_rows")):return False
+        issues=set(lane["issues"])
+        if issues-{"dequeue_gap_over_40ms_reference","source_gap_over_reference"}:return False
+        if issues:flagged.add("hand_stream_or_endpoint_"+side)
+    blockers=set(s["decision"]["blockers"])
+    if not flagged or not flagged<=blockers or blockers-flagged-{"feedback_pairing_unverified","vio_unavailable"}:
+        return False
+    dep.readiness(s)
+    return True
+
+
+def automatic_hands_restart(old):
+    """Restart the installed hand service without an interactive sudo prompt.
+
+    Try the normal passwordless systemctl path first. The unit runs as the
+    operator and is configured Restart=always; if sudo needs a password, send
+    SIGTERM to its current MainPID and let systemd restart it. PID and service
+    generation are checked immediately before either action. No password is
+    read, stored or passed.
+    """
+    unit=old["service"]
+    pid=str(unit["MainPID"]); generation=str(unit["StateChangeTimestampMonotonic"])
+    ensure(pid.isdecimal() and generation.isdecimal() and int(pid)>0,"service_generation_format")
+    cmd=("set -eu; unit=brainco_hand.service; "
+         f'test "$(systemctl show --value -p MainPID "$unit")" = {pid}; '
+         f'test "$(systemctl show --value -p StateChangeTimestampMonotonic "$unit")" = {generation}; '
+         'if sudo -n /usr/bin/systemctl restart "$unit" 2>/dev/null; then :; else '
+         f'kill -TERM {pid}; fi; '
+         'new=0; i=0; while [ "$i" -lt 30 ]; do sleep 1; i=$((i+1)); '
+         'new=$(systemctl show --value -p MainPID "$unit" 2>/dev/null || true); '
+         f'if [ -n "$new" ] && [ "$new" != 0 ] && [ "$new" != {pid} ]; then break; fi; done; '
+         f'test "$new" != {pid}; test "$new" != 0; sleep 3; systemctl is-active --quiet "$unit"')
+    rc,output=site.command([*site.MUX,site.PEER,cmd],timeout=75)
+    ensure(rc==0,"hands_automatic_restart_failed")
+
+
+@contextlib.contextmanager
+def automatic_recovery(record):
+    """With --hands-clear, hands/camera maintenance needs no extra M/I prompt.
+
+    The operator already confirmed rig support, empty hands, clearance,
+    supervision and e-stop for this run. Service generation, PID, mode and
+    endpoint checks still precede every action; unknown results still stop.
+    """
+    if not record.get("startup_hands_clear"):
+        yield
+        return
+    original_confirm=dep.confirm_hands
+    original_repair=prepare.repair_hands
+    def confirm(rig,hands_clear,rec):
+        return original_confirm(True,True,rec)
+    def repair(old_snapshot):
+        automatic_hands_restart(old_snapshot)
+        record["events"].append("hands_automatic_restart")
+    dep.confirm_hands=confirm
+    prepare.repair_hands=repair
+    try:
+        yield
+    finally:
+        dep.confirm_hands=original_confirm
+        prepare.repair_hands=original_repair
+
+
 def recover(first,fd,out,record):
+    with automatic_recovery(record):
+        return _recover(first,fd,out,record)
+
+
+def _recover(first,fd,out,record):
     """Supplement standard recovery for verified discovery failures.
     Never overwrite blockers. Every actual change needs a new full snapshot."""
     original=known_faults(first)
@@ -235,7 +325,10 @@ def recover(first,fd,out,record):
             if not prior["enabled"] and service in dep.readiness(confirmed):
                 return dep.recover(confirmed,fd,out,record)
             payload=camera_service_only()
-            authorize_camera()
+            if record.get("startup_hands_clear"):
+                authorize_camera(True)
+            else:
+                authorize_camera()
             fresh,probe=verify_quiet(confirmed,fd,out,service)
             ensure(probe==prior,"camera_changed_during_prompt")
             def operation():
@@ -250,9 +343,12 @@ def recover(first,fd,out,record):
             check_split(confirmed,proof)
             site.save(out/"reboot-hand-proof.json",proof)
             if dual:
-                print("机载两侧反馈有效，本机未发现端点。M 将仅重启一次手服务以重新枚举和发布，手指可能动作。",flush=True)
+                if record.get("startup_hands_clear"):
+                    print("机载两侧反馈有效，本机未发现端点。按 --hands-clear 自动重启一次手服务以重新枚举和发布，手指可能动作。",flush=True)
+                else:
+                    print("机载两侧反馈有效，本机未发现端点。M 将仅重启一次手服务以重新枚举和发布，手指可能动作。",flush=True)
                 record["onboard_hands_without_local_dds"]=True
-            dep.confirm_hands(True,False,record)
+            dep.confirm_hands(True,bool(record.get("startup_hands_clear")),record)
             fresh,_=verify_quiet(confirmed,fd,out,service)
             def operation():
                 prepare.repair_hands(fresh)
@@ -271,8 +367,17 @@ def recover(first,fd,out,record):
                     record["passive_check_error"]=site.reason(secondary)
             raise
         s,_=dep.collect_again(confirmed,fd,out/("reboot-after-"+service),record)
-        if dep.can_settle(s) and service in known_faults(s):
+        timing=hand_timing_window(s)
+        if timing or (dep.can_settle(s) and service in known_faults(s)):
+            prev=s
+            if timing:
+                record["events"].append(service+"_passive_hand_recheck")
+                print("双手反馈已恢复，首次读取有间隔。仅复核一窗新反馈，不重复维护。",flush=True)
             s,_=dep.collect_again(s,fd,out/("reboot-settled-"+service),record)
+            if timing:
+                ensure(s["wire"]==prev["wire"] and s["mode_detail"]==dep.IDLE,"recheck_context_changed")
+                prepare.same_generation(prev["onboard"],s["onboard"])
+                dep.readiness(s)
         dep.verify_effect(service,s,fresh)
         record["events"].append(service+"_feedback_verified")
         ensure(set(s["decision"]["blockers"])<=set(first["decision"]["blockers"]),

@@ -24,14 +24,23 @@ def depth(p):
     return np.array([p.records()["base"][:3,3]+[2.,0.,0.]]),dict(source="unit_test_distant_point")
 
 class Exercise(bridge.Simulated):
-    def setup(self,reposition):
+    def setup(self,reposition,retained=False):
         self.reposition=reposition
         self.inputs=json.loads(SRC.read_bytes())
         self.moves=[]
         self.ch=iter([0,3,5] if reposition else [0,5])
         self.settled=False
-        self.saved={k:bridge.rows(DATA,k) for k in PINS}
+        self.saved={k:bridge.rows(DATA,k) for k in PINS if k!="O" or self.spread_requested}
+        if retained:
+            # Measured-shape fixture only. Keep this value throughout all
+            # unloaded readbacks instead of silently straightening it at W.
+            self.retained_channel=12
+            for rows in self.saved.values():
+                for sample in rows:sample["fingers"][11]=.236
         self.active=True
+        if not self.spread_requested:
+            assert not self.spread_offered and not self.spread_verified and "O" not in self.saved
+            return
         s=self.saved["O"][0]
         p=service.new_robot(self.bundle,s)
         p.prepare()
@@ -43,7 +52,7 @@ class Exercise(bridge.Simulated):
         assert self.spread_verified
     def capture(self):
         from rsi_sim2real.minimal import static
-        assert self.frame==self.epoch and self.spread_verified and not self.issued
+        assert self.frame==self.epoch and self.spread_verified==self.spread_requested and not self.issued
         idx=next(self.ch)
         if self.frame:
             assert self.view["stale"] is True
@@ -54,6 +63,7 @@ class Exercise(bridge.Simulated):
             # Sequence advances at 1 kHz during the synthetic quiet interval,
             # so an old frame index must never be recycled after W.
             s=chain.sample(self.bundle,item,self.record.get("landing",{}).get("seq",1800)+100)
+            if self.retained_channel:s["fingers"][11]=.236
             s["mapped"]=40_000_000_000
             five=service.new_robot(self.bundle,s).walker.measured()[0]
             s["anchor"]=five if self.reposition else level_torso(five)
@@ -66,7 +76,7 @@ class Exercise(bridge.Simulated):
         p.current_environment=depth(p)[0]
         p.track_palms=p.passive_fingers=not idx
         p.frame=view["frame_id"];p.latest=view;p.command_count=self.epoch
-        self.robot=p;self.view=view;self.exposure=s;self.frame+=1
+        self.robot=p;self.view=view;self.exposure=s;self.hold_basis=s;self.frame+=1
         assert p.frame not in self.seen
         self.seen.add(p.frame)
         self.record["captures"]=self.frame
@@ -75,6 +85,12 @@ class Exercise(bridge.Simulated):
             placement=placement(view) if idx else None))
         self.last=service.public(p,view)
         return self.last
+    def current(self):
+        peer=getattr(self,"peer",None)
+        if (getattr(getattr(peer,"ref",None),"kind",None)==COMPACT and
+                peer.consumed>=len(peer.samples) and getattr(self,"_compact_end",None) is not None):
+            return dict(self._compact_end,stationary_prompt=True)
+        return self.fresh
     def dispatch(self,plan):
         k=plan.kind
         self.moves.append(k)
@@ -82,11 +98,14 @@ class Exercise(bridge.Simulated):
             _,fresh,*sensor=self.saved["O" if k==SPREAD else "A"]
         elif k in (WALK,COMPACT):
             fresh,*sensor=self.saved["W" if k==WALK else "P"]
+            if k==COMPACT:self._compact_end=sensor[-1]
             fresh=dict(fresh,stationary_prompt=True)
         elif k==GRIP:
             assert plan.raw["observation_id"]==self.view["frame_id"]==plan.frame
             assert self.frame==2+int(self.reposition)
             fresh=dict(self.exposure,seq=self.exposure["seq"]+1,mapped=40_010_000_000)
+            if self.retained_channel:
+                assert abs(plan.parts[0][1][0,11]-.236)<.001
             if self.reposition:
                 original=self.record["walk_result"]["frame_invalidated"]
                 self.record["walk_result"]["frame_invalidated"]=self.view["frame_id"]
@@ -149,12 +168,13 @@ def run(path):
     for k,d in PINS.items():assert signature(DATA/f"simulated-{k}.npz")==d
     info,program,api=binding.load(path)
     bundle=binding.verify_local()
-    for move in (False,True):
+    for move,retained,spread in ((False,False,False),(True,False,False),(False,True,False),
+                                 (True,True,False),(False,False,True),(True,True,True)):
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)
-            log=dict(spread_requested=True,track_palms=True,full_grip=True)
+            log=dict(spread_requested=spread,track_palms=True,full_grip=True)
             s=Exercise(out,bundle,log,info,None)
-            s.setup(move)
+            s.setup(move,retained)
             port=Port(out,s,program,api)
             with patch.object(service.view_tools,"view_depth",depth):
                 result=port.run()
@@ -164,7 +184,8 @@ def run(path):
                     x=json.loads(row)
                     if x.get("event")=="failure":print(x.get("detail",x))
             assert result["dispatch"]=="complete" and not result["physical_success"] and not result["program_verified"]
-            assert s.moves==([SPREAD,RAISE,COMPACT,WALK,GRIP] if move else [SPREAD,RAISE,GRIP])
+            assert s.moves==([SPREAD] if spread else [])+([RAISE,COMPACT,WALK,GRIP] if move else [RAISE,GRIP])
+            assert (out/"offer-8.json").exists()==spread
             assert s.frame==len(s.seen)==2+int(move) and result["exposures"]==s.frame
             assert result["outcome"]["reason"]=="grasp_unconfirmed"
             record=json.loads((out/"grip-readback.json").read_bytes())
@@ -175,7 +196,7 @@ def run(path):
             # Synthetic bookkeeping only. The separate hand ledger tests cover
             # the two writes, uncertain delivery and partial-pair prefixes.
             counts=[0]*9;keys=[0]*9
-            for n,kind in enumerate(s.moves,1):
+            for n,kind in enumerate(s.moves,1 if spread else 2):
                 counts[kind]=log["motion_readbacks"][str(kind)]["count"]
                 keys[kind]=n*10_000_000_000
             keys[GRIP]=65_000_000_000
@@ -187,10 +208,16 @@ def run(path):
                         reason="operator_exit",end_ns=79_000_000_000)
             digits=dict(verified_pairs=counts[GRIP],verified=True)
             summary=grip_session.summarize(log,task,native,grant,digits)
+            altered=keys.copy()
+            altered[SPREAD]=0 if spread else 10_000_000_000
+            try:grip_session.summarize(log,dict(task,motion_keys_ns=altered),native,grant,digits)
+            except ValueError:pass
+            else:raise AssertionError("O authority did not match the selected route")
             assert summary["motion_complete"] and summary["physical_acceptance"] is None
             assert not grip_session.summarize(log,task,dict(native,finger_unknown=True),grant,digits)["motion_complete"]
             assert not grip_session.summarize(log,dict(task,hold_samples=0),native,grant,digits)["motion_complete"]
             assert port.call("move_bimanual",plan_id=record["plan_id"])["dispatch"]=="none"
-            print("PASS", "walk" if move else "direct", [p["at_step"] for p in record["readbacks"]],"no contact, no device")
+            print("PASS", "O-V-A" if spread else "V-A", "walk" if move else "direct", "retained" if retained else "open",
+                  [p["at_step"] for p in record["readbacks"]],"no contact, no device")
 if __name__=="__main__":run(Path(sys.argv[1]))
 

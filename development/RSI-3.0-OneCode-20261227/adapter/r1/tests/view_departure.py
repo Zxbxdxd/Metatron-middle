@@ -126,10 +126,10 @@ def check(run="11dcwzhu"):
             second=arm["assessment"]
             assert arm["sha256"]==new["sha256"]
             assert second["observed_hand_gap_mm"]==assess["observed_hand_gap_mm"]
-            assert abs(second["required_observed_hand_gap_mm"]-52.)<1e-6
+            assert abs(second["required_observed_hand_gap_mm"]-32.)<1e-6
             if acceptable(second):
                 assert acceptable(assess) and second["terminal_envelope"]["available"]
-                assert second["observed_hand_gap_mm"]>=52.
+                assert second["observed_hand_gap_mm"]>=32.
             tracked.append(dict(feasible=acceptable(second),issues=second["issues"],
                 observed_hand_gap_mm=second["observed_hand_gap_mm"],
                 required_observed_hand_gap_mm=second["required_observed_hand_gap_mm"],

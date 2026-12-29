@@ -51,7 +51,7 @@ constexpr Ns ms=1000000, slot=2500000, period=20*ms, pose_limit=120*ms, hand_lim
 constexpr Ns hardware_age=8*ms; // upper bound of the registered G1 position interface
 constexpr Ns reserve=500000;
 constexpr double tilt=29.79*M_PI/180.;
-constexpr auto xml=R"xml(<CycloneDDS><Domain Id="any"><General><Interfaces><NetworkInterface name="g1demo0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex><Peers><Peer Address="192.0.2.10:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
+constexpr auto xml=R"xml(<CycloneDDS><Domain Id="any"><General><Interfaces><NetworkInterface name="enp130s0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex><Peers><Peer Address="192.168.123.164:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
 
 inline Ns now(){return std::chrono::duration_cast<std::chrono::nanoseconds>(
     std::chrono::steady_clock::now().time_since_epoch()).count();}
@@ -103,7 +103,7 @@ inline void timer_setup(bool pacing=false){
 inline bool online(const char* path){int value=0;return (std::ifstream(path)>>value)&&value==1;}
 inline void hardware(){
     check(online("/sys/class/power_supply/ADP0/online"),"external_power_lost");
-    check(online("/sys/class/net/g1demo0/carrier"),"G1_link_lost");
+    check(online("/sys/class/net/enp130s0/carrier"),"G1_link_lost");
 }
 template<class M> uint32_t checksum(const M& msg) {
     static_assert(sizeof(M)%4==0);

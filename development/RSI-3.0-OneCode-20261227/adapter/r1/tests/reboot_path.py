@@ -25,7 +25,8 @@ def reject(fn):
     raise AssertionError("unexpected repair permission")
 
 
-def simulate(snapshot,confirmed,after_camera,after_hands,final,*,fault=None,hand_proof=None):
+def simulate(snapshot,confirmed,after_camera,after_hands,final,*,fault=None,hand_proof=None,
+             confirm_hands=None,settled=None):
     operations=[]
     record={"events":[]}
     def invoke(act):
@@ -38,7 +39,12 @@ def simulate(snapshot,confirmed,after_camera,after_hands,final,*,fault=None,hand
             record["passive_verified"]=True
             return deepcopy(final),out
         rows={"reboot-confirm-camera":confirmed,"reboot-after-camera":after_camera,
-              "reboot-confirm-hands":after_camera,"reboot-after-hands":after_hands}
+              "reboot-confirm-hands":confirm_hands or after_camera,"reboot-after-hands":after_hands}
+        if out.name=="reboot-settled-hands":
+            assert settled is not None and operations.count("hands")==1 and "passive" not in operations
+            assert "hands_passive_hand_recheck" in record["events"]
+            invoke("passive")
+            return deepcopy(settled),out
         return deepcopy(rows[out.name]),out
     def next_step(s,fd,out,record):
         assert rr.dep.readiness(s)==("vio",)
@@ -80,7 +86,47 @@ def simulate(snapshot,confirmed,after_camera,after_hands,final,*,fault=None,hand
         return operations
 
 
+def post_boot_timing():
+    # Two distinct archived runs, linked only to test a possible clean
+    # follow-up window. No claim of recovery within the interrupted run.
+    import hashlib
+    base="s0-_h_9a3nc/"
+    before=saved(base+"before")
+    confirm=saved(base+"reboot-confirm-camera/summary")
+    camera=saved(base+"reboot-after-camera/summary")
+    hands=saved(base+"reboot-confirm-hands/summary")
+    proof=saved(base+"reboot-hand-proof")
+    interrupted=saved(base+"reboot-after-hands/summary")
+    clean=saved("s0-7rkxuzdp/before")
+    final=saved("s0-7rkxuzdp/after_vio/summary")
+    for state,rel in [(interrupted,base+"reboot-after-hands"),(clean,"s0-7rkxuzdp")]:
+        for filename,pin in state["files"].items():
+            path=DATA/("chair3-preflight-"+rel)/filename
+            assert hashlib.sha256(path.read_bytes()).hexdigest()==pin
+    assert not rr.known_faults(interrupted) and rr.dep.can_settle(interrupted)
+    assert rr.hand_timing_window(interrupted) and not rr.hand_timing_window(clean)
+    assert interrupted["streams"]["left"]["dequeue"]["above_limit"]==1
+    assert interrupted["streams"]["left"]["source"]["above_limit"]==0
+    rr.prepare.same_generation(interrupted["onboard"],clean["onboard"])
+    reject(lambda:rr.dep.verify_effect("hands",interrupted,hands["onboard"]))
+    def replay(window):
+        return simulate(before,confirm,camera,interrupted,final,hand_proof=proof,
+                        confirm_hands=hands,settled=window)
+    assert replay(clean)==["I","camera","M","hands","passive","vio"]
+    reject(lambda:replay(interrupted))
+    changed=deepcopy(clean);changed["onboard"]["service"]["MainPID"]="99999"
+    reject(lambda:replay(changed))
+    for issue in ("no_samples","invalid_channel_count","publisher_changed"):
+        bad=deepcopy(interrupted);bad["streams"]["left"]["issues"]=[issue]
+        assert not rr.hand_timing_window(bad)
+    moved=deepcopy(interrupted);moved["activity"]["body"]["samples"]=8
+    moved["decision"]=a4_gpu3.decision(moved)
+    assert not rr.hand_timing_window(moved)
+    print("PASS _h_9a3nc then 7rkxuzdp separate windows, simulated single service request, passive check, VIO next")
+
+
 def check():
+    post_boot_timing()
     before=saved("s0-4enbg_56/before")
     confirmed=saved("s0-4enbg_56/rediscovery/summary")
     hand=saved("wke8eier/summary")

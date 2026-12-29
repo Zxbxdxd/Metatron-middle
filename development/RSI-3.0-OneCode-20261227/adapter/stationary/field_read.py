@@ -16,8 +16,8 @@ ROOT = HERE.parents[3]
 STORE = ROOT / "data/hardware"
 KIT = STORE / "chair3-link-20261227-W1Dz8hky"
 LOCK = STORE / "put_cup-20261217/metatron/operator.lock"
-NIC = "g1demo0"
-PEER = "192.0.2.10"
+NIC = "enp130s0"
+PEER = "192.168.123.164"
 READER = KIT / "states"
 PINS = {
     READER: "248fcd097e43d47042eb85dc0ebe1c474e3c7f4e29307f94f97c2f24984dd12e",
@@ -55,7 +55,7 @@ def verify_wire(info, route):
     addr, = row["addr_info"]
     link, = route
     need(row["ifname"] == NIC and {"LOWER_UP", "UP", "MULTICAST"} <= set(row["flags"])
-         and addr["local"] in ("192.0.2.98", "192.0.2.99") and addr["prefixlen"] == 24
+         and addr["local"] in ("192.168.123.98", "192.168.123.99") and addr["prefixlen"] == 24
          and not any(addr.get(flag) for flag in ("tentative", "dadfailed", "deprecated")), "wire address/link")
     need(link["dev"] == NIC and link["dst"] == PEER and not link.get("gateway")
          and link.get("prefsrc") == addr["local"], "not a direct G1 route")

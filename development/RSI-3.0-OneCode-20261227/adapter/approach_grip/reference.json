@@ -1,0 +1,456 @@
+{
+  "closed": "f03c112cafa070ebe1a344e288f81918b75ef75396fe9dced13024a6042eecb2",
+  "comparison": {
+    "changed_dependencies": [],
+    "differences": [],
+    "full_program_compared": true,
+    "input_executed": false,
+    "match_supplied_fields": true,
+    "motion_authorized": false,
+    "received_fields": [
+      "chair_push.py",
+      "onecode.json",
+      "tools.json"
+    ],
+    "received_program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+    "reference_program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a"
+  },
+  "control_acquired": false,
+  "field_handover_verified": false,
+  "fixture_only": true,
+  "hardware_ready": false,
+  "negative_replays": {
+    "lost_grip_ack": {
+      "dispatch": "unknown",
+      "entries": 5,
+      "host": "failed",
+      "host_failure": "cell_exception",
+      "outcome": null,
+      "physical_commands": 0,
+      "reason": "ConnectionError: recording_ended_before_ack",
+      "recorded_exposures": 2,
+      "status": "unknown",
+      "tool": "move_bimanual"
+    },
+    "other_owner": {
+      "dispatch": "none",
+      "entries": 4,
+      "host": "failed",
+      "host_failure": "cell_exception",
+      "outcome": null,
+      "physical_commands": 0,
+      "reason": "ownership_conflict",
+      "recorded_exposures": 2,
+      "status": "locked",
+      "tool": "move_bimanual"
+    },
+    "refuse_grip": {
+      "dispatch": "none",
+      "entries": 4,
+      "host": "failed",
+      "host_failure": "cell_exception",
+      "outcome": null,
+      "physical_commands": 0,
+      "reason": "confirmation_missing_or_expired",
+      "recorded_exposures": 2,
+      "status": "declined",
+      "tool": "move_bimanual"
+    },
+    "refuse_stance": {
+      "dispatch": "none",
+      "entries": 1,
+      "host": "failed",
+      "host_failure": "cell_exception",
+      "outcome": null,
+      "physical_commands": 0,
+      "reason": "confirmation_missing_or_expired",
+      "recorded_exposures": 1,
+      "status": "declined",
+      "tool": "change_stance"
+    },
+    "stale_grip": {
+      "dispatch": "none",
+      "entries": 4,
+      "host": "failed",
+      "host_failure": "cell_exception",
+      "outcome": null,
+      "physical_commands": 0,
+      "reason": "stale_feedback",
+      "recorded_exposures": 2,
+      "status": "locked",
+      "tool": "move_bimanual"
+    },
+    "unsynced_stance": {
+      "dispatch": "none",
+      "entries": 1,
+      "host": "failed",
+      "host_failure": "cell_exception",
+      "outcome": null,
+      "physical_commands": 0,
+      "reason": "clock_unsynchronized",
+      "recorded_exposures": 1,
+      "status": "locked",
+      "tool": "change_stance"
+    }
+  },
+  "new_exposures": 0,
+  "offline_prefix_matches": true,
+  "package_checks": [
+    "directory_zip_equivalent",
+    "json",
+    "source_only",
+    "controller_change",
+    "tool_change",
+    "cell_change"
+  ],
+  "physical_commands": 0,
+  "physical_success": null,
+  "reference_run": "r3-c0006-13316",
+  "schema": "chair3-approach-grip-offline/1",
+  "simulation": {
+    "before_push_tick": 1681,
+    "independent_grip_audit": true,
+    "motor_rows_examined": 13448,
+    "phases": [
+      {
+        "both_loaded": 1200,
+        "both_opposed": 0,
+        "end_s": 3.0,
+        "first_s": 0.0,
+        "first_tick": 0,
+        "minimum_n": [
+          82.33140394007265,
+          140.5808955085934
+        ],
+        "minimum_sum_n": 263.09148112737444,
+        "motor_rows": 1200,
+        "phase": "initialize",
+        "stop_tick_exclusive": 150
+      },
+      {
+        "both_loaded": 2248,
+        "both_opposed": 0,
+        "end_s": 8.62,
+        "first_s": 3.0,
+        "first_tick": 150,
+        "minimum_n": [
+          150.24143224917677,
+          197.63636699413152
+        ],
+        "minimum_sum_n": 348.7640462097852,
+        "motor_rows": 2248,
+        "phase": "compute/observe",
+        "stop_tick_exclusive": 431
+      },
+      {
+        "both_loaded": 24,
+        "both_opposed": 0,
+        "end_s": 8.68,
+        "first_s": 8.62,
+        "first_tick": 431,
+        "minimum_n": [
+          150.23743256319085,
+          198.52532037641797
+        ],
+        "minimum_sum_n": 348.7665097336509,
+        "motor_rows": 24,
+        "phase": "compute/depth_clearance",
+        "stop_tick_exclusive": 434
+      },
+      {
+        "both_loaded": 1098,
+        "both_opposed": 0,
+        "end_s": 11.72,
+        "first_s": 8.68,
+        "first_tick": 434,
+        "minimum_n": [
+          0.0,
+          0.0
+        ],
+        "minimum_sum_n": 107.13299748928844,
+        "motor_rows": 1216,
+        "phase": "change_stance",
+        "stop_tick_exclusive": 586
+      },
+      {
+        "both_loaded": 272,
+        "both_opposed": 0,
+        "end_s": 12.4,
+        "first_s": 11.72,
+        "first_tick": 586,
+        "minimum_n": [
+          174.2916781777342,
+          146.67094015447887
+        ],
+        "minimum_sum_n": 343.4766294971116,
+        "motor_rows": 272,
+        "phase": "stance_settle",
+        "stop_tick_exclusive": 620
+      },
+      {
+        "both_loaded": 592,
+        "both_opposed": 0,
+        "end_s": 13.88,
+        "first_s": 12.4,
+        "first_tick": 620,
+        "minimum_n": [
+          180.74552705423935,
+          164.94783458268822
+        ],
+        "minimum_sum_n": 348.5554657779011,
+        "motor_rows": 592,
+        "phase": "compute/observe",
+        "stop_tick_exclusive": 694
+      },
+      {
+        "both_loaded": 24,
+        "both_opposed": 0,
+        "end_s": 13.94,
+        "first_s": 13.88,
+        "first_tick": 694,
+        "minimum_n": [
+          183.53293497880617,
+          165.09787154888437
+        ],
+        "minimum_sum_n": 348.6416067114129,
+        "motor_rows": 24,
+        "phase": "compute/depth_clearance",
+        "stop_tick_exclusive": 697
+      },
+      {
+        "both_loaded": 2336,
+        "both_opposed": 0,
+        "end_s": 19.78,
+        "first_s": 13.94,
+        "first_tick": 697,
+        "minimum_n": [
+          183.54865354136297,
+          164.80295511132954
+        ],
+        "minimum_sum_n": 348.6452883341883,
+        "motor_rows": 2336,
+        "phase": "compute/generate",
+        "stop_tick_exclusive": 989
+      },
+      {
+        "both_loaded": 1288,
+        "both_opposed": 0,
+        "end_s": 23.0,
+        "first_s": 19.78,
+        "first_tick": 989,
+        "minimum_n": [
+          183.93832853645557,
+          164.8010618369784
+        ],
+        "minimum_sum_n": 348.7658759044872,
+        "motor_rows": 1288,
+        "phase": "compute/preview",
+        "stop_tick_exclusive": 1150
+      },
+      {
+        "both_loaded": 1272,
+        "both_opposed": 0,
+        "end_s": 26.18,
+        "first_s": 23.0,
+        "first_tick": 1150,
+        "minimum_n": [
+          183.9640557158811,
+          164.78002857543643
+        ],
+        "minimum_sum_n": 348.7663231230293,
+        "motor_rows": 1272,
+        "phase": "compute/plan",
+        "stop_tick_exclusive": 1309
+      },
+      {
+        "both_loaded": 1088,
+        "both_opposed": 0,
+        "end_s": 28.9,
+        "first_s": 26.18,
+        "first_tick": 1309,
+        "minimum_n": [
+          175.61686544300005,
+          139.98991591235483
+        ],
+        "minimum_sum_n": 346.2948189907289,
+        "motor_rows": 1088,
+        "phase": "raise",
+        "stop_tick_exclusive": 1445
+      },
+      {
+        "both_loaded": 944,
+        "both_opposed": 0,
+        "end_s": 31.26,
+        "first_s": 28.9,
+        "first_tick": 1445,
+        "minimum_n": [
+          199.3007747706316,
+          137.9083512075176
+        ],
+        "minimum_sum_n": 346.692010576545,
+        "motor_rows": 944,
+        "phase": "over",
+        "stop_tick_exclusive": 1563
+      },
+      {
+        "both_loaded": 544,
+        "both_opposed": 0,
+        "end_s": 32.62,
+        "first_s": 31.26,
+        "first_tick": 1563,
+        "minimum_n": [
+          200.69035550343054,
+          139.3849979602818
+        ],
+        "minimum_sum_n": 346.25598572170276,
+        "motor_rows": 544,
+        "phase": "lower",
+        "stop_tick_exclusive": 1631
+      },
+      {
+        "both_loaded": 256,
+        "both_opposed": 56,
+        "end_s": 33.26,
+        "first_s": 32.62,
+        "first_tick": 1631,
+        "minimum_n": [
+          201.62367565775074,
+          137.74138591448354
+        ],
+        "minimum_sum_n": 342.89080885661997,
+        "motor_rows": 256,
+        "phase": "grip",
+        "stop_tick_exclusive": 1663
+      },
+      {
+        "both_loaded": 144,
+        "both_opposed": 144,
+        "end_s": 33.62,
+        "first_s": 33.26,
+        "first_tick": 1663,
+        "minimum_n": [
+          202.26253996280644,
+          137.31796000189814
+        ],
+        "minimum_sum_n": 343.2654440196908,
+        "motor_rows": 144,
+        "phase": "secure",
+        "stop_tick_exclusive": 1681
+      }
+    ],
+    "post_stance_both_loaded_rows": 8760,
+    "real_grip": null,
+    "real_support": null,
+    "source": "sealed simulation only",
+    "stop_t_exclusive_s": 33.62
+  },
+  "unchanged_program": {
+    "boundary": {
+      "dispatch": "none",
+      "entries": 5,
+      "host": "failed",
+      "host_failure": "cell_postcondition",
+      "outcome": {
+        "phase": "push",
+        "reason": "confirmation_missing_or_expired",
+        "status": "blocked"
+      },
+      "physical_commands": 0,
+      "reason": "confirmation_missing_or_expired",
+      "recorded_exposures": 2,
+      "status": "declined",
+      "tool": "push_bimanual"
+    },
+    "calibration_qualified": false,
+    "distinct_frames": [
+      "bad32b2931f748ece8606ad9cbd18e2e013bffafac824baaaad559bc16b9ae78",
+      "1c77dc776d4377e5a8e8a27528cf852e392ef284a6eba54282e19a44e5966b09"
+    ],
+    "entries": [
+      {
+        "after": 0,
+        "confirmed_in_fixture": null,
+        "native_ack": null,
+        "recorded_reply": "bda6b516562162cc5fc17ef521850a5c8c1565ab68e9fd16a90784db72409bb6",
+        "request": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "tool": "observe"
+      },
+      {
+        "after": 1,
+        "confirmed_in_fixture": true,
+        "native_ack": null,
+        "recorded_reply": "e8b2fb862780fb7ee4fcff0d3b4110b57bab1c531f5645b407bcfd34e84f698d",
+        "request": "46ef96beb2c03890d94448f026713881c100a2233ed8cc70954226c183a8b4d1",
+        "sequence": 2,
+        "tool": "change_stance"
+      },
+      {
+        "after": 1,
+        "confirmed_in_fixture": null,
+        "native_ack": null,
+        "recorded_reply": "d5ade3249e701a59d3cce1b20337e0e4e66adfe0d9c753835c4a143c77b6bd09",
+        "request": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 3,
+        "tool": "observe"
+      },
+      {
+        "after": 1,
+        "confirmed_in_fixture": null,
+        "native_ack": null,
+        "recorded_reply": "f8e1aa5ce9c179135dfb53c3d993b5c8f4fd8c89261be2739b96930348a5addd",
+        "request": "cf0d0d44186f3e636af3d6f7954449937aa6780ac2ca3e08577001bfee521fee",
+        "sequence": 4,
+        "tool": "preview_bimanual"
+      },
+      {
+        "after": 2,
+        "confirmed_in_fixture": true,
+        "native_ack": null,
+        "recorded_reply": "3db56b5b2e5fc4d8276ccbc68ee831109b82ec4042bec03822704070e01fbbc7",
+        "request": "18f0c05eb9727219da0678ef4320d878da2613aea333c70f83dbed5084527e19",
+        "sequence": 5,
+        "tool": "move_bimanual"
+      }
+    ],
+    "plan_consumed_once": "63c4c10b404a0c6e3c103174eee1aa84ee77771056bf281a50d13f7cab1a9537",
+    "preview": {
+      "capture_margin_mm": 85.029,
+      "com_margin_mm": 85.029,
+      "feasible": true,
+      "max_tilt_deg": 13.467
+    },
+    "recorded_tracking": {
+      "available": true,
+      "left": {
+        "deg": 0.657,
+        "mm": 2.703
+      },
+      "right": {
+        "deg": 1.709,
+        "mm": 7.059
+      },
+      "right_in_left": {
+        "deg": 2.298,
+        "mm": 4.592
+      },
+      "source": "command_vs_encoder_fk"
+    },
+    "stance": {
+      "actual_xy_m": [
+        0.13446505233881448,
+        0.10430190761814846
+      ],
+      "actual_yaw_rad": 0.08618592046762252,
+      "max_abs_dq": 0.04422470666419548,
+      "request": {
+        "xy_m": [
+          0.1084,
+          0.13908
+        ],
+        "yaw_rad": 0.0712909336060186
+      },
+      "settled_s": 0.68
+    }
+  }
+}

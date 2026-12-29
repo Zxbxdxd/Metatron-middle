@@ -11,7 +11,7 @@ sdk="$root/data/unitree/sdk2"
 mj="$root/data/validation/rsi-compact-20261224/sim-deps/mujoco"
 lib="$root/data/hardware/ws2-import/runtime"
 model="$mt/robot.xml"
-gpu="GPU-00000000-0000-0000-0000-000000000001"
+gpu="GPU-54a39c9d-2093-b4e2-5b9e-ba9206d29bee"
 out=$(mktemp -d "$rt/.build-XXXXXXXX")
 trap 'rm -f -- "$out/trial_ik_backend.hpp" "$out/trial_ik_backend.cpp" "$out/teleop-owner"; rmdir "$out"' EXIT
 python3 -IB "$src/prepare_ik.py" "$n" "$out"

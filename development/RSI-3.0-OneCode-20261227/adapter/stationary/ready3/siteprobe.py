@@ -20,7 +20,7 @@ STATION, PROJECT, ROOT = HERE.parent, HERE.parents[2], HERE.parents[4]
 LAB = ROOT / "data/hardware/put_cup-20261217"
 METATRON = LAB / "metatron"
 SOCKET = LAB / "cache/ssh/g1-observe"
-PEER = "robot@192.0.2.10"
+PEER = "unitree@192.168.123.164"
 INSPECT = HERE / "bin/inspect"
 RECEIVER = HERE / "bin/states"
 POSE = ROOT / "hardware/walk_vio/pose_node.py"
@@ -31,7 +31,7 @@ GRAPH = "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344"
 PROGRAM = "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a"
 CONTROL = "c2f9d3ccf0e76ab9aaf5a3ec2bb2e0dec03a0ee7e6e9a1d49b09c2b19af3f4e2"
 ENV = dict(PATH="/usr/sbin:/usr/bin:/sbin:/bin", LC_ALL="C", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
-SSH = ["/usr/bin/ssh","-T","-B","g1demo0","-S",str(SOCKET),"-o","ClearAllForwardings=yes",
+SSH = ["/usr/bin/ssh","-T","-B","enp130s0","-S",str(SOCKET),"-o","ClearAllForwardings=yes",
        "-o","ForwardAgent=no","-o","StrictHostKeyChecking=yes","-o","UpdateHostKeys=no",
        "-o","ConnectTimeout=7","-o","PermitLocalCommand=no","-o","ControlMaster=no"]
 MUX = [*SSH,"-o","BatchMode=yes","-o","ProxyCommand=/bin/false"]
@@ -140,7 +140,7 @@ def a4():
     # Use only the project's existing SSH configuration. Never read or log the key.
     sys.path.extend(str(ROOT/p) for p in ("src","extensions","data/validation/rsi-compact-20261224/agent-deps"))
     from rsi_chair_mobile.launch import SSH as connection
-    d.ensure(connection[-1] == "vision@compute.invalid" and "22000" in connection, "A4_binding")
+    d.ensure(connection[-1] == "root@119.147.202.176" and "47129" in connection, "A4_binding")
     argv = ["/usr/bin/ssh", "-o", "ForwardAgent=no", "-o", "ClearAllForwardings=yes",
             "-o", "PermitLocalCommand=no", *connection[1:]]
     rc, output = command([*argv, "nvidia-smi -i 4 --query-gpu=uuid,memory.free,utilization.gpu "

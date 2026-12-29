@@ -20,7 +20,7 @@ from preflight import site,meta,ensure
 import prepare
 import run_custody
 
-GPU="GPU-00000000-0000-0000-0000-000000000001"
+GPU="GPU-54a39c9d-2093-b4e2-5b9e-ba9206d29bee"
 GPU_LOCK=site.LAB/"vision"/(GPU+".lock")
 PENDING=site.ROOT/"data/hardware/g0001-owner-unreconciled"
 TRACE=struct.Struct("<13q87d87f4x7d")

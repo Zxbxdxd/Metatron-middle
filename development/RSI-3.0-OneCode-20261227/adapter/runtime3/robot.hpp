@@ -36,11 +36,29 @@ struct Projection {
     }
     ~Projection(){mj_deleteData(d);mj_deleteModel(m);}
     Projection(const Projection&)=delete;
-    void fk(const Sample& f,const Row& q){
+    void kinematics(const Sample& f,const Row& q){
         std::fill_n(d->qpos,3,0.);
         std::copy_n(f.imu.data(),4,d->qpos+3);
         std::copy(q.begin(),q.end(),d->qpos+7);
         mj_kinematics(m,d);
+    }
+    double max_tilt_deg(const Sample& f,const Row& q){
+        kinematics(f,q);
+        double result=0;
+        for(int b:{pelvis,torso})
+            result=std::max(result,std::acos(std::clamp(d->xmat[9*b+8],-1.,1.))*180./M_PI);
+        return result;
+    }
+    bool tilt_ok(const Sample& f,const Row& q,double* torso_deg=nullptr,double* pelvis_deg=nullptr){
+        kinematics(f,q);
+        const double p=std::acos(std::clamp(d->xmat[9*pelvis+8],-1.,1.))*180./M_PI;
+        const double t=std::acos(std::clamp(d->xmat[9*torso+8],-1.,1.))*180./M_PI;
+        if(torso_deg)*torso_deg=t;
+        if(pelvis_deg)*pelvis_deg=p;
+        return p<=tilt*180./M_PI && t<=tilt*180./M_PI;
+    }
+    void fk(const Sample& f,const Row& q){
+        kinematics(f,q);
         for(int b:{pelvis,torso})check(d->xmat[9*b+8]>std::cos(tilt),"hardware_angle_protection");
     }
     void anchor(const Sample& s,const Pose& p){

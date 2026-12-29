@@ -10,7 +10,7 @@ HAND_LIMIT = 40_000_000
 POSE_LIMIT = 120_000_000
 GAP = 80_000_000
 BODY_PERIOD = 2_500_000
-GPU4 = "GPU-00000000-0000-0000-0000-000000000003"
+GPU4 = "GPU-0963d349-c85e-a0e5-3615-a16a7b2513f7"
 VIO_LAUNCHER = "1cdee018c4e24eada403e066ff8591d61aad86c2947d902892a37e841ecc325b"
 
 
@@ -206,6 +206,25 @@ def vio_absent(pose, h):
             and h.get("vio_launcher_present") is True and h.get("vio_launcher_sha256")==VIO_LAUNCHER)
 
 
+VIO_ABSENT_ISSUES = {"no_publisher", "short_stream", "no_frames"}
+VIO_DEGRADED_ISSUES = {"gap", "stale", "short_stream", "VIO_end_gap", "nonadvancing_mapped_time"}
+
+
+def vio_restartable(pose, h):
+    """Pure VIO is a passive data service. A verified launcher may be restarted
+    once when the actual pose stream is absent or degraded, regardless of a
+    stale/optimistic status file. Keep reader/parser faults and identity drift
+    out of automatic repair."""
+    if not (h.get("vio_launcher_present") is True and
+            h.get("vio_launcher_sha256") == VIO_LAUNCHER):
+        return False
+    issues = set(pose.get("issues", ()))
+    frames = pose.get("frames", 0)
+    if frames == 0:
+        return bool(issues) and issues <= VIO_ABSENT_ISSUES
+    return bool(issues) and issues <= VIO_DEGRADED_ISSUES
+
+
 def decide(snapshot):
     """A missing writer is distinct from a live writer with stale readings. No repairs on ambiguous failures."""
     errors = list(snapshot.get("errors", {}))
@@ -295,7 +314,7 @@ def decide(snapshot):
     pose = snapshot.get("vio") or {}
     if pose.get("issues") or not pose.get("frames"):
         errors.append("vio_unavailable")
-        if vio_absent(pose,h):
+        if vio_restartable(pose,h):
             repairs.append("vio")
     if not (snapshot.get("pairing") or {}).get("full"):
         errors.append("feedback_pairing_unverified")

@@ -46,7 +46,7 @@ def inspect():
         usb=next((k for k in item.parents if (k/"idVendor").exists()),None)
         if usb and (usb/"idVendor").read_text().strip()=="0403" and (usb/"idProduct").read_text().strip()=="6011":
             ports[node.name]=dict(path=usb.name,service_open=None if fds is None else node.name in fds)
-    root=Path("/home/robot/G1-LioNav_visual")
+    root=Path("/home/unitree/G1-LioNav_visual")
     current=root/"visual_rolling_experiment/runs/current"
     launcher=root/"launch_pure_vio.sh"
     status=current/"pure_vio_status.json"

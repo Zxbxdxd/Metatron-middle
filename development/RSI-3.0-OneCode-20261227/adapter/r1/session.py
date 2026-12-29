@@ -1,8 +1,8 @@
 """One short-lived resident vision lease per observation and one S0 instance per run."""
 from common import *
-from ready_service import Service,feedback,report,CONFIRM_NS
+from ready_service import Service,feedback,report,CONFIRM_NS,VIEW_START_VERSION,MAX_COMMON_M,SUPPORT_VERSION
 from port import Port
-from resident_vision import Once
+import resident_vision
 from reference import PROMPT_BYTES, START_PROFILE, startup_binding
 import field_mount
 import terminal_feedback as terminal
@@ -14,7 +14,16 @@ import hashlib
 def verify_opening(opening):
     """Separate an already-open observation from an actual actuator cycle."""
     rows=opening["trace"]
-    skip=opening.get("already_open",False)
+    retained=opening.get("retained_channel",0)
+    ensure(type(retained) is int and retained in (0,6,12) and
+           (not retained or (opening.get("allow_rest") is True and not opening.get("already_open"))),
+           "retained_channel_scope")
+    mixed=opening.get("passive_during_drive",0)
+    ensure(type(mixed) is int and mixed in (0,6,12) and
+           (not mixed or (opening.get("allow_rest") is True and opening.get("drive_needed") is True and
+            not opening["already_open"] and "observation" in opening and
+            retained==(mixed if opening["verified"] else 0))),"mixed_rest_scope")
+    skip=opening.get("already_open",False) or bool(retained and not mixed)
     if "observation" in opening and (opening["verified"] or opening["attempted"]):
         samples=opening["observation"]
         ensure(opening["enabled"] and 2<=len(samples)<=512 and
@@ -29,15 +38,31 @@ def verify_opening(opening):
                and np.all((0<=digits)&(digits<=1)) and np.max(abs(digits-digits[0]))<=.08,
                "opening_observation_coverage")
         if skip:
+            if retained:
+                little=digits[:,retained-1]
+                ensure(little.min()>.08 and little.max()<=.25 and np.ptp(little)<=.015 and
+                       np.delete(digits,retained-1,axis=1).max()<=.08,"invalid_retained_pose")
+            else:
+                ensure(digits.max()<=.08,"invalid_open_pose")
             ensure(opening["verified"] and not opening["unknown"] and not rows and
                    opening["attempted"]==opening["returned"]==opening["pairs"]==
                    opening["first_ns"]==opening["last_ns"]==0 and
-                   digits.max()<=.08 and opening["checked_ns"]>=times[-1].max() and
+                   opening["checked_ns"]>=times[-1].max() and
                    np.array_equal(opening["start"],digits[0]) and np.array_equal(opening["end"],digits[-1]),
                    "opening_skip_evidence")
             return
         ensure(np.any(digits.min(axis=0)>.08) and opening["first_ns"]>=times[-1].max(),
                "unnecessary_opening_command")
+        if mixed:
+            axis=mixed-1
+            little=digits[:,axis]
+            initial=np.asarray(opening["start"],float)
+            other=5 if axis==11 else 11
+            ensure(little.min()>.08 and np.ptp(little)<=.015 and digits.max()<=.25 and
+                   digits[:,other].max()<=.08 and np.any(np.delete(digits,axis,axis=1).min(axis=0)>.08)
+                   and initial.shape==(12,) and 0<=initial.min() and initial.max()<=.25 and
+                   initial[other]<=.08 and .08<initial[axis] and abs(initial[axis]-little[-1])<=.015,
+                   "invalid_mixed_start")
     ensure(not skip,"invalid_opening_skip")
     ensure(len(rows)<=501 and len(rows) in (opening["pairs"],opening["pairs"]+1),"opening_rows")
     previous=np.asarray(opening["start"],float)
@@ -50,8 +75,13 @@ def verify_opening(opening):
         target=np.asarray(row["target"],float)
         ensure(seq<row["seq"] and len(samples)==2 and end<min(samples) and
                q.shape==target.shape==previous.shape==(12,) and np.all((0<=q)&(q<=1)) and
-               np.all(abs(q-previous)<=.08) and np.array_equal(target,np.maximum(0,np.minimum(q,previous-.004))),
+               np.all(abs(q-previous)<=.08),
                "opening_command_mismatch")
+        expected=np.maximum(0,np.minimum(q,previous-.004))
+        if mixed:
+            ensure(.08<q[axis]<=.25 and abs(q[axis]-initial[axis])<=.015,"mixed_pose_changed")
+            expected[axis]=min(q[axis],previous[axis])
+        ensure(np.array_equal(target,expected),"opening_command_mismatch")
         attempts+=int(left!=0)+int(right!=0)
         returns+=int(a!=0)+int(b!=0)
         if i<opening["pairs"]:
@@ -60,8 +90,35 @@ def verify_opening(opening):
         previous,seq,end=target,row["seq"],b
     ensure(attempts==opening["attempted"] and returns==opening["returned"],"opening_write_count")
     if opening["verified"]:
+        if mixed:
+            final=np.asarray(opening["end"],float)
+            ensure(final.shape==(12,) and final.min()>=0 and np.delete(final,axis).max()<=.08 and
+                   .08<final[axis]<=.25 and abs(final[axis]-initial[axis])<=.015,
+                   "mixed_rest_final")
+        commanded=np.delete(previous,mixed-1) if mixed else previous
         ensure(rows and len(rows)==opening["pairs"] and end==opening["last_ns"] and
-               not previous.any() and opening["checked_ns"]-end>=200_000_000,"opening_final_feedback")
+               not opening["unknown"] and np.array_equal(previous,opening["target"]) and
+               not commanded.any() and opening["checked_ns"]-end>=200_000_000,"opening_final_feedback")
+
+def check_lift_receipt(record,data,proof,origin):
+    """Bind real approval to the same exposure, measured start and accepted key."""
+    item=record["lift_plans"][-1]
+    sensor=item["start"]
+    auth=data["lift_start"]
+    delta=float(np.linalg.norm(np.subtract(origin["root"],sensor["root"])))
+    from ready_service import same_pose
+    baseline={k:np.asarray(sensor[k]) for k in ("q","imu","root","fingers")}
+    actual={k:np.asarray(origin[k]) for k in baseline}
+    ensure(proof["yaw_mask"]==item["yaw_mask"]==auth["yaw_mask"] and
+           same_pose(actual,baseline,lift=True,yaw_mask=item["yaw_mask"],translation=item["common_m"]),
+           "lift_origin_mismatch")
+    ensure(proof["view_start_version"]==item["version"]==VIEW_START_VERSION and
+           proof["start_binding"]==digest(item) and proof["reference_sha256"]==item["reference_sha256"] and
+           proof["frame"]==item["frame"]==record["views"][0]["frame_id"] and
+           record["views"][0]["exposure_seq"]==item["exposure_seq"]<sensor["seq"]==proof["preview_seq"]<origin["seq"]
+           and .005<=item["common_m"]==proof["common_m"]==auth["room_m"]<=MAX_COMMON_M
+           and delta<=item["common_m"]+1e-9 and abs(delta-auth["translation_at_key_m"])<=1e-9
+           and 0<=auth["local_fk_at_key_m"]<=.010 and not item["issues"],"unbound_lift_start")
 
 def stop_worker(proc):
     if proc.poll() is None:
@@ -74,7 +131,7 @@ def stop_worker(proc):
 
 class Entry:
     def __init__(self,bundle,package,program,tools,*,spread=False,track_palms=False,to_view=False,hands_clear=False,full_grip=False):
-        ensure(not full_grip or (spread and track_palms and not to_view),"inconsistent_full_grip_scope")
+        ensure(not full_grip or (track_palms and not to_view),"inconsistent_full_grip_scope")
         self.full_grip=full_grip
         self.spread=spread
         self.track_palms=track_palms
@@ -83,7 +140,7 @@ class Entry:
         self.bundle=bundle
         self.package,self.program,self.tools=package,program,tools
         self.completed=False
-        self.worker=None
+        self.vision_ready=False
         self.reference=None
 
     def warm_reference(self,stack,out,record):
@@ -130,6 +187,7 @@ class Entry:
         self.out,self.record,self.standby=out,record,standby
         self.stack=stack
         self.record.update(controller_mode="R1-direct-pose",gait="FK11",support_input="kinematic-feedback/1",
+            view_start_version=VIEW_START_VERSION,support_version=SUPPORT_VERSION,
             operator_scope="feet_bearing_fall_arrest",capture_attempts=0,task_acceptance=None,
             physical_acceptance=None,calibration_qualified=False,automatic_action_retries=0)
         if standby:return
@@ -137,16 +195,16 @@ class Entry:
         self.first=out/"frame-1"
         self.first.mkdir(mode=0o700)
         print("每次 V 只取该状态的一对 RGB-D。不同状态各用一次视觉会话，复用已加载的模型。",flush=True)
-        self.worker=Once(self.first)
-        self.worker.__enter__()
-        stack.callback(self.release)
-        self.service=Service(out,self.bundle,record,self.package,self.worker)
+        # Both model readiness and the first transport handshake precede
+        # native launch. The camera still belongs to the explicit V event.
+        vision=resident_vision.control("start")
+        ensure(vision["running"] and not vision["busy"] and vision["resource"]["available"],
+               "vision_not_ready")
+        record["vision_preflight"]={key:vision[key] for key in ("version","pid","workers","reused")}
+        self.service=Service(out,self.bundle,record,self.package,None)
+        self.service.reserve_first_view(stack,vision)
+        self.vision_ready=True
         self.port=Port(out,self.service,self.program,self.tools)
-
-    def release(self):
-        if self.worker is not None and self.worker.proc is not None:
-            self.worker.__exit__(RuntimeError,None,None)
-            self.worker.proc=None
 
     def serve(self,args,fds,env):
         import prepare
@@ -162,7 +220,8 @@ class Entry:
             else:
                 ensure(self.record.get("reference_ready") and self.reference is not None,"missing_prepared_reference")
                 actor,inference,ctrl=self.reference
-                ensure(self.worker.proc.poll() is None and actor.poll() is None,"session_not_ready")
+                ensure(self.vision_ready and actor.poll() is None,"session_not_ready")
+                self.service.check_first_view()
             ensure(prepare.foreground(),"operator_terminal_required")
             extra=(events.fileno(),sync.fileno(),inference.fileno())
             if self.spread:
@@ -177,6 +236,7 @@ class Entry:
             if self.hands_clear:
                 ensure(self.record.get("startup_hands_clear") is True and not self.standby and
                        args[1].startswith("--feet"),"unauthorized_startup_hand_open")
+                if self.full_grip or self.to_view:args[1]+="-measured"
                 args[1]+="-open"
             child=sp.Popen([*args,*map(str,extra)],env=env,pass_fds=(*fds,*extra))
             for channel_end in (events,sync,inference):channel_end.close()
@@ -211,8 +271,6 @@ class Entry:
                 if child.poll() is None and self.record.get("tool_error") not in (
                         "invalid_or_closed_channel","private_stream_closed"):
                     report("任务程序已返回，宿主仍在运行。先核实支撑，确认吊架已重新承托全重、椅子已固定、双手安全交还后按 X 退出。")
-                try:self.release()
-                except Exception as exc:self.record["lease_error"]=site.reason(exc)
                 while child.poll() is None:
                     try:child.wait()
                     except KeyboardInterrupt:continue
@@ -227,7 +285,12 @@ class Entry:
                and (not opening["attempted"] or (self.hands_clear and not self.standby and
                     data["hand_writers_created"] and (self.out/"open-hands.intent").is_file())),
                "opening_scope")
-        if opening["already_open"]:
+        ensure(opening["allow_rest"] is (self.hands_clear and (self.to_view or self.full_grip)),
+               "unexpected_measured_hand_scope")
+        if "initialization" in self.record:
+            ensure(opening["retained_channel"]==self.record["initialization"]["retained_channel"],
+                   "hand_shape_binding")
+        if opening["already_open"] or (opening["retained_channel"] and not opening.get("passive_during_drive")):
             ensure(self.hands_clear and not self.standby and not (self.out/"open-hands.intent").exists()
                    and not (self.to_view and data["hand_writers_created"])
                    and (not m["prompt_ns"] or opening["checked_ns"]<m["prompt_ns"]),"opening_skip_scope")
@@ -235,15 +298,16 @@ class Entry:
             ensure(self.hands_clear and not opening["unknown"] and opening["attempted"]==opening["returned"]
                    and opening["returned"]==2*opening["pairs"]>0 and
                    0<opening["first_ns"]<=opening["last_ns"]<opening["checked_ns"] and
-                   len(opening["end"])==len(opening["target"])==12 and not any(opening["target"]) and
-                   max(opening["end"])<=.08 and min(opening["end"])>=0 and
+                   len(opening["end"])==len(opening["target"])==12 and
+                   all(0<=q<=.08 for j,q in enumerate(opening["end"],1) if j!=opening["retained_channel"]) and
                    (not m["prompt_ns"] or opening["checked_ns"]<m["prompt_ns"]),"opening_readback")
         ensure(not (self.hands_clear and m["key_S_ns"]) or opening["verified"],"opening_before_S")
         verify_opening(opening)
         self.record["startup_open"]={k:v for k,v in opening.items() if k not in ("trace","observation")}
         if self.hands_clear:site.save(self.out/"opening.json",opening)
         ensure(data["schema"]=="rsi3-r1-field/1" and data["physical_acceptance"] is None and
-               m["mode"]=="R1-FK11" and data["finger_returns"]+opening["returned"]==m["finger_writes"] and
+               m["mode"]=="R1-FK11" and data["finger_returns"]+opening["returned"]+
+                   opening.get("straighten_returned",0)==m["finger_writes"] and
                (data["finger_unknown"] or opening["unknown"])==m["finger_unknown"],"r1_audit_identity")
         def log(name):
             blob=(self.out/name).read_bytes()
@@ -297,10 +361,18 @@ class Entry:
                 complete=self.record.get("motion_readbacks",{}).get(str(k),{}).get("complete")
                 ensure(0<=monitor["confirmed"]<=monitor["checks"]<=n[k] and
                        (not complete or (monitor["checks"]==monitor["confirmed"] and
-                                         monitor["samples"]==n[k] and not monitor["reason"])),
+                                         monitor["samples"]==monitor["paired_samples"]==n[k] and not monitor["reason"])),
                        "support_review_count")
                 if monitor["reason"]:
-                    report("原地任务保护",monitor["reason"],"脚位及躯干位移（毫米）",monitor["peak_mm"])
+                    report("原地任务保护",monitor["reason"],"已完成回读的峰值（骨盆、胸部、左踝、右踝，毫米）",
+                           np.round(monitor["peak_mm"],2))
+                    if "last_sync_mm" in monitor:
+                        report("含未通过的采样，双踝同步水平峰值（毫米）",round(monitor["aligned_peak_mm"],2),
+                               "最近一次同步值",round(monitor["last_sync_mm"],2) if monitor["last_sync_mm"]>=0 else "不可用",
+                               "两踝相对变化",round(monitor["last_relative_mm"],2))
+                if monitor.get("peak_rechecks"):
+                    report("孤立踝位越界的同一拍复核，恢复次数 / 复核次数",
+                           monitor["peak_recovered"],"/",monitor["peak_rechecks"])
         ensure(len(n)==len(permitted)==len(data["nonces"])==9 and data["spread_required"] is self.spread
                and data["spread_done"] is (n[SPREAD]==SPREAD_TICKS) and n[SPREAD]<=SPREAD_TICKS
                and (self.spread or not (permitted[SPREAD] or n[SPREAD])),"spread_scope_mismatch")
@@ -340,6 +412,8 @@ class Entry:
                                "different_support_origin")
                     expected=terminal.VERSION if self.track_palms else "nominal"
                     ensure(proof["endpoint_policy"]==expected,"tracking_authorization_mismatch")
+                    if kind==RAISE and self.track_palms and (self.full_grip or self.to_view):
+                        check_lift_receipt(self.record,data,proof,baseline)
                 if kind==SPREAD:
                     ensure(proof["count"]==SPREAD_TICKS and proof["requested_deg"]==[5,-5] and
                            proof["frame"] is None and proof["epoch"]==0,"spread_approval")

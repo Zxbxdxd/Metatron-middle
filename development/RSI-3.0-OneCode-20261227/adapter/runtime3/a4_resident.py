@@ -24,30 +24,34 @@ import resident_ipc as ipc
 from resident_ipc import check
 import remote_vision as vision
 
-DEVICE = vision.GPU3
+SELECTED = {}
 VERSION = vision.sha(BASE/"SHA256SUMS")
 SCOPE = re.compile(r"onecode-g3f-[a-f0-9]{14}")
 
 
 def gpu(own=()):
-    def query(field):
-        return sp.check_output(["nvidia-smi","-i","3","--query-"+field,
-                                "--format=csv,noheader,nounits"], text=True,timeout=6).strip()
-    index, uid, name, free, util = [s.strip() for s in
-        query("gpu=index,uuid,name,memory.free,utilization.gpu").split(",")]
-    check(index == "3" and uid == DEVICE and name == "NVIDIA RTX 6000D", "gpu_identity")
-    visible = set(map(int, query("compute-apps=pid").splitlines()))
-    unexpected = visible-set(own)
-    return dict(index=3, uuid=uid, name=name, free_mib=int(free), utilization=int(util),
-                active_compute_rows=len(unexpected), visible_compute_rows=len(visible),
-                resident_compute_rows=len(visible)-len(unexpected),
-                available=not unexpected and int(free)>=14336 and 0<=int(util)<=10)
+    if "index" not in SELECTED:
+        choice = vision.select_gpu(own)
+        check(choice is not None, "A4_GPU_in_use")
+        return choice
+    return vision.gpu_status(SELECTED["index"], SELECTED["uuid"], own)
+
+
+def resource(info):
+    """Describe the GPU actually used by the running daemon, never re-select one."""
+    if not info.get("running"):
+        return None
+    index = info.get("gpu_index", SELECTED.get("index"))
+    device = info.get("gpu", SELECTED.get("uuid"))
+    if index is None or device is None:
+        return gpu(info.get("workers", {}).values())
+    return vision.gpu_status(index, device, info.get("workers", {}).values())
 
 
 def provider_at(work):
     config = vision.read(vision.ROOT/"vision/config.json")
     cache = Path(config["wapr"]["cache_dir"]).resolve(strict=True)
-    check(cache.is_relative_to("/shared/site") and cache.is_dir(), "cache")
+    check(cache.is_relative_to("/shared/zxb-1") and cache.is_dir(), "cache")
     provider, wanted = vision.models(work, cache)
     # Keep the pinned model setup and per-image inference. Drop module-level
     # inputs/outputs before reading another frame. SAM image state is local to fn.
@@ -68,12 +72,37 @@ class Models:
         self.issued = set()
         self.ready = {}
         self.frames = 0
+        self.gpu_lock = None
 
     def load(self, work):
         check(vision.sha(vision.OLD/"inputs.json") ==
               "9a313c2fcb3a442be24052b458e192a53cd0945e1448d00e8419caee225c4661", "remote_inputs")
-        check(gpu()["available"], "A4_GPU3_in_use")
-        free = vision.resources(3, DEVICE, loading=True)
+        choice = None; free = None
+        for attempt in range(8):
+            choice = vision.select_gpu()
+            if choice is None: break
+            lock_path = BASE.parent / (".onecode-p20f-gpu%d.lock" % choice["index"])
+            handle = lock_path.open("a")
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                handle.close()
+                choice = None
+                time.sleep(0.1)
+                continue
+            try:
+                free = vision.resources(choice["index"], choice["uuid"], loading=True)
+            except RuntimeError as error:
+                handle.close()
+                if "utilization" not in str(error): raise
+                choice = None
+                time.sleep(1.0)
+                continue
+            self.gpu_lock = handle
+            break
+        check(choice is not None and free is not None and self.gpu_lock is not None, "A4_GPU_in_use")
+        self.index, self.device = choice["index"], choice["uuid"]
+        SELECTED.update(index=self.index, uuid=self.device)
         check(free>=14336 and shutil.disk_usage(BASE).free>8*(1<<30), "A4_capacity")
         os.environ.update(TMPDIR=str(work), PYTHONDONTWRITEBYTECODE="1",
                           XDG_CACHE_HOME=str(work/"cache"), CUDA_CACHE_PATH=str(work/"cuda"),
@@ -84,17 +113,17 @@ class Models:
         for role in ("sam3","wapr"):
             with (BASE/(role+".log")).open("ab") as err:
                 proc = self.procs[role] = sp.Popen(["python3","-B",str(provider),role], cwd=BASE,
-                    stdin=sp.PIPE, stdout=sp.PIPE, stderr=err, env=dict(os.environ,CUDA_VISIBLE_DEVICES=DEVICE))
+                    stdin=sp.PIPE, stdout=sp.PIPE, stderr=err, env=dict(os.environ,CUDA_VISIBLE_DEVICES=self.device))
             info, _ = vision.bridge.receive(proc)
             expected = vision.read(BASE/(role+".json"))["assets"]
-            check(info["device"]==DEVICE and info["role"]==role and
+            check(info["device"]==self.device and info["role"]==role and
                   info["assets"]["weights"]==expected["weights"], "provider_binding")
             if role == "wapr":
                 check(info["assets"]["assets"]==wanted, "provider_geometry")
             roles[role] = info
-        self.ready = dict(roles=roles, gpu_index=3, gpu=DEVICE, provider_original=vision.NATIVE,
+        self.ready = dict(roles=roles, gpu_index=self.index, gpu=self.device, provider_original=vision.NATIVE,
                           provider_cache_isolated=vision.sha(provider), free_mib_before=free,
-                          free_mib_loaded=vision.resources(3,DEVICE,loading=False))
+                          free_mib_loaded=vision.resources(self.index,self.device,loading=False))
 
     def alive(self):
         return len(self.procs)==2 and all(proc.poll() is None for proc in self.procs.values())
@@ -123,7 +152,7 @@ class Models:
             self.tainted = True   # discard both providers on any ambiguous exchange
             with contextlib.redirect_stdout(sys.stderr):
                 receipt = vision.bridge.infer(Path(tmp),self.procs,dict(folder="grip/approach",classes=classes))
-            result = dict(event="frame",**receipt,scope=scope,gpu=DEVICE,exposures=1,
+            result = dict(event="frame",**receipt,scope=scope,gpu=self.device,exposures=1,
                           camera_hash=vision.sha(folder/"camera.json"))
             archive = io.BytesIO()
             with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
@@ -141,7 +170,7 @@ class Models:
         if first:
             conn.settimeout(60)
             self.infer(conn, first+ipc.exact(conn,15), scope)
-        ipc.send(conn,dict(event="closed",scope=scope,exposures=int(bool(first)),gpu=DEVICE,
+        ipc.send(conn,dict(event="closed",scope=scope,exposures=int(bool(first)),gpu=self.device,
                            frame_present=False,models_resident=self.alive(),worker_pids=self.status()["workers"]))
 
     def close(self):
@@ -158,6 +187,10 @@ class Models:
                 except sp.TimeoutExpired:
                     p.kill()
                     p.wait()
+        if self.gpu_lock is not None:
+            with contextlib.suppress(OSError):
+                self.gpu_lock.close()
+            self.gpu_lock = None
 
 
 def relay(scope, boot):
@@ -189,8 +222,10 @@ def main():
     check(BASE.parent==vision.ROOT/"checks" and BASE.name=="onecode-g3f-"+VERSION[:18], "deployment_path")
     op = sys.argv[1]
     if op=="_serve":
-        with ipc.daemon_lock(BASE), (BASE.parent/".onecode-p20f-gpu3.lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # One daemon per version (daemon_lock) and one resident per physical GPU
+        # (selected per-GPU lock inside Models.load). Different adapter releases
+        # may coexist on different free GPUs; never fail on a parent-wide lock.
+        with ipc.daemon_lock(BASE):
             with tempfile.TemporaryDirectory(dir=BASE,prefix="private-") as tmp:
                 worker = Models()
                 try:
@@ -209,12 +244,12 @@ def main():
         check(op in ("start","session"), "operation")
         before = ipc.control(BASE,VERSION)
         if not before["running"]:
-            check(gpu()["available"], "A4_GPU3_busy")
+            check(vision.select_gpu() is not None, "A4_GPU_busy")
         info = ipc.spawn(BASE,VERSION,Path(__file__).resolve(),165)
         if op=="session":
             relay(sys.argv[2],info)
             return
-    info["resource"] = gpu(info.get("workers",{}).values())
+    info["resource"] = resource(info)
     print(json.dumps(info,allow_nan=False))
 
 

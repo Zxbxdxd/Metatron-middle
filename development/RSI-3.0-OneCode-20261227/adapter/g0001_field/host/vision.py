@@ -12,12 +12,13 @@ import uuid
 import zipfile
 from policy import ROOT,site,ensure as need,HERE
 from planning import bindings,DEPLOY,read
-from a4_gpu3 import GPU3,transport as ssh
+import a4_gpu3
+from a4_gpu3 import transport as ssh
 from gpu_wait import wait_gpu
 
 BASE=ROOT/"data/parallel/onecode20-chair-adapt-20261223/inputs"
 FROZEN=DEPLOY/"runtime"
-CHECKS="/shared/site/runtime/rsi-code/checks"
+CHECKS="/shared/zxb-1/runtime/rsi-code/checks"
 digest=site.fingerprint
 save=site.save
 
@@ -54,8 +55,8 @@ def payload():
 
 class Once:
     def __init__(self,out):
-        self.index=3
-        self.gpu=GPU3
+        self.index=None
+        self.gpu=None
         self.out=out
         self.scope='onecode-g3f-'+uuid.uuid4().hex[:14]
         self.used=False
@@ -72,7 +73,10 @@ class Once:
         self.transport=ssh()
         probes=[]
         try:
-            need(wait_gpu(30,probes),'A4_GPU3_unavailable')
+            need(wait_gpu(30,probes),'A4_GPU_unavailable')
+            choice=a4_gpu3.read()
+            need(choice.get('available'),'A4_GPU_unavailable')
+            self.index,self.gpu=choice['index'],choice['uuid']
         finally:
             save(self.out/'gpu-wait.json',dict(readings=probes,lease=False))
         sums,blob=payload()

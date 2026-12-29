@@ -2,6 +2,15 @@
 
 **[R1 真机依赖独立部署与无动作自检](FIELD_DEPLOYMENT.zh-CN.md)**　已部署工作站使用 `./check.sh`。首次部署用 `./setup-field.sh --library "$LIBRARY" --kit "$KIT" --wheelhouse "$WHEELS"`。本机加载站位、双臂、视觉载荷和执行器，不接触机器人。
 
+## 2026-12-29 新 OneCode 完整交付
+
+本次同时上传当前 R1 现场适配层源码（`development/RSI-3.0-OneCode-20261227/adapter`，含 V2 注册、W/G 执行前加固、Hold VIO 传输容忍与 A 起姿余量修订），以及两个新 OneCode 完整交付：
+
+- [`microwave_open_only` 独立开门 D0306 完整交付](deliveries/d0306-microwave-open-only-r3-512231/)：程序、工具、回执、源码与 50fps 录像 ZIP，附验收 `review.json`。
+- [`still_grip` 原地握椅 D0281 对照版完整交付](deliveries/d0281-standing-grip-r3-13316/)：完整程序包 ZIP、独立验收 `review.json` 与 50fps 录像。
+
+详见 [deliveries/README.zh-CN.md](deliveries/README.zh-CN.md)。交付材料与验收记录不等同于真机独立握稳验收；现场边界仍按 `RELEASE.md` 与各入口文档执行。
+
 ## 基础版编译与任务加载
 
 **[工作站独立安装、编译与 g0010 完整加载](INDEPENDENT_DEPLOYMENT.zh-CN.md)**　适用于已有同版模型和原生开发库的工作站。无需复制原始 Python 工作区。下面的例子只做编译和 CPU 校验，私有交付材料的导入见教程第 4 节。

@@ -1,5 +1,5 @@
 """Per-frame plan binding and post-run evidence. No writer, pose source or success override."""
-from common import PHASES,GRIP,RAISE,SPREAD,WALK,COMPACT,ensure,inside,np,digest
+from common import PHASES,GRIP,RAISE,SPREAD,SPREAD_TICKS,WALK,COMPACT,ensure,inside,np,digest
 from chair_approach_grip.guards import registered
 from geometry_preview import placement
 
@@ -7,11 +7,13 @@ def evidence(host,plan):
     """One confirmed frame, one accepted stance, one immutable five-part plan."""
     v=host.view
     s=host.exposure
-    ensure(host.full_grip and not host.to_view and host.spread_verified and
+    basis=getattr(host,"hold_basis",None) or s
+    ensure(host.full_grip and not host.to_view and
+           (host.spread_verified if host.spread_requested else not (host.spread_offered or host.spread_verified)) and
            host.frame==host.epoch+1 and host.epoch in (1,2) and
            registered(v) and placement(v)["aligned"] and
            v["frame_id"]==host.robot.frame==plan.raw["observation_id"] and
-           plan.raw["preview_seq"]==host.robot.seq==s["seq"] and
+           plan.raw["preview_seq"]==host.robot.seq==basis["seq"] and
            len(host.seen)==host.frame and v["frame_id"] in host.seen,"grip_frame_identity")
     w=host.record.get("walk_result")
     if host.frame==3:
@@ -33,12 +35,13 @@ def evidence(host,plan):
            "grip_foot_anchor_changed")
     first=np.asarray(plan.parts[0][1][0])
     ensure(first.shape==(12,) and np.isfinite(first).all() and
-           np.max(abs(first-s["fingers"]))<=.08,"grip_initial_digit_discontinuity")
+           np.max(abs(first-basis["fingers"]))<=.08,"grip_initial_digit_discontinuity")
     return inside(dict(frame=v["frame_id"],frame_number=host.frame,exposure_seq=s["seq"],
+            spread_requested=host.spread_requested,
             route="after_walk" if w else "aligned",names=names,lengths=lengths,
             placement=placement(v),anchor_sha256=digest(anchor.tolist()),
             request_sha256=plan.raw["request_sha256"],path_sha256=digest(plan.raw),
-            digit_first_delta=float(np.max(abs(first-s["fingers"]))),
+            digit_first_delta=float(np.max(abs(first-basis["fingers"]))),
             wrist_start_difference_mm=(1000*np.linalg.norm(start.markers[0,3:]-anchor[3:,:3,3],axis=1)).tolist(),
             independent_confirmation=False,physical_acceptance=None))
 
@@ -60,7 +63,8 @@ def summarize(record,task,native,approval,digits):
         ensure(not (result["submitted"] or result["readbacks"] or result["finger_pairs"] or
                     result["hold_samples"]),"grip_without_confirmation")
         return result
-    ensure(info and approval and counts[SPREAD] and counts[RAISE] and
+    spread=record["spread_requested"]
+    ensure(info and approval and info["spread_requested"] is spread and counts[RAISE] and
            info==approval["grip_preview"] and info["frame"]==approval["frame"] and
            info["lengths"]==approval["lengths"] and tuple(info["names"])==PHASES and
            audit.get("token")==approval["token"],"grip_audit_identity")
@@ -69,11 +73,17 @@ def summarize(record,task,native,approval,digits):
     ensure(len(views)==result["frames"]==required and len({v["frame_id"] for v in views})==required and
            views[-1]["frame_id"]==info["frame"] and views[-1]["exposure_seq"]==info["exposure_seq"] and
            all(v["registered"] and v["quiet"] and not v["missing"] for v in views[1:]) and
-           views[-1]["placement"]["aligned"] and record["spread_result"]["passed"] and
+           views[-1]["placement"]["aligned"] and
            record["raise_result"]["passed"],"grip_audit_observations")
     shots=task["capture_keys_ns"]
-    ensure(0<native["key_S_ns"]<marks[SPREAD]<shots[0]<marks[RAISE]<shots[1]<marks[GRIP],
+    ensure(0<native["key_S_ns"]<shots[0]<marks[RAISE]<shots[1]<marks[GRIP],
            "grip_key_order")
+    if spread:
+        ensure(counts[SPREAD]==SPREAD_TICKS and native["key_S_ns"]<marks[SPREAD]<shots[0] and
+               record.get("spread_result",{}).get("passed") is True,"grip_missing_spread")
+    else:
+        ensure(not (marks[SPREAD] or counts[SPREAD] or record.get("spread_result") or
+                    record.get("motion_readbacks",{}).get(str(SPREAD))),"grip_unrequested_spread")
     if required==3:
         ensure(not views[1]["placement"]["aligned"] and
                shots[1]<marks[WALK]<shots[2]<marks[GRIP] and

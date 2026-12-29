@@ -150,7 +150,7 @@ class Field(unittest.TestCase):
             self.assertTrue(all(k.isfile() and k.mode==0o600 and ".." not in k.name for k in z.getmembers()))
         worker=vision.Once(self.path)
         self.assertEqual(worker.index,3)
-        self.assertEqual(worker.gpu,"GPU-00000000-0000-0000-0000-000000000002")
+        self.assertEqual(worker.gpu,"GPU-57c070d5-480a-577f-6cc2-ef45230c0e4e")
         worker.used=True
         self.assertRaisesRegex(ValueError,"one exposure",worker.request,self.path/"approach",["chair","desk"])
 

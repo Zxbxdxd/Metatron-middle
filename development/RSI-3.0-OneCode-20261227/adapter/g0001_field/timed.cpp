@@ -158,8 +158,8 @@ static void collect(std::vector<Row>& rows,std::vector<Slot>& log,int fd) {
     Lane<Body> body('B');
     Lane<Hand> left('L'),right('R');
     const std::string cfg=R"xml(<CycloneDDS><Domain Id="any"><General><Interfaces>
-      <NetworkInterface name="g1demo0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex>
-      <Peers><Peer Address="192.0.2.10:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
+      <NetworkInterface name="enp130s0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex>
+      <Peers><Peer Address="192.168.123.164:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
     bool complete=false;
     bool unhealthy=false;
     {

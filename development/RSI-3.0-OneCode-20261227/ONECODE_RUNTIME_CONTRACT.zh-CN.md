@@ -1,12 +1,10 @@
 # RSI 3.0 仿真与适配层共同开发契约
 
-> **公开源码快照** · 文中的运行范围和回执指原开发环境。公开仓库只提供源码审阅和离线检查。现场参数已替换，未收录的本地资产与历史附件以文字标注。
-
 **文档版本 1.0 · 2026-12-27 · 适用对象为 OneCode 仿真、Toolkit 和 G1 真机适配层开发者**
 
 **共同目标是让同一份 OneCode 在仿真和真机使用同一套公开工具。** 当新任务只使用现场已支持的能力，且场景资源、测量条件和验收方式已绑定时，更换任务包就能进入同一真机测试流程。无需修改通用宿主、复制一套控制器、手改程序摘要或重新编译底层驱动。
 
-本文件是双方维护的唯一一份跨任务接口约定。现有 [3.0 架构](ARCHITECTURE.zh-CN.md)、适配层任务书、仿真侧回信和各任务的特定判据继续适用。本文区分现有接口与待实现目标。文档版本不改变 OneCode v2 的格式，不切换任何运行入口，也不授予任何现场动作权限。
+本文件是双方维护的唯一一份跨任务接口约定。现有 [3.0 架构](ARCHITECTURE.zh-CN.md)、[适配层任务书](ADAPTER_HANDOFF.zh-CN.md)、[仿真侧回信](SIMULATION_TO_ADAPTER.zh-CN.md)和各任务的特定判据继续适用。本文区分现有接口与待实现目标。文档版本不改变 OneCode v2 的格式，不切换任何运行入口，也不授予任何现场动作权限。
 
 ## 1. 当前两边分别做什么
 
@@ -51,9 +49,9 @@
 
 | 选择器 | 公开 `task_id` | 工具数 | 契约摘要前 12 位 | 样本与现有资料 |
 | --- | --- | ---: | --- | --- |
-| `chair_approach_grip` | `chair_approach_grip` | 4 | `7e7d3d0c66ed` | g0001 完整包 · [工具](examples/chair_approach_grip-g0001/tools.json) · 握稳终态 |
-| `chair_push` | `chair_push` | 8 | `d34d1986a9ea` | c0006 包 · [工具](examples/chair_push-c0006/tools.json) · 独立判据 |
-| `putin_oven2` | `cam4_putin_oven2` | 9 | `8bb4368da419` | 开发候选 · [工具](candidates/putin_oven2/tools.json) · 仿真宿主扩展 |
+| `chair_approach_grip` | `chair_approach_grip` | 4 | `7e7d3d0c66ed` | [g0001 完整包](examples/OneCode-chair-approach-grip-g0001.zip) · [工具](examples/chair_approach_grip-g0001/tools.json) · [握稳终态](examples/chair_approach_grip-g0001/CONTRACT.zh-CN.md) |
+| `chair_push` | `chair_push` | 8 | `d34d1986a9ea` | [c0006 包](examples/OneCode-chair-c0006.zip) · [工具](examples/chair_push-c0006/tools.json) · [独立判据](examples/chair_push-c0006/README.zh-CN.md) |
+| `putin_oven2` | `cam4_putin_oven2` | 9 | `8bb4368da419` | [开发候选](candidates/putin_oven2/onecode.json) · [工具](candidates/putin_oven2/tools.json) · [仿真宿主扩展](rsi3_harness/README.zh-CN.md) |
 
 表内短摘要用于阅读，实际匹配使用完整值。仿真候选可继续演进，复核某一轮时只使用该轮绑定的程序、工具和资源。入炉的选择器与公开任务 ID 不同，不能由 ZIP 名或目录名推断身份。
 
@@ -92,7 +90,7 @@
 
 ### 3.3 容易遗漏的兼容性
 
-同一个工具摘要只能说明工具声明相同。入炉候选还包含 `approach_harness`、`observation_harness`、`transit_palms`，可能依赖 `grasp_guidance.approach`、`stance_sweep_hint` 等公开信息。见入炉组装器。新逻辑如果依赖这些字段，仿真侧应交出生成条件、单位、缺失语义及样本。适配层应提供等价服务或明确列出缺项。不得悄悄改用旧版行为。
+同一个工具摘要只能说明工具声明相同。入炉候选还包含 `approach_harness`、`observation_harness`、`transit_palms`，可能依赖 `grasp_guidance.approach`、`stance_sweep_hint` 等公开信息。见[入炉组装器](rsi3_harness/assemble.py)。新逻辑如果依赖这些字段，仿真侧应交出生成条件、单位、缺失语义及样本。适配层应提供等价服务或明确列出缺项。不得悄悄改用旧版行为。
 
 ## 4. 公开工具接口
 
@@ -136,7 +134,7 @@
 
 ### 仿真开发扩展 · `rsi3-diagnostics/1`
 
-按通用 Harness 交接约定开发。六项只读接口及其不可用时的处理见接口说明。三类任务共用宿主旁路日志，入炉开发候选可显式声明返回摘要依赖。版本与源码摘要随程序和对应部署记录绑定。未声明的旧包不增加该字段或更改计划、成功判定。该能力不能签发动作、跨帧复用、改变保护或延长预算。现场未绑定时报告能力缺项。
+按[通用 Harness 交接](HARNESS_GENERALIZATION.zh-CN.md)约定开发。六项只读接口及其不可用时的处理见[接口说明](rsi3_harness/DIAGNOSTICS.zh-CN.md)。三类任务共用宿主旁路日志，入炉开发候选可显式声明返回摘要依赖。版本与源码摘要随程序和对应部署记录绑定。未声明的旧包不增加该字段或更改计划、成功判定。该能力不能签发动作、跨帧复用、改变保护或延长预算。现场未绑定时报告能力缺项。
 
 ### 观测一致性
 
@@ -196,7 +194,7 @@ onecode-live.sh live    --package <任务包>
 
 ### 当前里程碑
 
-1. **先稳定公共站姿宿主。** 适配层按站立时序分析核对双手时间预算、首拍和持续提交。仿真侧同步整理跨任务样本，站姿测试不应加载不需要的场景和视觉资源。
+1. **先稳定公共站姿宿主。** 适配层按[站立时序分析](adapter/R2_STANDING_HAND_BUDGET.zh-CN.md)核对双手时间预算、首拍和持续提交。仿真侧同步整理跨任务样本，站姿测试不应加载不需要的场景和视觉资源。
 2. **用 G 核对第一条完整任务路径。** 接入同帧手物注册、预演、五段参考、手指、实测支撑、独立握稳和原生持握交还。分别验证已对齐和一次前移分支。
 3. **用 C 验证扩展。** 复用握椅能力，补齐推行、微调、释放和停车。不能把 G 的成功终态当作 C 的成功。
 4. **用 O 验证跨任务兼容。** 在仿真继续完善整程的同时检查分段协议、持物换站、对象几何和宿主扩展。缺少现场实现时列明差异，保留任务独立验收。

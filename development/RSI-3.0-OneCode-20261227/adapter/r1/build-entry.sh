@@ -11,7 +11,7 @@ sdk="$root/data/unitree/sdk2"
 mj="$root/data/validation/rsi-compact-20261224/sim-deps/mujoco"
 lib="$root/data/hardware/ws2-import/runtime"
 model="$mt/robot.xml"
-gpu="GPU-00000000-0000-0000-0000-000000000001"
+gpu="GPU-54a39c9d-2093-b4e2-5b9e-ba9206d29bee"
 out=$(mktemp -d "$rt/.build-XXXXXXXX")
 
 flags=(-O3 -std=c++20 -pthread -Wall -Wextra -Werror=return-type -ffp-contract=off -fno-strict-aliasing

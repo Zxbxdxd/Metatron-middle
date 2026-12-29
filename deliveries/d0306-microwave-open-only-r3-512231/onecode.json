@@ -1,0 +1,510 @@
+{
+  "cell_helpers": {
+    "source": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "version": "rsi-cell-helpers/1"
+  },
+  "code": "for stage_id in task.stage_ids():\n    task.run_stage(stage_id)",
+  "dependencies": {
+    "agent_hand": "reach-aware-revo2/2",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "controller": "b888a7af923845b085f13ebd04469474687883834dc88f26b53a5e51c167105c",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "41bc8fbab37291f22610e2fbedb8091b4ee0d473a0d09620e0b03673949f8470",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "simulation_space": "rgbd",
+    "task": "microwave_open_only",
+    "tool_contract": "e08a608edfafeb7b1a9a9468e638ead7e3922f20e4314e3fcbe228f896eda277"
+  },
+  "execution_policy": "experiment-capabilities/1",
+  "feedback_policy": {
+    "foot_force_estimation": false,
+    "foot_force_feedback": false,
+    "force_derived_readiness": false,
+    "force_fields_required": [],
+    "hand_fields": [
+      "fk",
+      "wrist_fk",
+      "encoder_rad",
+      "command_rad"
+    ],
+    "independent_scoring": "original_environment_only",
+    "pressure_admission": false,
+    "robot_fields": [
+      "time_s",
+      "base_T",
+      "q_rad",
+      "dq_rad_s",
+      "hands",
+      "control_phase",
+      "kinematic_ready"
+    ],
+    "source_sha256": "820323c37b633ff7317dff756710d98a338369d68dc7cfc9d8dccdb476e901d4",
+    "version": "kinematic-feedback/1"
+  },
+  "frame_policy": "single_exposure_per_action_state",
+  "initial_observation_required": true,
+  "origin": "isolated-oven-operation-pull74",
+  "pairing": {
+    "hand": "left",
+    "reference": "FK11",
+    "requires_cup": false,
+    "task": "microwave_open_only"
+  },
+  "planning": {
+    "complete": true,
+    "mode": "stagewise",
+    "overall_intent": "炉旁自然垂臂原地左手接近门把，拉开炉门并松手撤出。"
+  },
+  "required_method": "fk11_left_handle_pull",
+  "resources": {
+    "assembly": "f618167b6316828f4e369637809284cd38511e7e745dbbdaa4c7c8fbeb5227c7",
+    "control": {
+      "actor_hz": 50,
+      "arm_servo": false,
+      "auxiliary_torque": false,
+      "body_dofs": 29,
+      "feedback": "five_point_only",
+      "fingers": "Revo2",
+      "gait": "FK11",
+      "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+      "history": "submitted",
+      "history_samples": 8,
+      "ik": "preview_only",
+      "owner": "Metatron",
+      "pd": "graph_native",
+      "planted": "R1-direct-pose",
+      "schema": "single-metatron-onecode/2",
+      "simulation_only": true
+    },
+    "door_cad": "1f0ac0eab6ff837b6247ab6c333e03832a13b72b8485e9109f0c07d48da8b076",
+    "evaluator": "74744de213ea9948525f41322703aaef4f7da0f691fe3af513336fd7e96dcd46",
+    "execution_ik": false,
+    "experiment": {
+      "automatic_recovery": false,
+      "history": "9b997f903d9ff27fb4e092557c4dbb69e237df48e49c3a253512ed34024a1a6e",
+      "host": {
+        "__init__.py": "86d3a43e33f61497c944308dd17dd40c75167aa5033425f8a3b4ad8d7fe8005c",
+        "audit.py": "75508c75e2565de2943414e1f73fb895561f0f01d16a4fb7ef1e5b2bf861da74",
+        "decision.py": "e39338d7d6d0e66718bd3cd00ba3de0f10a9107fb093736d221ec9f140c20a05",
+        "host.py": "5541f1cffb95a5f1076d7745996f7bc38f65c2742a2acf1af6ebf44b883b01f4",
+        "overlay.py": "fe1c06b55a61936f019f2da594827fc60306c0096178e117bd48571a1a0895e7",
+        "raise_recipe.py": "a7849532b74a6867cad6e8ab66a710e00270b0ce2f9a327b42d4ee2f54ceef0f",
+        "runtime.py": "ab4fa31149021781fd00ff4f47b79c4e18ecbc1f794bb745b53246e56d4ad979",
+        "variant.py": "be1f651c3662730bbae4c584e4f85976ec151d442c243950f6c9f9bbeb693958"
+      },
+      "modules": {
+        "check_registry.py": "1c827f8266a8da3dc2679c0625d57c719a5235b3948ff72de9fd6f9c73a13e11",
+        "diagnostics.py": "baf6f0e22563b3eb3a6ff6ff483ab5cb5e279ec80203f634a7cda3f5230bbc62",
+        "execution_boundary.py": "b0e2dd88c25adfe2755b165df4fcf293753c6b46cab5f4a43408dacd2249b106",
+        "feedback.py": "820323c37b633ff7317dff756710d98a338369d68dc7cfc9d8dccdb476e901d4",
+        "guidance.py": "9ce7247c6ced78ff34db19d8bddcb245b1d9565d453d728519f6600f66d6dc6b",
+        "outcome.py": "71cdb5ecf0999bc281515b4b484bfebadba0b357d94aafb705c3ea5cb09815ca",
+        "prefix_review.py": "9fc9f9b52931fd4f3a8b9db723048844db15cb8f2591a6ae3b88022548eec136",
+        "sim_log.py": "3ccf667dbd0d52fca675852ce0ec67851ed1ab262f47cdf985f8f947a730df95",
+        "task_stance.py": "481b2d2c4a5da8463abf551cbc658a68a7ff4077090bdaf5c4ae63236f831f78",
+        "track_review.py": "00a40e3b8ed6c42f2334522824e2309e498e58fb9df232a7ac22cb5d0c9e7e05",
+        "tracking_proposals.py": "a4c04920ee16954e8875bb6429c8f2738277263feee4d2bb5c55c9ab9006b251"
+      },
+      "motion_authorized": false,
+      "policy": "combined",
+      "preflight_budget": 80,
+      "schema": "rsi3.guidance/1",
+      "source": "be1f651c3662730bbae4c584e4f85976ec151d442c243950f6c9f9bbeb693958",
+      "unchanged_control": true,
+      "variant": "D",
+      "visible": true
+    },
+    "feedback": {
+      "foot_force_estimation": false,
+      "foot_force_feedback": false,
+      "force_derived_readiness": false,
+      "force_fields_required": [],
+      "hand_fields": [
+        "fk",
+        "wrist_fk",
+        "encoder_rad",
+        "command_rad"
+      ],
+      "independent_scoring": "original_environment_only",
+      "pressure_admission": false,
+      "robot_fields": [
+        "time_s",
+        "base_T",
+        "q_rad",
+        "dq_rad_s",
+        "hands",
+        "control_phase",
+        "kinematic_ready"
+      ],
+      "source_sha256": "820323c37b633ff7317dff756710d98a338369d68dc7cfc9d8dccdb476e901d4",
+      "version": "kinematic-feedback/1"
+    },
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "handle_cad": "2916f2d606ef8111846ce7b9eda1e29eba91155f66f609e9b0d1e7489f43553b",
+    "initial": "natural-inward/2",
+    "model": "41bc8fbab37291f22610e2fbedb8091b4ee0d473a0d09620e0b03673949f8470",
+    "model_api": false,
+    "ops_trial": {
+      "case": "pull74",
+      "parameters": {
+        "arc": [
+          [
+            1.145,
+            0.45,
+            3.6
+          ],
+          [
+            1.13,
+            0.47,
+            3.76
+          ],
+          [
+            1.1,
+            0.51,
+            3.64
+          ]
+        ],
+        "bend": [
+          0.052,
+          0.035,
+          0.47
+        ],
+        "continuous": true,
+        "cup_proposal": 25,
+        "early_rise": 0.106,
+        "end_geometry": true,
+        "exit_offset": [
+          -0.058,
+          0.021,
+          -0.012
+        ],
+        "fixed_tripod": true,
+        "fold": true,
+        "fold_spare": 0.225,
+        "fresh_hook": true,
+        "high": true,
+        "hook_contact": true,
+        "hook_probe": false,
+        "joined": true,
+        "load": 0.047,
+        "low": false,
+        "measure_unloaded": true,
+        "open_vocab": true,
+        "opening_clearance": true,
+        "pad_follow": true,
+        "panel_tracking": true,
+        "planned_contact": true,
+        "precurve": 0.34,
+        "preference": false,
+        "press": 0.002,
+        "recover": true,
+        "reobserve": true,
+        "replan": true,
+        "reserve": true,
+        "reveal": true,
+        "same_shot": true,
+        "second_stroke": [
+          1.084,
+          0.13,
+          0.55,
+          1.28
+        ],
+        "shell": true,
+        "spawn": [
+          0.152,
+          -0.127,
+          -0.155
+        ],
+        "task": "microwave_open_only",
+        "torso": [
+          -0.016,
+          0.051,
+          -0.006
+        ]
+      },
+      "simulation_only": true,
+      "sources": {
+        "__init__.py": "a576358aae1f66cc0eada43daa2daec392cb3cf8f24a481fe1c455ae9d65e850",
+        "after_pull.py": "723b99b7d12ce0fe33e384276440fea0a2e095ae53022b91fff0dff0a370584a",
+        "bar_reference.py": "59d0014ec6441046bf74836c09ed437593a493333cd1aa673a472d293678c6af",
+        "carry_stage.py": "a10e366627f64a96cf84ef3a781b00bbc99134aee2bc79efe10d752434b3ed65",
+        "circular.py": "c3973be6048eb516138c92fbe005ee76d871fa1b928f6355b41287b3f7ddfe2b",
+        "combined.py": "10cd29e8a1884891aa264fc0a324773a2fe8db93efd8e1a2ed5100ba07ae9f88",
+        "combined_service.py": "7a7812d9cb5b8ad684f8de578aa6e01ebdf328519b1ed061b828cde2f09edc32",
+        "components.py": "1ffbdecd6c1a9662f76760d10408407317eac7fe8c17e501da95b501fe60da67",
+        "finish_action.py": "7b9403514923ae50bd70590374d97fe47faee772ccdde87399105c8a4dd8a07d",
+        "finish_link.py": "e720d243d350900f3f271aadfe9fba640b291e0bbe16e00950f44cda5ad86905",
+        "free_wrist.py": "2b9c1e0f716ee5947c4c2cf12426e5088e966c49d0f03f414d205dbdae1bcb87",
+        "handle_arc.py": "4ed20b19a9b6a729b23cfb6c73a12807dec59936a2d13dd32298cd2be3bfb5c2",
+        "held_identity.py": "8e5836fce4fe53f0d2dfd60f512c0abe35fcddcb095f1a544b0224f03e6b1a55",
+        "held_mask.py": "137d55fc36259d078978763c5d54a5589309a188cecc1ca64f9e8c682d6b2b67",
+        "inner_reference.py": "1d219ce25d23f23353ded9c846f3cafc8e9aee4943caf21ef01d1133fa4dbb62",
+        "join.py": "61773c5e35e106ddcb5df5e90174a85b080c066bab145df18c010dc8fa474708",
+        "join_action.py": "7665d143b4f1a3d72ff391f5e5a87f0c6da25c6ba98af7e83093e33c5691dd3c",
+        "launch.py": "284fbe03a70eb6d85de077372388bb3ed7fe23341321b71b931287d30a85f879",
+        "lever_returns.py": "61b506dd40932fed43a81df1cd5f9603648a2fdd42cbcd622c085be4293a9741",
+        "load_transit.py": "ba5dcb930b8068f195e32a8c014347425d9128d5171df316a2430298ed7370e3",
+        "load_view.py": "4a66d747b77def3eeeadc5fea1e547615cb5a86bbc71acd94e949dd268137ae5",
+        "loaded_handle.py": "e21aad1d74f160052c395e98abb57ad3c76fba111138755faa1aa8b29a198677",
+        "locate_view.py": "56f368a25c7a0d733a6620460430797d1af6470215cce28580e880be50e93cbb",
+        "moving_cloud.py": "3483f5695031755cff15d32bd6dcd3c5822eba74fc0aecc7ca92cdc83868abc9",
+        "panel_stage.py": "1a25d1d538e3dc8673e26ca2eee37d022d55b2217933ab5b6840c80711933031",
+        "panel_track.py": "a719cfc96f05b9ba6f032a062d2345874489866122161139d354d3bd7dd44e96",
+        "regrip.py": "fd8bcb7c3c76f794c3a594545c4bd1de03852ff44f39cb166804b2a6648ae934",
+        "replan.py": "18c351fcceaa15eb8e5a3bfb1d6911eb5cb39d1a2fe397c0340e9a5d95ff71fc",
+        "same_shot.py": "1ccab0b32f9e71037fe5c8c3a16cb8fa3248a52832169fb1d29575d93f578f92",
+        "shutter.py": "a927af20b156cc15e2bd3d40e643167449918b8e424c192f6acbcc47f81e2544",
+        "stance_routes.py": "f0a2d6e2e6669472e3b9e3cdd32cf976c535ee189ec16669e18f70ffa15170c9",
+        "sweep_action.py": "00e19f82773137ea77a503e4968efaa3c1f515346c6b98fa3370082cbb5270a2",
+        "unloaded_probe.py": "9af90e8613e2070267d79a47779766e5826ddb60704aadd94ec2959797facf82"
+      },
+      "unchanged_judge": true
+    },
+    "orientation": "left_handle",
+    "original_assets": "b4188435488f4e9ae3520acf28e4cb5ae92fab313c763a427de70275c2d3ce33",
+    "robot_output": false,
+    "scene": "putin_oven2",
+    "simulation_device": {
+      "egl": 0,
+      "index": 3,
+      "uuid": "GPU-57c070d5-480a-577f-6cc2-ef45230c0e4e"
+    },
+    "sources": {
+      "entry.py": "fb8c9078b5616f37cb3f49580bd6cd016b9e6bfd83199b1d8429cc153a917b33",
+      "frame.sh": "e887a50eb32a1764de9ba86604192b6f6e3a3c9803d291db45f4b21a69e6d32e",
+      "planted_host.py": "ef5a65ccf23565f38505d70fb9b83b40ac103bf1cf1010a1de9a6b34b227ca53",
+      "rsi_chair_mobile/attest.py": "bab41904d9dde124b94c522fb651b92d18e7fac8cb280c36495c96072831f73c",
+      "rsi_chair_mobile/guidance.py": "a719cb23c2a6701660d94ce35ba5bb3f0847ee3353db5207abc88b4d9bbe02f8",
+      "rsi_chair_mobile/recipe.py": "be0010fc9f68a54cce55cff9ed38502bbc838b81fe1c91da6136cb0f5182af46",
+      "rsi_chair_mobile/remote.py": "0946325e47da3eca0de161e8d00bfa0cbe2e9ce706f4deaf45ec6c61a5c8d4f4",
+      "rsi_chair_mobile/simulation.py": "a3df4ca6ee74a3342b9409a9cb0081b89a5d7c641ed1b1fc47a92910d02d8708",
+      "rsi_code/contracts.py": "741d79c63ace217d26b7cbac61aefa04df3ea074b9919bc8403b799776207269",
+      "rsi_cola/motion.py": "bbc99b9f023e8e61b5ce499e0fb64474b135883a0d79e79c4b317f5552fce20f",
+      "rsi_cola/walk.py": "baf2c93515c36fdbb40890432b64a1faa8f82d7e82b61490588c583e4de4afe6",
+      "rsi_onepass_a4/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rsi_onepass_a4/remote.py": "88fa0e7653fca4ec6795a7cedd3824a47113597a6c8d0b05635f1c04b6c2a6e5",
+      "rsi_oven2/__init__.py": "fc426a5c3d691eaa8a8eb73d6bbb55721cf181f5469170ff73e84fc3bc07b4d9",
+      "rsi_oven2/ah_receipt.py": "6e928acae918975a3a67d76190e8e72448f4e65e1b528b74108ee1d8772a53f8",
+      "rsi_oven2/aperture_pose.py": "513d8fe27ce8b2956dd6aba192f4226fe9d0191df6cd0951a986f4eae6285492",
+      "rsi_oven2/approach.py": "5e4174bf6444090af6709cd9a27ad4072d84ce70c6485ab1b2afa801f93fb5a7",
+      "rsi_oven2/arm_depth.py": "d7d018a0e0da59892a3ff3b5104a386cbeb1fec21c76183ecdaaacdff93a30b3",
+      "rsi_oven2/arrival_pose.py": "c1c46777743ff467f6690845462cf7d541c6a0402caf4d978800e93a5cb2994b",
+      "rsi_oven2/b74.py": "b1f238230b09badcbb3099d40ba82e6b83bf5eed9c894e8b594e89891a207702",
+      "rsi_oven2/bar_reference.py": "59d0014ec6441046bf74836c09ed437593a493333cd1aa673a472d293678c6af",
+      "rsi_oven2/cad_parts.py": "b608976a363ff798ce889725982e4fd7a67add16a328b87b38db984fa7a57aa1",
+      "rsi_oven2/cad_vocabulary.py": "c86e872b206ada6325fbe2bc9c35e48882a61a82070717891f84633856ae90f8",
+      "rsi_oven2/candidates.py": "39f107cbe143099855f79b0e5ccaf657f4138c3cd6fe47366611935b4c5a60df",
+      "rsi_oven2/circular.py": "c3973be6048eb516138c92fbe005ee76d871fa1b928f6355b41287b3f7ddfe2b",
+      "rsi_oven2/closing_evidence.py": "510cdd7900c83d09530013e352b85420233f4650d6398f7b3b4c2ae4ee05ab7a",
+      "rsi_oven2/common.py": "93468f644b71335349283a0e48dcfc07b01545375513c1a1c53deb63d3d0b9cd",
+      "rsi_oven2/contact.py": "cac3f2513d39459d5ac39aedda1559e24173fe802a5dc1b89fcf7013646a8ae9",
+      "rsi_oven2/contact_material.py": "4c500019686f10bf4231a933225dc67da0c194a8fd86c79c917b47663af3d489",
+      "rsi_oven2/contact_path.py": "91d3c18eeaea60ec94c8d55ee314008326ef38748386fc414e2869d0a5b62fd9",
+      "rsi_oven2/contact_room.py": "d7208d0befc521886dc7002c1f26d4b80d9970880a98b9dcba86479b34e27508",
+      "rsi_oven2/convex_separation.py": "cbe2285ef79aa50bcd254dd66b13d23bbb10965b0d480ce56ad30349df4c1981",
+      "rsi_oven2/cup_reference.py": "bd2ac87acbd48b3d0679d4ad08733349b096a3fabf28287ddd88106efc6fb635",
+      "rsi_oven2/depth_patch.py": "8a71861d0aa53352a62edd7180aba586884d4d33d055c9e2460fc06bdea9c798",
+      "rsi_oven2/door_service.py": "03d9e2fd15dd6a4aa41ce82565f93479ee9e7e792166cf18762f742fcdd8508a",
+      "rsi_oven2/dual.py": "e249cde1d59dd4fd85b56eb15ecd3edde2d6da794592fd4705ae96da0b09b7c2",
+      "rsi_oven2/endpoint_hint.py": "342c021db06629af4953d070834069bd697cde9bdb47b294b49551fea415f724",
+      "rsi_oven2/entry_geometry.py": "8a9692c8c4999cfc6680793dbf2856953a3cb159f6fd952e96f6f8853441e446",
+      "rsi_oven2/entry_rank.py": "3c0ca0a9e2cfc5d32e7b831fd265e57f306366d6484667fc82e8c001d8855ca0",
+      "rsi_oven2/execution_boundary.py": "b0e2dd88c25adfe2755b165df4fcf293753c6b46cab5f4a43408dacd2249b106",
+      "rsi_oven2/fk11_assessment.py": "1293ab231228c081203b04c9a09bf3866f9062f706f989cdc894ddd5180d2f4a",
+      "rsi_oven2/forearm_witness.py": "ea9cb2a07f5bec90dc4d5720a2f10bc2525f0fc14dbb2a4f72949ed76133d372",
+      "rsi_oven2/framing.py": "d8dc65db68322d4f4e9a43df751d49f9cd520d8dec1ea7586a0b26defc97917d",
+      "rsi_oven2/free_side.py": "3bc225a03cd5a20202960b9fad4c33315b2b74e0cd279b5e0882bf20aee39798",
+      "rsi_oven2/free_transit.py": "435795ff89f5203c085bd549cf7e317cc56448184ae23c59bbea510ab3de1467",
+      "rsi_oven2/goal.py": "ef27313d0a987a1354dc8fb67167e29caec32a4e059a66e983a900106c1b19d9",
+      "rsi_oven2/grasp.py": "2e294d921e5cfa1a4da468d03569451ff1770ed94c6499dc2e0282ce1ef90171",
+      "rsi_oven2/grasp_frame.py": "40754c209e731793821364c580b50a1af872f88025fa57a655136c0e416f51f0",
+      "rsi_oven2/handle_arc.py": "4ed20b19a9b6a729b23cfb6c73a12807dec59936a2d13dd32298cd2be3bfb5c2",
+      "rsi_oven2/handle_geometry.py": "1eb39b6da89704e60c52b26e0113199ad1f801f7a814417a16cb2243f71a3caa",
+      "rsi_oven2/hinge_reference.py": "9f18c184af08be32273d5a8a4017d272b6d3f638c24684931d9b7446e7c56624",
+      "rsi_oven2/isolated_return.py": "c6afc10a62bd65ccfa04950adb546f7fcff782eb30b41f190bd19cc43bf5e41f",
+      "rsi_oven2/judge.py": "47a9bba56d0133150bc3efd4ef58e9b655378ca359fb957bd112b702adb39719",
+      "rsi_oven2/kitchen_tasks.py": "14aef0cee4608b7b969a4e917809dcca966d42aa1d8662ab523c6ff9a0c7ccaa",
+      "rsi_oven2/l36.py": "cc22c95abe8b03a13310e56bc4e2b7d77873d5ee34eddf4b8e05b67a0137c9a2",
+      "rsi_oven2/layout.py": "b96149475682050ba348b99022119122f357d73435f6c3138669f8359acd5c8c",
+      "rsi_oven2/lever_returns.py": "61b506dd40932fed43a81df1cd5f9603648a2fdd42cbcd622c085be4293a9741",
+      "rsi_oven2/locate_view.py": "56f368a25c7a0d733a6620460430797d1af6470215cce28580e880be50e93cbb",
+      "rsi_oven2/manipulation.py": "3a9ce564886eaeeb6993819133d6b90553132db75cef5ab8987f91f7249be2b8",
+      "rsi_oven2/measured_start.py": "2b3e09fac61ada02759871021ebffae62a52193f022a67a2eb172c8ed6581a6d",
+      "rsi_oven2/moving.py": "54ad28e5d571829aaccdcfa6ad1afd7d4ed88359a9c12957d12b21c1069f6714",
+      "rsi_oven2/moving_cloud.py": "9946a909f97a46a0850b35395ed1b9cfc65b0d926476b8e396c087940388cd8d",
+      "rsi_oven2/native_grid.py": "d6e4dfb4006a735af3c38d481d016463439120fd3644e127f2241f05ace6f23e",
+      "rsi_oven2/observed_stance.py": "c34b52c9fb8f356e0e355a21a8870e5d68b1d073fda44cf7849745f3446c3e30",
+      "rsi_oven2/observer.py": "a051e42d86ee007e21b8ea3d0a364c1f38f8604921282c3d0242e90b2b676a87",
+      "rsi_oven2/optical_workspace.py": "3d06c65e57ed1b89bc19ae1712ced74f382249eccba81b690b58b98b82150c9f",
+      "rsi_oven2/optics.py": "21be8888e2610094b1675dd8562b3140561ad36b7f0d6bd725c557fb3324473e",
+      "rsi_oven2/origin_interval.py": "291fc06ae9a0ebd09b739075eabcdb8a5c5ae5c3738154dd66317f10e9e37ed0",
+      "rsi_oven2/pad_side.py": "1c2d0310482d56cdd29eff699783d447796ab63abb953110d34d81009abb9595",
+      "rsi_oven2/pad_visibility.py": "d4cc9057ce65c8b300b972658dbad07fbcd4a877d66358af1e451f5a6e105aef",
+      "rsi_oven2/palm_geometry.py": "d69300ecaafd47c9e46c9de7506203bdcf2283b48e308f19cc43ff11a9c4ac3e",
+      "rsi_oven2/panel_track.py": "a719cfc96f05b9ba6f032a062d2345874489866122161139d354d3bd7dd44e96",
+      "rsi_oven2/precheck.py": "81bc2d12f7821a742e2dad7ad5204d80e6300efaacf189bb2acbd56dbca3026c",
+      "rsi_oven2/precision.py": "44e508bb2686264c72b7291d359bf206a24f2c9f0660083433df439b1cdbb9df",
+      "rsi_oven2/prefix_review.py": "9fc9f9b52931fd4f3a8b9db723048844db15cb8f2591a6ae3b88022548eec136",
+      "rsi_oven2/prepare.py": "a3d9650fde7ad47a5855e73a9373f883b9390951501f286dae208edc760000ab",
+      "rsi_oven2/presentation.py": "15130ff0c38a4db54c5bde82efd5dbda34f8da7794b366f7cbaecd7e88d98e71",
+      "rsi_oven2/probe.py": "c29543bd052004b9a08bf498d941bbcbb681e2a84b8d6c7ce9656a53fa86f86b",
+      "rsi_oven2/profile_lock.py": "eff4b75c793e7788b6cacccec7696dcde72e8fc83a47249e41c378c35b55dbe8",
+      "rsi_oven2/reframe.py": "cdcc4ca90ae7e54eec8124648eaa731c665a43ce3a9b50628f924f29da91764a",
+      "rsi_oven2/registrations.py": "f95aae1fd3549f75f3f1f650803b1d8d268fe81858a5307f9599a0e69743df80",
+      "rsi_oven2/robot.py": "5156c9fbf3d108333ce402fb0425f4ffd010dac4b22cffae03da3c5f04e9bd04",
+      "rsi_oven2/sampled_reach.py": "cc4c0677f09caecc7a616624b7f7858c9d161a151515346422e9a168689f4adc",
+      "rsi_oven2/separation.py": "27021e7e3572b763ed39cc7ffd90c58a595694dea71c610ccf89b45975850a07",
+      "rsi_oven2/shadow_check.py": "d0e92ca3bcf1b48697d5dc86457d3a3442e9cb48d54191ebd23d456d475a5382",
+      "rsi_oven2/squeeze_family.py": "53c3e4e8c9763c2e4b62f601e3eae533433f161f1645b469cf743dc4425f8fbe",
+      "rsi_oven2/stance_options.py": "9885fe4124638677a7befa107af5bcb6c713ef65ecda4b96a34754ca50693fc5",
+      "rsi_oven2/stance_sweep_hint.py": "d8b5e94d6501f36dc6608f6ae06ecd22d7141e35d7ea61dc71ae0e18fa8a334f",
+      "rsi_oven2/swept_contact.py": "11b6daf17b46b91110b07ecc361c1c40f5016e5da7ddea01faf5fd66f9a8c753",
+      "rsi_oven2/synchrony.py": "b76294b0b22d3ab4991c2e62d7cd01a4163b8bbeae539a60537fa9056375806d",
+      "rsi_oven2/synthesis.py": "0034f4db6ca6f386630a1b3a0f7d48a7ad96c7c5c14711ff64664324e7f93fe7",
+      "rsi_oven2/tracking_proposals.py": "a4c04920ee16954e8875bb6429c8f2738277263feee4d2bb5c55c9ab9006b251",
+      "rsi_oven2/transit.py": "76cb8d7560234ca379b5ac829dec8dd8fca1c6aba1735ed20def5fefb2b00264",
+      "rsi_oven2/transport_audit.py": "83234fe4b8ff78f453db3cfaa68bd0edd61f4d1708205fb4543b2b58b661cb4c",
+      "rsi_oven2/view_ready.py": "94afb9eba0ad8a16c1b7d0ef1fef019ca464ab2c80073625c56f13ba6996d3dd",
+      "rsi_oven2/visibility.py": "b6c87f897b9e4d980499c5d2320409c0c25df602eddcb4047c4bc5afb567ade1",
+      "rsi_oven2/visible_body.py": "6d8e6eb7020155ee6ab2925bd61d2e1cbd8ec242f02ffb8efc3522bd6a38bd8c",
+      "rsi_oven2/visible_fit.py": "21568a126ddd1470becd000addc8eede476cd9866832e36f3eede6a691ed6586",
+      "rsi_oven2/worker.py": "4333f538d4f023a7b543570efed60002e55bca3b3cb319c0975cfbfc5487651a",
+      "rsi_oven2/workspace.py": "7e56ac2ed9cebd576895433e49483fca0b7ca059682408df367a5a4a867b319b",
+      "rsi_oven2/worktop.py": "be9dc678d60dfad87df74b596f44ce468fefb6d7e1cad2c329a52600cde31a9f",
+      "rsi_revo2/support_contact.py": "4f2f7019d0d6ed55478d1137b244700525e5a0ae7e5621ac59d573ef074c4326",
+      "rsi_sim2real/alignment.py": "6fbc402af61c3b3b58a586d38169d2a7af341ea3ba44cc2cca7259ab7bf6fb0c",
+      "rsi_sim2real/balance.py": "0f21023e6889d34ed165652da9fda98c33ef7b90976fc1b2afe99210a66d3a54",
+      "rsi_sim2real/compact_approach.py": "244aff28a06d7d115323f3104fe0e85d7fb7f4ef788e9c7fa6b43e196774ef0c",
+      "rsi_sim2real/direct_pose.py": "0c8e89eec7eb45939ebf6e3364021969d6ae11681c673a6d32feee390fb51d9f",
+      "rsi_sim2real/free_arm_arrival.py": "eeb9998783a056e34c9ae0c353fcb948411921bf0dc60f56c17146b2d9d54876",
+      "rsi_sim2real/metatron_runtime.py": "2035e6072de188d5718f5527132e3bd759f73a04479497479d965f7cc9813507",
+      "rsi_sim2real/metatron_walk.py": "0e57f69ab87f3b7a7474600ed719dac4f3581687ce00da69134a2cf6c440df88",
+      "rsi_sim2real/minimal.py": "a94b90c412e9311bdaf1c45975b0d18ae65dc0e3d5725601f964f340ce9738e4",
+      "rsi_sim2real/native_plant.py": "9021c6149aceae8fa6f895244f5e59c2225439c46e438df521e8c64e9e53ae4a",
+      "rsi_sim2real/paired_preview.py": "ff71de7c176bf2fb35e75d4a408ce54fddd771171a8e76b7dca68317db7edb17",
+      "rsi_sim2real/tilt.py": "c3566dc1019bb89bee4c8f5311d2c56e27971a4c310df6c3a921ff6371cc474b",
+      "rsi_sim2real/tracking.py": "f8ac08c097ca9c32dd78aa7458a4a4fea3a5a50c920a6db3fd043b3563b89f36"
+    },
+    "stage": "open_only",
+    "task": "microwave_open_only",
+    "transit_palms": [
+      0.112,
+      0.144,
+      0.116,
+      0.42,
+      1.43
+    ],
+    "version": "door3"
+  },
+  "schema_version": 2,
+  "stages": [
+    {
+      "cells": [
+        {
+          "code": "result = robo.call('observe', mode='capture')\nctx['initial_rgb'] = result['observation']['vision']",
+          "id": "capture",
+          "post": {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('capture')",
+      "id": "__initial_rgb",
+      "post": {
+        "eq": [
+          {
+            "path": "ctx.initial_rgb.status"
+          },
+          "captured"
+        ]
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "# v2 Python cell. All perception and motion are explicit Toolkit operations.\ngroup, source, path_method = (\"left\", \"AgentHand_V2\", \"hinge\")\nctx[\"outcome\"] = dict(status=\"blocked\", phase=\"ready\", reason=\"not_started\")\nctx[\"frames\"] = [ctx[\"initial_rgb\"][\"frame_id\"]]\nctx[\"attempts\"] = []\nctx[\"group\"] = group\nctx[\"success\"] = False\ncontrol = dict(pending=False, stopped=False)\n\n\ndef stop(reason):\n    control[\"stopped\"] = True\n    ctx[\"outcome\"][\"reason\"] = reason\n    raise ValueError(reason)\n\n\ndef stage_name(name):\n    ctx[\"outcome\"].update(phase=name, reason=\"pending\")\n\n\n# Pure planning branches in the restricted task cell. No motion from advice alone.\nctx[\"decision_trace\"]=[]\nctx[\"last_guidance\"]=None\nctx[\"advice_pending\"]=None\n\n\ndef read_advice(name,reply):\n    g=reply.get(\"guidance\")\n    if not g or g.get(\"motion_authorized\") is not False or g[\"tool\"]!=name:\n        stop(\"guidance_contract_missing\")\n    if ctx.get(\"advice_pending\") is not None:\n        record=ctx[\"decision_trace\"][ctx[\"advice_pending\"]]\n        record[\"next_request\"]=g[\"request_sha256\"]\n        record[\"next_tool\"]=name\n        record[\"next_call\"]=g[\"sequence\"]\n        record[\"result\"]=g[\"disposition\"]\n        record[\"changed_inputs\"]=record[\"request\"]!=g[\"request_sha256\"]\n        ctx[\"advice_pending\"]=None\n    ctx[\"last_guidance\"]=g\n    if g[\"disposition\"]==\"locked\":\n        stop(g.get(\"raw_code\") or \"locked_by_evidence\")\n\n\ndef advice_kind():\n    g=ctx.get(\"last_guidance\") or {}\n    if g.get(\"disposition\")!=\"rejected\" or g.get(\"dispatch\")!=\"none\":\n        return None\n    if g.get(\"frame_id\")!=ctx[\"frames\"][-1]:return None\n    for choice in g.get(\"options\",[]):\n        if choice[\"scope\"]==\"planning\" and choice[\"physical_dispatch\"]==\"none\":\n            return choice[\"kind\"]\n    return None\n\n\ndef consume_plan(ok,rows):\n    g=ctx[\"last_guidance\"]\n    options=g.get(\"options\",[])\n    first=options[0] if options else {}\n    item=dict(guidance_id=g[\"guidance_id\"],option_id=first.get(\"option_id\"),call=g[\"sequence\"],\n         reason=g[\"reason\"],side=g.get(\"side\"),role=g.get(\"role\"),request=g[\"request_sha256\"],\n         outcome=\"skipped\",change=None,why=\"no_eligible_alternative\",next_request=None)\n    if ok and g[\"disposition\"]==\"approved\" and first.get(\"kind\")==\"use_exact_plan\":\n        item.update(outcome=\"accepted\",why=\"consume_original_ticket\",change=\"none\")\n    if g.get(\"tried\",{}).get(\"duplicate\") and not ok:\n        item[\"why\"]=\"same_attempt_already_failed\"\n    ctx[\"decision_trace\"].append(item)\n    ctx[\"advice_pending\"]=len(ctx[\"decision_trace\"])-1\n\n\ndef choose_alternative(kind,change):\n    if (not ctx[\"decision_trace\"] or advice_kind()!=kind or\n        ctx[\"last_guidance\"][\"budget\"].get(\"remaining_calls\",0)<2):\n        return False\n    latest=ctx[\"decision_trace\"][-1]\n    if latest[\"call\"]!=ctx[\"last_guidance\"][\"sequence\"]:return False\n    latest.update(outcome=\"accepted\",change=change,why=\"fresh_distinct_full_preview\")\n    return True\n\n\ndef guidance_after_rejection(rows,mode):\n    g=ctx[\"last_guidance\"]\n    kind=advice_kind()\n    if kind!=\"free_arm_route\" or mode!=\"door\" or not rows or g.get(\"side\")!=\"right\":\n        return None\n    if g.get(\"tried\",{}).get(\"same_symptom\",0)>=3:\n        return None\n    # The active grasp and the whole candidate remain intact. Only the\n    # unused palm reference is compared in a new, complete preflight.\n    h=robot()[\"hands\"][\"right\"]\n    if np.max(np.abs(np.asarray(h[\"command_rad\"])))>.15:return None\n    if not np.max(np.abs(np.asarray(h[\"command_rad\"])-h[\"encoder_rad\"]))<.085:return None\n    B=np.asarray(robot()[\"base_T\"])\n    fk=np.asarray(h[\"fk\"])\n    sign=np.asarray(B[:3,1])\n    x=np.asarray(B[:3,0])\n    gap=float((fk[:3,3]-B[:3,3])@x)\n    distance=float(np.clip(gap*.48,.045,.112))\n    move=-distance*x+.018*sign+np.array([0.,0.,.026])\n    other=dict(use_measured=True,delta_m=move.tolist())\n    if other==rows[0].get(\"right\") or not choose_alternative(kind,\"measured_free_palm_retraction\"):\n        return None\n    return [dict(rows[0],right=other)]+rows[1:]\n\n\ndef call(name, **args):\n    if control[\"pending\"] or control[\"stopped\"]:\n        stop(\"unconfirmed_command\")\n    control[\"pending\"] = True\n    r = robo.call(name, **args)\n    read_advice(name,r)\n    if r.get(\"status\") not in (\"completed\",\"declined\") or not r.get(\"completed\"):\n        stop(r.get(\"error\") or \"unconfirmed_reply\")\n    control[\"pending\"] = False\n    if name in (\"move_bimanual\",\"change_stance\") and r.get(\"replan_only\"):\n        ctx.setdefault(\"recheck_refusals\",[]).append(dict(reason=r[\"reason\"],stage=ctx[\"outcome\"][\"phase\"]))\n        return r\n    if r[\"status\"] == \"declined\" and (name not in (\"preview_bimanual\",\"generate_grasps\",\"locate_visible_object\") or r.get(\"physical_state_changed\")):\n        stop(r.get(\"reason\") or \"tool_declined\")\n    return r\n\n\ndef robot():\n    return robo.observe()[\"robot\"]\n\n\ndef palm():\n    return np.asarray(robot()[\"hands\"][\"right\"][\"fk\"])\n\n\ndef opposition():\n    h = robot()[\"hands\"][\"right\"]\n    v = np.asarray(h[\"command_rad\"]) - np.asarray(h[\"encoder_rad\"])\n    if v.shape != (6,) or not np.isfinite(v).all():\n        stop(\"missing_readback\")\n    return bool(np.max(v[:2]) > .012 and np.max(v[2:]) > .012)\n\n\ndef settle():\n    last = 100.\n    for j in range(5):\n        q = robot()\n        speed = np.asarray(q[\"dq_rad_s\"])\n        if speed.shape != (29,) or not np.isfinite(speed).all() or q[\"base_T\"][2][2] <= .939692621:\n            stop(\"unverified_stance\")\n        peak = float(np.max(np.abs(speed)))\n        if peak <= .20:\n            return\n        if j == 4:\n            stop(\"stance_not_settled\")\n        last = peak\n        call(\"hold\", seconds=.30)\n\n\ndef preview(rows):\n    r = call(\"preview_bimanual\", segments=rows, clearance_mode=\"direct\")\n    a = r.get(\"assessment\") or {}\n    e = a.get(\"environment\") or {}\n    v = e.get(\"visibility\") or {}\n    ticket = r.get(\"approval\") or {}\n    ok = (r[\"status\"] == \"completed\" and a.get(\"feasible\") is True and not a.get(\"issues\")\n          and e.get(\"checked\") is True and not e.get(\"hits\") and e.get(\"stale\") is False\n          and e.get(\"frame_id\") == ctx[\"frames\"][-1] and ticket.get(\"frame_id\") == e.get(\"frame_id\")\n          and ticket.get(\"plan_digest\") and v and (not v[\"required\"] or\n          (v.get(\"status\") == \"covered\" and not v[\"gaps\"])))\n    ctx[\"attempts\"].append(dict(phase=ctx[\"outcome\"][\"phase\"], approved=bool(ok),\n           issues=a.get(\"issues\",[]), reason=r.get(\"reason\"), frame_id=ctx[\"frames\"][-1],\n           plan_digest=ticket.get(\"plan_digest\")))\n    consume_plan(ok,rows)\n    return ticket if ok else None\n\n\ndef execute(rows, approval):\n    r = call(\"move_bimanual\", segments=rows)\n    if r.get(\"replan_only\"):\n        if ctx[\"outcome\"][\"phase\"] in (\"lift\",\"clear_oven_front\",\"handle_sequence\",\"loaded_view\",\"acquire_handle\",\"measured_swing\",\"insert\",\"supported_release\",\"close\"):\n            return \"not_submitted\"\n        stop(\"unused_plan\")\n    ticket = r.get(\"approval\") or {}\n    g=ctx.get(\"last_guidance\") or {}\n    prefix=g.get(\"prefix\") or {}\n    obstruction=r.get(\"obstruction\") or {}\n    if (r.get(\"execution_status\")==\"obstructed\" and r.get(\"physical_state_changed\")\n            and ticket.get(\"matched\") and ticket.get(\"plan_digest\")==approval.get(\"plan_digest\")\n            and all(q.get(\"label\")==\"free\" and not q[\"left\"].get(\"candidate\") for q in rows)\n            and obstruction.get(\"reason\")==\"reference_limit\" and prefix.get(\"reconciled\")\n            and not prefix.get(\"pending_motion\") and not g.get(\"new_cell_only\")\n            and prefix.get(\"confirmed_ticks\",0)>0 and not r.get(\"physical_lock\")):\n        ctx[\"unloaded_prefix\"]=dict(ticks=prefix[\"confirmed_ticks\"],stage=g[\"stage\"],\n                  reason=obstruction[\"reason\"],old_plan_invalid=True)\n        return \"new_empty_reference\"\n    if (ctx[\"outcome\"][\"phase\"]==\"measured_swing\" and r.get(\"execution_status\")==\"obstructed\"\n            and rows[0].get(\"label\")==\"pull_arc\" and r.get(\"physical_state_changed\")\n            and ticket.get(\"matched\") and ticket.get(\"plan_digest\")==approval.get(\"plan_digest\")\n            and obstruction.get(\"reason\")==\"reference_limit\" and prefix.get(\"reconciled\")\n            and not prefix.get(\"pending_motion\") and not prefix.get(\"missing\")\n            and not g.get(\"new_cell_only\") and not r.get(\"physical_lock\")):\n        receipt=r.get(\"tool_receipt\") or {}\n        last=prefix.get(\"last_committed_motion\") or {}\n        ticks=prefix.get(\"confirmed_ticks\") or 0\n        hand=robot()[\"hands\"][\"left\"]\n        residual=np.asarray(hand[\"command_rad\"])-np.asarray(hand[\"encoder_rad\"])\n        if (ticks>0 and receipt.get(\"active_commits\")==ticks and last.get(\"motion\")==ticks and\n            receipt.get(\"owner_confirmed\") and receipt.get(\"no_pending\") and not receipt.get(\"protected\")\n            and last.get(\"confirmed\") and receipt.get(\"dispatch_id\")==last.get(\"dispatch_id\")\n            and np.isfinite(residual).all()):\n            ctx[\"test_after_stroke\"]=dict(dispatch=last[\"dispatch_id\"],ticks=ticks,\n                unloaded_finger_cue=residual.tolist(),gesture_complete=False,physical_separation=\"unknown\")\n            return \"assessment_only\"\n    if (ctx[\"outcome\"][\"phase\"]==\"handle_sequence\" and r.get(\"execution_status\")==\"obstructed\"\n           and r.get(\"physical_state_changed\") and ticket.get(\"matched\")\n           and ticket.get(\"plan_digest\")==approval.get(\"plan_digest\")\n           and (r.get(\"completed_segments\") or 0)>=4 and g.get(\"stage\")==\"pull_arc\"\n           and obstruction.get(\"reason\")==\"reference_limit\" and prefix.get(\"reconciled\")\n           and (prefix.get(\"confirmed_ticks\") or 0)>0 and not prefix.get(\"pending_motion\")\n           and not prefix.get(\"missing\") and not g.get(\"new_cell_only\") and not r.get(\"physical_lock\")):\n        ctx[\"stopped_arc\"]=dict(reason=obstruction[\"reason\"],confirmed=prefix[\"confirmed_ticks\"])\n        return \"new_leaf_view\"\n    view = (r.get(\"assessment\") or {}).get(\"view_ready\")\n    if view:\n        ctx[\"view_ready\"] = view\n        # Chair view alignment remains a separate result. After a fully\n        # submitted, settled empty gesture, only a new image can establish\n        # a paper-cup start. Never consume a pose as a contact permit.\n        if not view[\"passed\"]:\n            ctx[\"view_requires_registration\"] = True\n            if (view[\"values\"][\"palm_end_mm\"] > 50. or view[\"values\"][\"palm_end_deg\"] > 15.):\n                stop(\"unconfirmed_empty_view\")\n    if (not r.get(\"physical_state_changed\") or ticket.get(\"matched\") is not True\n            or ticket.get(\"plan_digest\") != approval[\"plan_digest\"]\n            or r.get(\"execution_status\") != \"completed\" or r.get(\"obstruction\")\n            or r.get(\"tracking\",{}).get(\"stalled\")):\n        stop((ctx.get(\"last_guidance\") or {}).get(\"reason\") or \"execution_not_completed\")\n\n\ndef capture():\n    r = call(\"observe\", mode=\"capture\")\n    v = r[\"observation\"][\"vision\"]\n    f = r[\"observation_id\"]\n    if f in ctx[\"frames\"] or v.get(\"stale\") or v.get(\"frame_id\") != f:\n        stop(\"invalid_exposure\")\n    ctx[\"frames\"].append(f)\n    c = v[\"registered\"].get(\"cup\")\n    if not c or c[\"cad\"] != \"cup\" or c[\"pose_source\"] != \"current\" or c[\"observation_id\"] != f:\n        stop(\"cup_not_registered\")\n    if c[\"calibration\"] != \"current\" or r.get(\"hand_frames\",{}).get(\"right\") != f:\n        stop(\"right_hand_not_registered\")\n    return c, np.asarray(c[\"world_T_object\"])\n\n\n# Fixed-budget visual aisle approach. No cached object position or restored motion.\ndef ready():\n    b=np.asarray(robot()[\"base_T\"])\n    yaw=math.atan2(b[1,0],b[0,0])\n    level=np.array([[math.cos(yaw),-math.sin(yaw),0.],[math.sin(yaw),math.cos(yaw),0.],[0.,0.,1.]])\n    for x,width,z,slope in ((.155,.195,.104,.04),(.160,.215,.130,.16),(.175,.21,.126,.10),\n                       (.158,.221,.155,.30),(.21,.195,.035,-.09)):\n        fk=np.asarray(robot()[\"hands\"][\"left\"][\"fk\"])\n        n=-level[:,1]\n        f=level[:,0]+np.array([0.,0.,slope])\n        f=f/np.linalg.norm(f)\n        y=np.array([f[1]*n[2]-f[2]*n[1],f[2]*n[0]-f[0]*n[2],f[0]*n[1]-f[1]*n[0]])\n        R=np.array([n,y,f]).T@fk[:3,:3].T\n        angle=math.acos(float(np.clip(.5*(R[0,0]+R[1,1]+R[2,2]-1.),-1.,1.)))\n        if not .0001<angle<1.6:\n            continue\n        turn=np.array([R[2,1]-R[1,2],R[0,2]-R[2,0],R[1,0]-R[0,1]])*angle/(2*math.sin(angle))\n        target=b[:3,3]+level@[x,width,z]\n        row=dict(label=\"free\",seconds=3.2,settle_s=.34,left=dict(use_measured=True,express=\"world\",\n                 delta_m=(target-fk[:3,3]).tolist(),rotvec=turn.tolist()))\n        back,wide,first=[0.052, 0.035, 0.47]\n        offset=-back*b[:3,0]+wide*b[:3,1]+np.array([0.,0.,0.106])\n        curl=dict(label=\"free\",seconds=1.62,left=dict(use_measured=True,delta_m=offset.tolist(),rotvec=(first*turn).tolist(),\n                    joints_rad=[.56,.24,.93,1.,1.,.96]))\n        row[\"seconds\"]=2.4\n        row[\"left\"]=dict(delta_m=(target-fk[:3,3]-offset).tolist(),rotvec=((1.-first)*turn).tolist(),\n                       joints_rad=[.56,.24,.93,1.,1.,.96])\n        gesture=[curl,row,dict(label=\"free\",seconds=.78,left=dict(joints_rad=[0.,0.,0.,0.,0.,0.]))]\n        ticket=preview(gesture)\n        if ticket:\n            need=execute(gesture,ticket)\n            if need==\"new_empty_reference\":\n                settle()\n                fresh=take_view()\n                b=np.asarray(robot()[\"base_T\"])\n                start=np.asarray(robot()[\"hands\"][\"left\"][\"fk\"])\n                # A new, complete free-view gesture from the measured partial raise.\n                # No candidate, registration, old motion tail or permit is reused.\n                M=R@fk[:3,:3]\n                w=.5*math.sqrt(1.+float(M[0,0]+M[1,1]+M[2,2]))\n                q=[float(M[2,1]-M[1,2])/(4*w),float(M[0,2]-M[2,0])/(4*w),\n                   float(M[1,0]-M[0,1])/(4*w),w]\n                found=False\n                for local in ([.17,.215,.133],[.202,.198,.14],[.183,.242,.16]):\n                    goal=b[:3,3]+level@local\n                    plan=[dict(label=\"free\",seconds=2.8,left=dict(use_measured=True,\n                               xyz=goal.tolist(),xyzw=q)),\n                          dict(label=\"free\",seconds=.92,settle_s=.26,left=dict(joints_rad=[0.]*6))]\n                    permit=preview(plan)\n                    if not permit:continue\n                    if execute(plan,permit):stop(\"new_unloaded_reference_interrupted\")\n                    found=True\n                    break\n                if not found:stop(\"new_empty_pose_unreachable\")\n            settle()\n            new=np.asarray(robot()[\"hands\"][\"left\"][\"fk\"])\n            if new[2,3]-fk[2,3]<.065:\n                stop(\"left_housing_not_raised\")\n            break\n    else:\n        stop(\"left_view_not_feasible\")\n    return\n\ndef take_view():\n    obs=call(\"observe\",mode=\"capture\")\n    fid=obs[\"observation_id\"]\n    if fid in ctx[\"frames\"] or obs[\"observation\"][\"vision\"][\"stale\"]:\n        stop(\"not_a_new_frame\")\n    ctx[\"frames\"].append(fid)\n    return obs\n\n\ndef walk(xy,yaw):\n    r=call(\"change_stance\",xy_m=xy,yaw_rad=yaw,held=[])\n    if r.get(\"physical_state_changed\") is not True or r.get(\"status\")!=\"completed\":\n        stop(\"stance_not_confirmed\")\n    ctx.setdefault(\"walks\",[]).append(dict(request=xy,turn=yaw,actual=r.get(\"actual_xy_m\"),\n                                 measured_turn=r.get(\"actual_yaw_rad\")))\n    settle()\n\n# Standalone door stage. No cup identity or cup clearance is a prerequisite.\ndef refine_door(frame,open_leaf):\n    fid=frame[\"observation_id\"]\n    v=frame[\"observation\"][\"vision\"]\n    target=v[\"targets\"].get(\"door\",{})\n    current=v[\"registered\"].get(\"door\") or {}\n    if current.get(\"pose_source\")==\"current\" and current.get(\"frame_id\")==fid:return frame\n    if v.get(\"stale\") or v.get(\"frame_id\")!=fid:return frame\n    if target.get(\"reason\") not in (\"no_mask\",\"fit_rejected\",\"component_depth_missing\",\n             \"component_orientation_conflict\",\"panel_support_missing\",\"mask_larger_than_cad\"):return frame\n    if fid in ctx.get(\"door_queries\",{}):return frame\n    words=([\"black microwave door open\", \"open glass oven door\", \"swung open microwave door\",\n            \"open black microwave oven\", \"open black glass panel\", \"glass appliance door\"]\n           if open_leaf else [\"front glass door of the microwave\",\"vertical microwave door\",\n               \"glass panel of the microwave\",\"microwave appliance door\",\"microwave oven glass door\"])\n    # This is a compute request on the same frame, never observe().\n    more=call(\"locate_visible_object\",frame_id=fid,object_id=\"door\",prompts=words)\n    ctx.setdefault(\"door_queries\",{})[fid]=dict(reason=target.get(\"reason\"),\n             recognized=more.get(\"localized\"),new_exposures=more.get(\"new_exposures\"))\n    if not more.get(\"localized\"):return frame\n    if more[\"frame_id\"]!=fid or more[\"new_exposures\"]!=0 or more.get(\"physical_state_changed\"):\n        stop(\"changed_exposure_or_motion\")\n    return dict(frame,observation=more[\"observation\"])\n\n\ndef door_pose(v):\n    item=v.get(\"registered\",{}).get(\"door\")\n    if (not item or item[\"frame_id\"]!=item[\"observation_id\"] or item[\"observation_id\"]!=v[\"frame_id\"]\n          or item[\"pose_source\"]!=\"current\" or v[\"stale\"] or item[\"calibration\"]!=\"current\"):\n        return None\n    T=np.asarray(item[\"world_T_object\"])\n    if T[2,2]<.95:\n        return None\n    return item,T\n\n\ndef locate_door():\n    stage_name(\"acquire_handle\")\n    observed=door_pose(refine_door(take_view(),False)[\"observation\"][\"vision\"])\n    if not observed:\n        # Explicitly move the occluding empty hand to a new view position.\n        # The previous detection never grants contact or a motion ticket.\n        for displacement in ((-.048,.060,.052),(-.062,-.050,.036)):\n            adjust=[dict(label=\"free\",seconds=1.66,settle_s=.28,left=dict(use_measured=True,\n                    delta_m=list(displacement)))]\n            ticket=preview(adjust)\n            if not ticket:continue\n            progress=execute(adjust,ticket)\n            if progress==\"not_submitted\":continue\n            observed=door_pose(take_view()[\"observation\"][\"vision\"])\n            if observed:break\n        if not observed:stop(\"unregistered_handle\")\n    return observed\n\n\ndef turn_panel(T,angle):\n    c=math.cos(angle)\n    s=math.sin(angle)\n    return T[:3,:3]@np.array([[c,-s,0.],[s,c,0.],[0.,0.,1.]])\n\n\ndef path_to_open(T,hand,angle,ratio,seconds):\n    pivot=T[:3,3]+T[:3,:3]@[.0235,.3825,0.]\n    point=hand[:3,:3].T@(T[:3,3]-hand[:3,3])\n    rows=[]\n    steps=8\n    base=T[:3,3]-pivot\n    for j in range(steps):\n        a=-angle*j/steps\n        b=-angle*(j+1)/steps\n        wr=-angle*ratio/steps\n        delta=(turn_panel(T,b)-turn_panel(T,a+wr))@T[:3,:3].T@base\n        item=dict(pivot_m=pivot.tolist(),rotvec=(wr*T[:3,2]).tolist(),delta_m=delta.tolist(),\n                 contact_local_m=point.tolist())\n        if j==0:item[\"use_measured\"]=True\n        rows.append(dict(label=\"pull_arc\",seconds=seconds,left=item))\n    return rows\n\n\n# The bar can no longer be visually separated from the left fingers once\n# the hand closes. Plan all four operations from the same unobstructed view.\ndef pose_of(c):\n    x,y,z,w=c[\"pose\"][\"xyzw\"]\n    hand=np.eye(4)\n    hand[:3,:3]=np.array([[1.-2.*(y*y+z*z),2.*(x*y-z*w),2.*(x*z+y*w)],\n                 [2.*(x*y+z*w),1.-2.*(x*x+z*z),2.*(y*z-x*w)],\n                 [2.*(x*z-y*w),2.*(y*z+x*w),1.-2.*(x*x+y*y)]])\n    hand[:3,3]=np.array(c[\"pose\"][\"xyz\"])\n    return hand\n\n\n# An interrupted reach has no reusable motion tail. Determine a new gesture\n# from a new image, latest FK and digit readback, with its own full preview.\ndef finish_from_observation(closed):\n    stage_name(\"remeasure_leaf\")\n    fresh=refine_door(take_view(),True)\n    estimate=door_pose(fresh[\"observation\"][\"vision\"])\n    if not estimate:\n        view=fresh[\"observation\"][\"vision\"]\n        leaf=view[\"registered\"].get(\"door\") or {}\n        component=view.get(\"targets\",{}).get(\"door\",{}).get(\"instances\",{}).get(\"door\",{}).get(\"component\",{})\n        if (view[\"stale\"] or leaf.get(\"pose_source\")!=\"current\"\n                or leaf.get(\"frame_id\")!=fresh[\"observation_id\"] or leaf.get(\"observation_id\")!=view[\"frame_id\"]\n                or not component.get(\"panel_supported\") or component.get(\"new_grasp_allowed\") is not False\n                or leaf.get(\"calibration\")!=\"rig\"):\n            stop(\"leaf_missing_with_hand_on_handle\")\n        estimate=(leaf,np.asarray(leaf[\"world_T_object\"]))\n        ctx[\"panel_only_frame\"]=view[\"frame_id\"]\n    reg,leaf=estimate\n    turn=closed[:3,:3].T@leaf[:3,:3]\n    angle=math.atan2(float(turn[0,1]),float(turn[0,0]))\n    hand=robot()[\"hands\"][\"left\"]\n    actual=np.asarray(hand[\"fk\"])\n    command=np.asarray(hand[\"command_rad\"])\n    load=command-np.asarray(hand[\"encoder_rad\"])\n    local=actual[:3,:3].T@(leaf[:3,3]-actual[:3,3])\n    ctx[\"partial_door_observation\"]=dict(rad=angle,frame=reg[\"frame_id\"],pad_error=load.tolist(),\n            current_palm_to_bar=local.tolist(),unused_tail_discarded=True)\n    if not .12<angle<1.65 or np.linalg.norm(local)>.18:stop(\"check_handle_relation\")\n    held=bool(max(load[2],load[3])>.012)\n    rest=np.asarray(ctx[\"left_open\"])\n    stage_name(\"measured_swing\")\n    for destination,ratio,opening in ((1.084, 0.13, 0.55), (1.164, 0.51, 0.55), (1.095, 0.22, 0.63), (0.0, 0.0, 0.52)):\n        change=max(0.,destination-angle)\n        if change>.024 and not held:continue\n        if change>.024 and change>.84:continue\n        moves=[]\n        if change>.024:\n            pivot=leaf[:3,3]+leaf[:3,:3]@[.0235,.3825,0.]\n            moves=[dict(label=\"pull_arc\",seconds=max(1.28,3.2*change),\n                left=dict(pivot_m=pivot.tolist(),contact_local_m=local.tolist(),arc_rad=change,\n                     rotvec=(-change*ratio*leaf[:3,2]).tolist()),pelvis_delta_m=[-.014,.024,0.])]\n        else:\n            change=0.\n        out=turn_panel(leaf,-change)\n        moves.extend([dict(label=\"let_go\",seconds=.62,left=dict(\n               joints_rad=(rest+opening*(command-rest)).tolist(),\n               delta_m=(closed[:3,:3]@[-0.058, 0.021, -0.012]).tolist())),\n            dict(label=\"leave_handle\",seconds=1.08,settle_s=.26,left=dict(\n               joints_rad=rest.tolist(),delta_m=(-.041*closed[:3,0]+.022*closed[:3,2]).tolist()))])\n        permission=preview(moves)\n        if not permission:continue\n        if execute(moves,permission)==\"not_submitted\":continue\n        return\n    stop(\"no_measured_exit_path\")\n\n\ndef pull_handle(reg,T):\n    stage_name(\"handle_grasp\")\n    ctx[\"tried_handle\"]=[]\n    for kind in ['tripod', 'tip_pinch']:\n        query=dict(side=\"left\",object_id=\"door\",object_region=\"vertical_handle\",grasp_type=kind,\n             observation_id=reg[\"frame_id\"],contact_intent=dict(role=\"pull\",loads=[\"pull\"]),\n             grip_reference=dict(frame=\"object\",palm_normal=[.861,.508,-.025],\n                                  wrist_to_knuckles=[.505,-.859,-.086]))\n        offer=call(\"generate_grasps\",**query)\n        candidates=offer.get(\"candidates\",[])\n        order=[v for v in candidates if v.get(\"pose\") and v[\"pose\"][\"xyz\"][2]>=T[2,3]+.012]\n        for c in order[:2]:\n            if c[\"registration\"][\"frame_id\"]!=reg[\"frame_id\"] or c[\"side\"]!=\"left\":continue\n            cid=c[\"id\"]\n            grip=pose_of(c)\n            rest=ctx[\"left_open\"]\n            fingers=list(c[\"squeeze_rad\"])\n            for j in (1,2,3):\n                if fingers[j]>.06:fingers[j]+=0.047\n            for attempt,recipe in enumerate([[1.145, 0.45, 3.6], [1.13, 0.47, 3.76], [1.1, 0.51, 3.64]]):\n                angle,ratio,seconds=recipe\n                entry=(-.095*T[:3,0]+.043*T[:3,1]+.051*T[:3,2])\n                rows=[dict(seconds=1.84,label=\"handle_entry\",left=dict(candidate=cid,stage=\"pregrasp\",\n                         express=\"world\",delta_m=entry.tolist())),\n                      dict(seconds=2.16,label=\"handle_entry\",left=dict(candidate=cid,stage=\"pregrasp\")),\n                      dict(seconds=.85,settle_s=.18,label=\"handle_entry\",\n                           left=dict(candidate=cid,stage=\"pregrasp\",xyz=c[\"pose\"][\"xyz\"],xyzw=c[\"pose\"][\"xyzw\"])),\n                      dict(seconds=.72,settle_s=.18,label=\"handle_grip\",\n                           left=dict(candidate=cid,stage=\"squeeze\",pad_flex_rad=0.047))]\n                rows[3][\"left\"][\"spare_curl_rad\"]=0.225\n                fingers[4]=max(fingers[4],rows[3][\"left\"][\"spare_curl_rad\"])\n                fingers[5]=max(fingers[5],rows[3][\"left\"][\"spare_curl_rad\"])\n                rows[2][\"left\"][\"precurve\"]=0.34\n                inset=0.002*T[:3,0]-.002*T[:3,1]\n                rows[3][\"left\"][\"delta_m\"]=inset.tolist()\n                terminal=grip.copy()\n                terminal[:3,3]=grip[:3,3]+inset\n                arc=path_to_open(T,terminal,angle,ratio,seconds)\n                start=arc[0][\"left\"]\n                arc=[dict(label=\"pull_arc\",seconds=seconds,left=dict(arc_rad=angle,\n                      pivot_m=start[\"pivot_m\"],contact_local_m=start[\"contact_local_m\"],\n                      rotvec=(-angle*ratio*T[:3,2]).tolist()))]\n                for j,moment in enumerate(arc):\n                    bias=np.asarray([-0.016, 0.051, -0.006])\n                    if np.linalg.norm(bias)>.001:\n                        moment[\"pelvis_delta_m\"]=(bias).tolist()\n                rows.extend(arc)\n                out=turn_panel(T,-angle)\n                opened=(np.asarray(rest)+.54*(np.asarray(fingers)-np.asarray(rest))).tolist()\n                rows.extend([dict(label=\"let_go\",seconds=.48,\n                              left=dict(joints_rad=opened,delta_m=(-.033*out[:,0]).tolist())),\n                         dict(label=\"leave_handle\",seconds=.88,settle_s=.3,left=dict(\n                              delta_m=(-.023*T[:3,0]+.018*T[:3,2]).tolist(),joints_rad=rest))])\n                ticket=preview(rows)\n                ctx[\"tried_handle\"].append(dict(kind=kind,candidate=cid,recipe=recipe,permitted=bool(ticket)))\n                if ticket:\n                    stage_name(\"handle_sequence\")\n                    action=execute(rows,ticket)\n                    if action==\"not_submitted\":continue\n                    if action==\"new_leaf_view\":finish_from_observation(T)\n                    ctx[\"left_handle_candidate\"]=cid\n                    return\n                g=ctx.get(\"last_guidance\") or {}\n                if g.get(\"reason\")==\"unverified_handle_path\":break\n    stop(\"no_complete_handle_path\")\n\n\ndef run():\n    ready()\n    reg,T=locate_door()\n    ctx[\"left_open\"]=list(robot()[\"hands\"][\"left\"][\"command_rad\"])\n    ctx[\"door_registration\"]=reg\n    pull_handle(reg,T)\n    if ctx.get(\"test_after_stroke\"):\n        stage_name(\"observe_free_leaf\")\n        call(\"hold\",seconds=.42)\n        final=call(\"observe_free_leaf\",seconds=1.10,stroke=ctx[\"test_after_stroke\"][\"dispatch\"])\n        if final.get(\"submitted\")!=55:stop(\"terminal_hold_incomplete\")\n        ctx[\"outcome\"].update(status=\"observed\",phase=\"observe_free_leaf\",reason=\"independent_free_hold_after_hook\")\n        return\n    stage_name(\"check_partial_open\")\n    call(\"hold\",seconds=.50)\n    recovery_view=take_view()\n    edge=door_pose(recovery_view[\"observation\"][\"vision\"])\n    if edge:\n        rel=T[:3,:3].T@edge[1][:3,:3]\n        ctx[\"observed_opening_rad\"]=math.atan2(float(rel[0,1]),float(rel[0,0]))\n        ctx[\"opened_leaf\"]=edge[0]\n    stage_name(\"observe_free_leaf\")\n    final=call(\"observe_free_leaf\",seconds=1.10)\n    if final[\"submitted\"]!=55:stop(\"terminal_hold_incomplete\")\n    ctx[\"outcome\"].update(status=\"observed\",phase=\"observe_free_leaf\",reason=\"pending_independent_review\")\n\n\ntry:\n    run()\nexcept (ValueError, KeyError, IndexError, TypeError, ArithmeticError, RuntimeError) as error:\n    if control[\"pending\"]:\n        ctx[\"outcome\"].update(status=\"locked\",reason=\"unconfirmed_tool\")\n    if not control[\"stopped\"]:\n        ctx[\"outcome\"][\"detail\"] = str(error)[:180]\n",
+          "id": "execute",
+          "post": {
+            "eq": [
+              {
+                "path": "ctx.outcome.status"
+              },
+              "observed"
+            ]
+          },
+          "pre": {
+            "all": [
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.id"
+                  },
+                  "microwave_open_only"
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "ctx.initial_rgb.status"
+                  },
+                  "captured"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "code": "stage.run_cell('execute')",
+      "id": "microwave_open_only",
+      "post": {
+        "eq": [
+          {
+            "path": "ctx.outcome.status"
+          },
+          "observed"
+        ]
+      },
+      "pre": {
+        "all": [
+          {
+            "eq": [
+              {
+                "path": "obs.task.id"
+              },
+              "microwave_open_only"
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "task_id": "microwave_open_only",
+  "transit_palms": [
+    0.112,
+    0.144,
+    0.116,
+    0.42,
+    1.43
+  ]
+}

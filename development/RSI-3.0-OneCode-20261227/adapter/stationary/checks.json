@@ -1,0 +1,153 @@
+{
+  "blocked_events": {},
+  "cases": {
+    "after_submission": {
+      "cases": 3,
+      "counts": {
+        "actuator_services": 1,
+        "capture_requests": 1,
+        "mock_motion_entries": 1,
+        "services": 3
+      },
+      "dispatch": "unknown",
+      "reason": "ValueError: stale_feedback",
+      "simulated_confirmations": 1,
+      "subsequent_calls_denied": 3,
+      "terminal_kind": "unknown"
+    },
+    "before_move": {
+      "cases": 3,
+      "counts": {
+        "actuator_services": 0,
+        "capture_requests": 1,
+        "mock_motion_entries": 0,
+        "services": 2
+      },
+      "dispatch": "none",
+      "reason": "stale_feedback",
+      "simulated_confirmations": 0,
+      "subsequent_calls_denied": 3,
+      "terminal_kind": "locked"
+    },
+    "before_preview": {
+      "cases": 3,
+      "counts": {
+        "actuator_services": 0,
+        "capture_requests": 1,
+        "mock_motion_entries": 0,
+        "services": 1
+      },
+      "dispatch": "none",
+      "reason": "stale_feedback",
+      "simulated_confirmations": 0,
+      "subsequent_calls_denied": 3,
+      "terminal_kind": "locked"
+    },
+    "during_confirmation": {
+      "cases": 3,
+      "counts": {
+        "actuator_services": 0,
+        "capture_requests": 1,
+        "mock_motion_entries": 0,
+        "services": 2
+      },
+      "dispatch": "none",
+      "reason": "stale_feedback",
+      "simulated_confirmations": 1,
+      "subsequent_calls_denied": 3,
+      "terminal_kind": "locked"
+    },
+    "initial": {
+      "cases": 3,
+      "counts": {
+        "actuator_services": 0,
+        "capture_requests": 0,
+        "mock_motion_entries": 0,
+        "services": 0
+      },
+      "dispatch": "none",
+      "reason": "stale_feedback",
+      "simulated_confirmations": 0,
+      "subsequent_calls_denied": 3,
+      "terminal_kind": "locked"
+    },
+    "nominal": {
+      "cases": 200,
+      "counts": {
+        "actuator_services": 1,
+        "capture_requests": 1,
+        "mock_motion_entries": 1,
+        "services": 3
+      },
+      "dispatch": "complete",
+      "reason": null,
+      "simulated_confirmations": 1,
+      "subsequent_calls_denied": 3,
+      "terminal_kind": "executed"
+    }
+  },
+  "device_connections": 0,
+  "fault_mapping": "missing left => synthetic fresh=False at the named boundary",
+  "hardware_ready": false,
+  "physical_commands": 0,
+  "port": "Memory only",
+  "program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+  "receipt_inputs": [
+    "5dfe970aa2312e61a01095b0fffe3dc04fea658d606b7bebd16d5235ee302815",
+    "6aad384db29a5ef62dd2ab11b9d39163fecf1900b43341b2c9144c60327f98cd",
+    "01d0cf3512523d6ef53cf09b08c99184bda86ca894174a42d4982696f0bfaf65"
+  ],
+  "receipt_tests": [
+    "bytes_changed",
+    "wrong_exit",
+    "physical_output",
+    "row_cut",
+    "unknown_stream",
+    "out_of_window",
+    "nan",
+    "missing_B",
+    "missing_L",
+    "missing_R",
+    "crc",
+    "conflict",
+    "tick_reversed",
+    "flag",
+    "source_reversed",
+    "mode",
+    "hand_ns_40000000",
+    "hand_ns_40000001"
+  ],
+  "schema": "stationary-checks/1",
+  "scope": "one grip tool call, no stand or push service",
+  "v1": {
+    "documentation_delta": {
+      "file": "development/RSI-3.0-OneCode-20261227/ADAPTER_HANDOFF.zh-CN.md",
+      "inserted_lines": [
+        3,
+        4
+      ],
+      "original": "1bbaac277e14c8c83e36bc528c47be5331d7241b781c4ae9463718e296d23852",
+      "updated": "92f99b342cbc2492269f50c357883386e8c6f2965563260bae02529e1350c834"
+    },
+    "evidence": {
+      "files": 355,
+      "sha256": "0cd16f4d252a8683d1d597b33b9b454126ebbece88dace1fabf20ffefe56e68e"
+    },
+    "inputs": {
+      "receipt_files": 996,
+      "recorded_calls": 349
+    },
+    "matrices": {
+      "binding_matrix": 49,
+      "boundaries": 29,
+      "control_chair_push": 48,
+      "control_putin_oven2": 48,
+      "fault_matrix": 38,
+      "provenance_matrix": 27,
+      "refusal_matrix": 4
+    },
+    "original_source_check_passed": false,
+    "source_count": 48,
+    "unit_tests": 29
+  }
+}

@@ -19,7 +19,7 @@ import native_review as assets
 from preflight import site, ensure, ROOT
 import numpy as np
 
-GPU = "GPU-00000000-0000-0000-0000-000000000001"
+GPU = "GPU-54a39c9d-2093-b4e2-5b9e-ba9206d29bee"
 GPU_LOCK = site.LAB/"vision"/(GPU+".lock")
 OUTPUTS = ["joint_pos_targets","stiffness_targets","damping_targets","actions"]
 SIDES = ("left","right")

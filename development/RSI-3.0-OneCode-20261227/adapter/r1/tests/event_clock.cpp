@@ -54,7 +54,7 @@ struct Case {
     }
     void run(bool candidate, int offset,Totals& total)const{
         size_t index=0,it=offset,tx=offset;
-        R2Clock clock;HoldSchedule gate;
+        R2Clock clock;HoldSchedule gate;InputSchedule inputs;
         Ns last=0,prior=0,release=0;
         bool pending=false,available=false;
         Sample basis;
@@ -108,9 +108,10 @@ struct Case {
                     pending=available=false;
                 }
                 if(clock.accepted && !available && clock.hold_due(time) && s.seq>last && s.good(time,reserve)){
-                    if(!candidate || gate.ready(clock,s,last,time))dispatch(s,s,true);
+                    if(!candidate || gate.ready(clock,s,last,time,!pending))dispatch(s,s,true);
                 }
-                if(!pending && time>=clock.next_sample && s.seq>prior && FeedbackBudget::can_start(s,time)){
+                if(!pending && time>=clock.next_sample && s.seq>prior && FeedbackBudget::can_start(s,time)
+                   && (!candidate || inputs.ready(clock,s,time))){
                     basis=s;prior=s.seq;
                     clock.request(s,time);++total.proposals;
                     release=time+inference[(it++)%inference.size()];pending=true;

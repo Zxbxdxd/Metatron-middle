@@ -17,10 +17,68 @@ import io
 base=Path(__file__).resolve().parent
 sys.path.insert(0,str(base))
 from rsi_sim2real import gpu0_bridge as bridge
-GPU3="GPU-00000000-0000-0000-0000-000000000002"
+GPU3="GPU-57c070d5-480a-577f-6cc2-ef45230c0e4e"
+PREFERRED=(3,6,7,4,5,0,1,2)
+MEMORY_MIN=14336
+UTIL_MAX=10
+
+
+def _gpu_rows():
+    out=sp.check_output(["nvidia-smi","--query-gpu=index,uuid,name,memory.free,utilization.gpu",
+                         "--format=csv,noheader,nounits"],text=True,timeout=6)
+    rows={}
+    for line in out.strip().splitlines():
+        parts=[x.strip() for x in line.split(",")]
+        require(len(parts)==5,"gpu_query_format")
+        index,uuid,name,free,util=parts
+        require(index.isdigit() and 0<=int(index)<8 and uuid.startswith("GPU-") and
+                name=="NVIDIA RTX 6000D" and free.isdigit() and util.isdigit(),
+                "gpu_identity")
+        rows[int(index)]=dict(index=int(index),uuid=uuid,name=name,
+                              free_mib=int(free),utilization=int(util))
+    require(rows,"gpu_inventory_empty")
+    return rows
+
+
+def _app_rows():
+    out=sp.check_output(["nvidia-smi","--query-compute-apps=gpu_uuid,pid",
+                         "--format=csv,noheader,nounits"],text=True,timeout=6)
+    rows={}
+    for line in out.strip().splitlines():
+        if not line.strip():continue
+        uuid=line.split(",")[0].strip()
+        if uuid.startswith("GPU-"):rows.setdefault(uuid,set()).add(line)
+    return rows
+
+
+def gpu_status(index,device,own=()):
+    row=_gpu_rows().get(index)
+    require(row is not None and row["uuid"]==device,"gpu_identity")
+    visible=len(_app_rows().get(device,set()))
+    own_rows=len(set(own))
+    unexpected=max(0,visible-own_rows)
+    return dict(row,active_compute_rows=unexpected,visible_compute_rows=visible,
+                resident_compute_rows=visible-unexpected,
+                available=(unexpected==0 and row["free_mib"]>=MEMORY_MIN and
+                           row["utilization"]<=UTIL_MAX))
+
+
+def select_gpu(own=()):
+    rows=_gpu_rows(); apps=_app_rows()
+    order=[i for i in PREFERRED if i in rows]+[i for i in sorted(rows) if i not in PREFERRED]
+    for index in order:
+        row=rows[index]
+        visible=len(apps.get(row["uuid"],set()))
+        unexpected=max(0,visible-len(set(own)))
+        status=dict(row,active_compute_rows=unexpected,visible_compute_rows=visible,
+                    resident_compute_rows=visible-unexpected,
+                    available=(unexpected==0 and row["free_mib"]>=MEMORY_MIN and
+                               row["utilization"]<=UTIL_MAX))
+        if status["available"]:return status
+    return None
 from rsi_sim2real.io import sha,read,save
 from rsi_sim2real.gpu0_bridge import require
-ROOT=Path('/shared/site/runtime/rsi-code')
+ROOT=Path('/shared/zxb-1/runtime/rsi-code')
 # Candidate-local restore directory on A4; no legacy/other-task directory is touched.
 OLD=ROOT/'checks/onecode-coldseed-vision-a4-20261225'
 NATIVE='f8fe45cdf84e5d0b29bc94c9011c6668b7e67929c550723ff803c29d41bb0a97'
@@ -75,9 +133,11 @@ def resources(index,device,*,loading):
 
 
 def main():
-    require(len(sys.argv)==2 and sys.argv[1]=='3','invalid remote GPU')
+    require(len(sys.argv)==2 and sys.argv[1].isdigit() and 0<=int(sys.argv[1])<8,'invalid remote GPU')
     index=int(sys.argv[1])
-    device=GPU3
+    row=_gpu_rows().get(index)
+    require(row is not None and row["name"]=="NVIDIA RTX 6000D","gpu_identity")
+    device=row["uuid"]
     bridge.local_base(base)
     require(base.parent==ROOT/'checks' and base.resolve()==base,'wrong A4 workspace')
     require(base.name.startswith('onecode-g3f-'),'not a private verification directory')
@@ -99,7 +159,7 @@ def main():
     require(shutil.disk_usage(base).free>8*(1<<30),'insufficient private scratch')
     cfg=read(ROOT/'vision/config.json')
     cache=Path(cfg['wapr']['cache_dir']).resolve(strict=True)
-    require(cache.is_relative_to('/shared/site') and cache.is_dir(),'wrong WAPR cache')
+    require(cache.is_relative_to('/shared/zxb-1') and cache.is_dir(),'wrong WAPR cache')
     receipts={};procs={};codes={}
     os.environ.update(TMPDIR=str(base),PYTHONDONTWRITEBYTECODE='1',XDG_CACHE_HOME=str(base/'cache'),
                       CUDA_CACHE_PATH=str(base/'cuda'),HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',

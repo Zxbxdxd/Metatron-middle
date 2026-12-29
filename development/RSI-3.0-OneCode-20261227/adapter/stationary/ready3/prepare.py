@@ -11,7 +11,7 @@ import time
 import decision as d
 import siteprobe as site
 
-PROFILE = "RSI-G1-g1demo0-98"
+PROFILE = "RSI-G1-enp130s0-98"
 LOADER = site.ROOT / "data/hardware/chair3-link-20261227-W1Dz8hky/load-local-nic.sh"
 LOADER_SHA = "cb5512ef6439c9c9b4a66f660cbf094858896a72b40eff5f430e2c828e765bfa"
 
@@ -30,12 +30,12 @@ def ask(what):
 
 def validate_profile(output):
     parts = output.strip().splitlines()
-    d.ensure(len(parts) == 7 and parts[:5] == ["g1demo0","192.0.2.98/24","yes","yes","no"]
+    d.ensure(len(parts) == 7 and parts[:5] == ["enp130s0","192.168.123.98/24","yes","yes","no"]
              and parts[5].split()[0] == "1800" and parts[6] == "manual", "network_profile_drift")
 
 
 def dedicated_profile():
-    rc, selected=site.command(["nmcli","-g","GENERAL.CONNECTION","device","show","g1demo0"])
+    rc, selected=site.command(["nmcli","-g","GENERAL.CONNECTION","device","show","enp130s0"])
     d.ensure(rc==0 and selected.strip() in ("","--",PROFILE),"network_device_in_use")
     fields = ("connection.interface-name,ipv4.addresses,ipv4.never-default,ipv6.never-default,"
               "connection.autoconnect,ipv4.dad-timeout,ipv4.method")
@@ -48,7 +48,7 @@ def dedicated_profile():
 
 
 def ensure_network(events):
-    dev = Path("/sys/class/net/g1demo0")
+    dev = Path("/sys/class/net/enp130s0")
     if not dev.exists():
         d.ensure(LOADER.resolve() == LOADER and site.fingerprint(LOADER) == LOADER_SHA, "driver_helper_changed")
         sp.run(["/bin/bash",LOADER,"--check"], check=True, timeout=8, env=site.ENV)
@@ -59,13 +59,13 @@ def ensure_network(events):
             time.sleep(.2)
     d.ensure(dev.is_dir() and (dev/"device").resolve() == Path("/sys/bus/pci/devices/0000:82:00.0").resolve(),
              "G1_NIC_missing_or_wrong_PCI")
-    rc, raw = site.command(["ip","-j","-4","addr","show","dev","g1demo0"])
+    rc, raw = site.command(["ip","-j","-4","addr","show","dev","enp130s0"])
     d.ensure(rc == 0, "cannot_read_address")
     addresses = [a for row in json.loads(raw) for a in row["addr_info"]]
     if not addresses:
         dedicated_profile()
         events.append("activate_dedicated_wire")
-        rc, _ = site.command(["nmcli","--wait","12","connection","up","id",PROFILE,"ifname","g1demo0"], timeout=16)
+        rc, _ = site.command(["nmcli","--wait","12","connection","up","id",PROFILE,"ifname","enp130s0"], timeout=16)
         d.ensure(rc == 0, "dedicated_network_activation_failed")
         until = time.monotonic()+3.5
         while time.monotonic() < until:
@@ -134,7 +134,7 @@ def repair_vio(old):
     # Existing operator-designated pure-VIO launcher only. Recheck its identity right before use.
     pin = old["vio_launcher_sha256"]
     d.ensure(pin == d.VIO_LAUNCHER, "missing_VIO_launcher_identity")
-    cmd = ("set -eu; cd /home/robot/G1-LioNav_visual; test ! -L launch_pure_vio.sh; "
+    cmd = ("set -eu; cd /home/unitree/G1-LioNav_visual; test ! -L launch_pure_vio.sh; "
            "test -x launch_pure_vio.sh; "
            f'test "$(sha256sum launch_pure_vio.sh | cut -d" " -f1)" = {pin}; '
            "exec ./launch_pure_vio.sh")

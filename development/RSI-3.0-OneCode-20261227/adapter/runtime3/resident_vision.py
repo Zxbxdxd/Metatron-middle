@@ -11,7 +11,7 @@ from pathlib import Path
 
 import vision
 import a4_gpu3
-from vision import need, save, GPU3, BASE
+from vision import need, save, BASE
 
 HERE = Path(__file__).resolve().parent
 COLD_READ = a4_gpu3.read
@@ -65,13 +65,16 @@ def install():
 
 
 def validate(status):
-    need(status["version"]==bundle()[0] and status["gpu"]==GPU3 and status["gpu_index"]==3 and
+    need(status["version"]==bundle()[0] and
+         type(status.get("gpu_index")) is int and 0<=status["gpu_index"]<8 and
+         isinstance(status.get("gpu"),str) and status["gpu"].startswith("GPU-") and
          status["provider_original"]==vision.NATIVE and set(status["roles"])=={"sam3","wapr"} and
          len(set(status["workers"].values()))==2 and all(type(p)==int and p>0 for p in status["workers"].values()),
          "resident_vision_binding")
+    a4_gpu3.verify(status["gpu_index"],status["gpu"])
     for role in ("sam3","wapr"):
         item = status["roles"][role]
-        need(item["device"]==GPU3 and item["role"]==role and
+        need(item["device"]==status["gpu"] and item["role"]==role and
              item["assets"]["weights"]==vision.read(BASE/"parents/provenance"/(role+".json"))["assets"]["weights"],
              "resident_weights_"+role)
 
@@ -85,7 +88,7 @@ def control(op):
         install()
         p = sp.run(command(op),stdin=sp.DEVNULL,capture_output=True,timeout=200)
     if p.returncode:
-        raise RuntimeError("A4 GPU3 "+(p.stderr.decode(errors="replace").strip().splitlines() or ["SSH unavailable"])[-1][:180])
+        raise RuntimeError("A4 GPU "+(p.stderr.decode(errors="replace").strip().splitlines() or ["SSH unavailable"])[-1][:180])
     result = json.loads(p.stdout)
     if result["running"]:
         validate(result)
@@ -108,18 +111,20 @@ class Once(vision.Once):
         if prior.get("installed") is False:
             install()
         version,path,_,hashes = bundle()
-        save(self.out/"remote-input.json",dict(scope=self.scope,files=hashes,host="A4",gpu=GPU3,
-                                               gpu_index=3,version=version,deployment=path))
-        save(self.out/"gpu-wait.json",dict(readings=[prior.get("resource") or COLD_READ()],lease=False))
+        wait_gpu_info = prior.get("resource") or prior.get("gpu") or COLD_READ()
+        save(self.out/"gpu-wait.json",dict(readings=[wait_gpu_info],lease=False))
         self.err = (self.out/"remote.log").open("xb")
         try:
             self.proc = sp.Popen(command("session",self.scope),stdin=sp.PIPE,stdout=sp.PIPE,stderr=self.err)
             boot,_ = self.receive(self.proc)
             validate(boot)
             need(boot["event"]=="ready" and boot["scope"]==self.scope,"resident_scope")
+            self.gpu=boot["gpu"];self.index=boot["gpu_index"]
+            save(self.out/"remote-input.json",dict(scope=self.scope,files=hashes,host="A4",
+                 gpu=self.gpu,gpu_index=self.index,version=version,deployment=path))
             self.boot = dict(boot,launch_wall_s=time.monotonic()-t)
             save(self.out/"remote-boot.json",self.boot)
-            print("A4 GPU3", "复用" if boot["reused"] else "启动",
+            print("A4 GPU"+str(self.index), "复用" if boot["reused"] else "启动",
                   "SAM3 和 WAPR",boot["workers"],"本轮只允许一次显式观测。",flush=True)
             return self
         except BaseException:

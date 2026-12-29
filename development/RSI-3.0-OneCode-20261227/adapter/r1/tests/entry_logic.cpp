@@ -14,6 +14,7 @@
 namespace testbus {
 std::vector<unsigned char> request;
 std::vector<std::array<int64_t,6>> replies;
+std::vector<char> last_packet;
 int photos=0;
 int pairs=0;
 int fail_at=-1;
@@ -27,6 +28,11 @@ ssize_t inbox(int,void* p,size_t n,int){
     return length;
 }
 ssize_t reply(int,const msghdr* m,int){
+    last_packet.clear();
+    for(size_t i=0;i<m->msg_iovlen;++i){
+        auto begin=static_cast<const char*>(m->msg_iov[i].iov_base);
+        last_packet.insert(last_packet.end(),begin,begin+m->msg_iov[i].iov_len);
+    }
     std::array<int64_t,6> h{};
     std::memcpy(h.data(),m->msg_iov[0].iov_base,sizeof h);
     replies.push_back(h);
@@ -112,14 +118,16 @@ struct Case{
         s.arrival=s.ready=s.mapped=s.pose=s.pose_arrival=s.hand[0]=s.hand[1]=testbus::current();
     }
     void tick(){refresh();op.update(s,stats,r,k);}
-    void submit(Ns kind,Ns count=296,Ns token=0){
+    void submit(Ns kind,Ns count=296,Ns token=0,double room=0,Ns yaw=0){
         const bool query=kind==6 || kind==5;
         Header header{kind,kind==6?0:token?token:18+kind,count,op.shot.load(),testbus::current()+54'900*ms,s.seq};
         std::array<double,48> basis{};
         basis[32]=1.;
-        testbus::request.resize(sizeof header+(query?0:sizeof basis));
+        testbus::request.resize(sizeof header+(query?0:sizeof basis)+(room?sizeof room:0)+(yaw?sizeof yaw:0));
         std::memcpy(testbus::request.data(),header.data(),sizeof header);
         if(!query)std::memcpy(testbus::request.data()+sizeof header,basis.data(),sizeof basis);
+        if(room)std::memcpy(testbus::request.data()+sizeof header+sizeof basis,&room,sizeof room);
+        if(yaw)std::memcpy(testbus::request.data()+sizeof header+sizeof basis+sizeof room,&yaw,sizeof yaw);
         tick();
     }
     void key(char key){op.key(key);tick();}
@@ -130,8 +138,8 @@ struct Case{
         assert(r.kind==Spread && r.index==0);
         r.draft.header={s.seq,Spread,r.nonce,0,0,op.track_palms?4:0};
     }
-    void serial(Bus& bus,Ns kind,char permission,Ns n){
-        submit(kind,n);
+    void serial(Bus& bus,Ns kind,char permission,Ns n,Ns mask=0){
+        submit(kind,n,0,mask?.025:0.,mask);
         assert(op.waiting && !op.frozen);
         assert(op.prompts[kind]==testbus::current() && op.expires[kind]-op.prompts[kind]==50'000*ms);
         testbus::virtual_ns+=49'898*ms;
@@ -183,6 +191,7 @@ void test_opening(Projection& k,const fs::path& out){
         for(auto& hand:x.op.finger)hand.cmds().resize(6);
         x.s.fingers={0,.006f,0,0,0,0,.299f,.74f,.224f,.338f,.326f,.24f};
         if(profile==2)x.s.fingers.fill(1);
+        if(profile==4)x.s.fingers={0,.018f,0,0,0,0,0,.119f,0,0,0,.048f};
         for(int i=0;i<=20;++i){
             testbus::virtual_ns+=9*ms;x.refresh();
             x.op.opening.inspect(x.s,testbus::current(),true);
@@ -217,6 +226,59 @@ void test_opening(Projection& k,const fs::path& out){
             op.save(file);assert(file.good());
         }
     }
+    for(int variant=0;variant<7;++variant){
+        Case x(k,true);auto& op=x.op.opening;
+        x.op.started=false;x.op.to_view=true;
+        op.enabled=true;op.allow_rest=variant!=4;
+        int i=variant==1?5:variant==3?10:11;
+        x.s.fingers[i]=variant==2?.26:.236;
+        if(variant==5)x.s.fingers[0]=.15;
+        for(int j=0;j<=10;++j){
+            if(variant==6 && j==9)x.s.fingers[11]=.202;
+            op.inspect(x.s,testbus::current(),true);
+            if(j<10)step(x);
+        }
+        assert(!op.attempted && !op.already_open && !op.started);
+        if(variant<2){
+            assert(op.retained_channel==i+1 && op.verified && !op.drive_needed && op.ready_for_S(x.s));
+            fails([&]{op.start(x.s,testbus::current());});
+            x.s.fingers[i]=.18;assert(!op.ready_for_S(x.s));
+            x.s.fingers[i]=.236;x.s.fingers[3]=.12;assert(!op.ready_for_S(x.s));
+        }else if(variant==6){
+            assert(!op.drive_needed && !op.verified && !op.retained_channel);
+        }else assert(op.drive_needed && !op.verified && !op.retained_channel);
+    }
+    for(int variant=0;variant<4;++variant){
+        Case x(k,false,true);Bus bus;dds::pub::Publisher pub;
+        auto& op=x.op.opening;op.enabled=op.allow_rest=true;
+        x.op.started=false;x.op.to_view=true;
+        for(auto& h:x.op.finger)h.cmds().resize(6);
+        x.s.fingers[11]=.25;x.s.fingers[7]=.104;x.s.fingers[1]=.018;
+        if(variant==2)x.s.fingers[5]=.15;
+        if(variant==3)x.s.fingers[0]=.8;
+        for(int j=0;j<=10;++j){op.inspect(x.s,testbus::current(),true);step(x);}
+        assert(op.drive_needed && !op.retained_channel && !op.attempted && !op.verified);
+        if(variant>=2){assert(!op.passive_during_drive);continue;}
+        assert(op.passive_during_drive==12);
+        x.op.readers(bus,pub);op.start(x.s,testbus::current());
+        if(variant==1){
+            x.s.fingers[11]=.21;
+            fails([&]{op.advance(x.s,testbus::current());});
+            assert(!op.verified && !op.attempted);continue;
+        }
+        for(int j=0;j<60 && !op.verified;++j){
+            if(op.advance(x.s,testbus::current())){
+                assert(op.target[11]==.25 && op.target[7]<=x.s.fingers[7]);
+                x.op.send_open(x.s,bus);x.s.fingers=op.target;
+            }
+            step(x);
+        }
+        assert(op.verified && op.ready_for_S(x.s) && op.retained_channel==12 &&
+               op.end[7]==0. && op.attempted==op.returned && op.pairs>0);
+        std::ofstream file(out/"startup_mixed.json");
+        file<<std::boolalpha<<std::setprecision(17);op.save(file);assert(file.good());
+        x.s.fingers[11]=.21;assert(!op.ready_for_S(x.s));
+    }
     for(int reason=0;reason<4;++reason){
         Case x(k,true);auto& op=x.op.opening;op.enabled=true;
         for(int i=0;i<=15;++i){
@@ -230,7 +292,7 @@ void test_opening(Projection& k,const fs::path& out){
         }
         assert(!op.verified && !op.drive_needed && !op.attempted);
     }
-    for(int profile:{0,2,3}){
+    for(int profile:{0,2,3,4}){
         Case x(k,true);Bus bus;dds::pub::Publisher pub;setup(x,bus,pub,profile);
         auto& op=x.op.opening;
         op.start(x.s,testbus::current());
@@ -244,11 +306,16 @@ void test_opening(Projection& k,const fs::path& out){
                 fails([&]{x.op.send_open(x.s,bus);});
                 x.s.fingers=op.target;
                 if(profile==3 && op.target[6]==0)x.s.fingers[6]=.05;
+                if(profile==4)x.s.fingers[11]=.047f;
             }
             step(x);
         }
         assert(op.verified && op.checked_ns-op.last_ns>=200*ms && op.pairs>0 && !op.unknown);
-        assert(op.pairs==(profile==2?250:186));
+        assert(op.pairs==(profile==2?250:profile==4?30:186));
+        if(profile==4){
+            assert(op.trace[11].command[11]>0. && op.trace[11].command[11]<1.e-9);
+            assert(op.trace[12].command[11]==0. && op.end[11]==.047f && op.ready_for_S(x.s));
+        }
         assert(op.trace.size()==size_t(op.pairs) && op.returned==op.attempted && op.returned==testbus::pairs);
         assert(!x.op.attempts && !x.op.returns && !x.op.shot && !x.op.busy && !testbus::photos);
         if(!profile){
@@ -259,6 +326,39 @@ void test_opening(Projection& k,const fs::path& out){
         fails([&]{op.start(x.s,testbus::current());});
         fails([&]{op.advance(x.s,testbus::current());});
         fails([&]{x.op.send_open(x.s,bus);});
+    }
+    // ly7uc_e8 / hhe4rbj6. Other fingers need a ramp. The idle finger
+    // stays inside the pre-observed open range, including at the last
+    // fractional step. Keep both the command and the completion dwell.
+    for(int trial=0;trial<4;trial++){
+        Case x(k,false,true);Bus bus;dds::pub::Publisher pub;
+        x.op.started=false;
+        auto& op=x.op.opening;op.enabled=op.allow_rest=true;
+        for(auto& h:x.op.finger)h.cmds().resize(6);
+        if(trial==2)op.allow_rest=false;
+        x.s.fingers[1]=trial==1?.099f:.062f;
+        x.s.fingers[7]=trial==1?.051f:.107f;
+        x.s.fingers[11]=trial==2?.102f:trial==3?.055f:.050f;
+        for(int j=0;j<=10;++j){op.inspect(x.s,testbus::current(),true);step(x);}
+        x.op.readers(bus,pub);op.start(x.s,testbus::current());
+        for(int j=0;j<60 && !op.verified;++j){
+            if(op.advance(x.s,testbus::current())){
+                x.op.send_open(x.s,bus);x.s.fingers=op.target;
+                x.s.fingers[11]=trial>=2?op.initial[11]:trial==1?.050f:.049f;
+            }else if(trial>=2)break;
+            step(x);
+        }
+        if(trial>=2){
+            assert(!op.verified && op.target[11]>Opening::ramp_step);
+            testbus::virtual_ns+=600*ms;x.refresh();
+            fails([&]{op.advance(x.s,testbus::current());});
+            continue;
+        }
+        assert(op.verified && op.ready_for_S(x.s) && op.attempted==op.returned &&
+               op.trace[11].command[11]>.001 && op.trace[12].command[11]==0. &&
+               op.checked_ns-op.last_ns>=200*ms);
+        std::ofstream file(out/("open-end-"+std::to_string(trial)+".json"));
+        file<<std::boolalpha<<std::setprecision(17);op.save(file);assert(file.good());
     }
     // j18lmh83: body receipt gap 8.120104ms, source delta 1.000418ms.
     // Poll a stale sample during reset. Both hands must update *after*
@@ -351,7 +451,7 @@ int main(int argc,char**argv){
     Projection k;
     if(argc==3){
         std::ifstream input(argv[2]);
-        Opening op;op.enabled=true;
+        Opening op;op.enabled=op.allow_rest=true;
         Sample s;s.aligned=true;
         while(input>>s.seq>>s.mapped>>s.hand[0]>>s.hand[1]){
             for(auto& q:s.fingers){input>>q;assert(input.good());}
@@ -359,11 +459,137 @@ int main(int argc,char**argv){
             op.inspect(s,s.ready,true);
             if(op.drive_needed || op.verified)break;
         }
-        assert(!op.attempted && op.trace.empty() && (op.drive_needed || op.already_open));
+        assert(!op.attempted && op.trace.empty() && (op.drive_needed || op.already_open || op.retained_channel));
         std::cout<<std::boolalpha<<std::setprecision(17);
         op.save(std::cout);return 0;
     }
     test_opening(k,argv[1]);
+    {
+        Case x(k,false,true);
+        x.op.started=false;
+        const auto shown=testbus::current();
+        std::ofstream log(fs::path(argv[1])/"wait-s.bin",std::ios::binary);
+        for(int t=0;t<13;++t){
+            if(t){testbus::virtual_ns+=10'000*ms-ms;x.refresh();}
+            x.op.waiting_for_s(shown,testbus::current(),x.s);
+            assert(testbus::last_packet.size()==sizeof(Header));
+            log.write(testbus::last_packet.data(),sizeof(Header));
+        }
+        assert(log.good() && testbus::current()-shown==120'000*ms);
+        assert(!x.op.started && !x.op.busy && !x.op.waiting && !x.op.attempts &&
+               !x.op.shot && !testbus::pairs && !testbus::photos);
+        x.op.started=true;
+        bool rejected=false;
+        try{x.op.waiting_for_s(shown,testbus::current(),x.s);}
+        catch(const std::exception&){rejected=true;}
+        assert(rejected);
+    }
+    {
+        // Private transport, known 70.47 ms delay. Export the exact event
+        // so the Python end checks the native ABI, not a second mock.
+        Case x(k,false,true);
+        for(int j=0;j<160;++j)x.tick();
+        x.s.pose=x.s.mapped-70'469'736;
+        x.s.stamp=x.s.mapped;
+        const auto foot=FixedSupport::measured(x.s,k,&x.op.body_history);
+        assert(foot.paired && foot.lo<x.s.pose && foot.hi>x.s.pose);
+        x.op.tell({Raise,12,0,x.s.seq,1,x.s.mapped-1},x.s,x.r,&foot);
+        std::ofstream packet(fs::path(argv[1])/"support-packet.bin",std::ios::binary);
+        packet.write(testbus::last_packet.data(),testbus::last_packet.size());assert(packet.good());
+    }
+    for(double drift:{.00644079,.010001314,.015295516,.021}){
+        Case x(k,false,true);x.submit(6,1);x.key('v');
+        x.s.root[0]=drift;x.submit(Raise,581,0,.025);
+        assert(x.op.waiting && !x.op.busy && !x.op.raised && !x.op.raise_paused);
+        x.key('a');assert(x.op.busy && x.op.common_at_key==drift && x.op.relative_at_key==0);
+        x.refresh();x.op.stage(x.r,x.s);assert(x.r.kind==Raise);
+        x.r.draft.header={x.s.seq,Raise,x.r.nonce,0,0,4};
+        assert(x.op.before(x.r,x.s));
+        x.s.root[0]-=.006;assert(!x.op.before(x.r,x.s) && x.op.rejected==7);
+        assert(!x.op.counts[Raise] && !x.op.attempts && testbus::photos==1);
+    }
+    // Isolate the angle seen in 8iect9va. In the tracked A branch it
+    // must still pass support FK. Neither a shoulder nor another scope
+    // may use that permission, and the accepted key fixes the new knees.
+    for(int knee:{3,9}){
+        Case x(k,false,true);x.submit(6,1);x.key('v');x.submit(Raise,536,0,.026);
+        x.s.q[knee]=.0175640732049942;
+        x.key('a');assert(x.op.busy && x.op.relative_at_key<=FixedSupport::max_ankle);
+        x.refresh();x.op.stage(x.r,x.s);assert(x.r.kind==Raise);
+        x.r.draft.header={x.s.seq,Raise,x.r.nonce,0,0,4};
+        assert(x.op.before(x.r,x.s));
+        x.s.q[knee]=0.;assert(!x.op.before(x.r,x.s) && x.op.rejected==7);
+    }
+    for(int variant=0;variant<3;++variant){
+        Case x(k,false,true);x.submit(6,1);x.key('v');x.submit(Raise,536,0,variant==0?0.:.026);
+        x.s.q[variant==1?15:3]=variant==2?.035:.0175640732049942;
+        x.key('a');assert(!x.op.busy && !x.op.permits[Raise] && x.op.rejected==5);
+    }
+    for(double room:{.051,.001,-.02,std::numeric_limits<double>::infinity()}){
+        Case x(k,false,true);x.submit(6,1);x.key('v');x.submit(Raise,581,0,room);
+        assert(x.op.rejected==1 && !x.op.busy);
+    }
+    // 8bs79244 consent deltas. Only the scalars are recorded; the rest
+    // of this virtual start is deliberately synthetic.
+    for(int fault=0;fault<8;++fault){
+        Case x(k,false,true);x.submit(6,1);x.key('v');
+        x.submit(Raise,391,0,.02801543737804323,fault==1?2:fault==2?0:fault==3?4:fault==4?3:1);
+        if(fault==3){assert(x.op.frozen && x.op.rejected==1);continue;}
+        x.s.root[0]=.010940392354013522;
+        x.s.q[21]=.017928406596183777;
+        if(fault==4)x.s.q[28]=.018;
+        if(fault==5)x.s.q[20]=.012;
+        if(fault==6)x.s.fingers[1]=.001;
+        if(fault==7)x.s.q[21]=.031;
+        x.key('a');
+        if(fault){
+            assert(!x.op.busy && !x.op.keys[Raise] && !x.op.permits[Raise]);
+            if(fault==7)assert(x.op.frozen);
+            else assert(x.op.waiting && x.op.raise_paused && x.op.discarded_keys==1);
+            continue;
+        }
+        assert(x.op.busy && x.op.relative_at_key==0. && x.op.yaw_mask==1);
+        x.refresh();x.op.stage(x.r,x.s);assert(x.r.kind==Raise && x.r.index==0);
+        x.r.draft.header={x.s.seq,Raise,x.r.nonce,0,0,4};
+        assert(x.op.before(x.r,x.s));
+        x.s.q[21]=0.;assert(!x.op.before(x.r,x.s) && x.op.rejected==7);
+        assert(!x.op.counts[Raise] && !x.op.attempts && testbus::photos==1);
+    }
+    {
+        Case x(k,false,true);x.submit(6,1);x.key('v');x.submit(Raise,581,0,.025);
+        x.s.q[0]=.0149;x.s.q[3]=.0149;x.s.root[0]=.015;
+        x.key('a');assert(!x.op.busy && !x.op.permits[Raise] && x.op.waiting);
+        x.key('x');assert(x.op.frozen);
+    }
+    {
+        Case x(k,false,true);x.submit(6,1);x.key('v');x.submit(Raise,581,0,.006);
+        x.s.root[0]=.019;x.key('a');assert(x.op.rejected==5 && !x.op.busy);
+    }
+    {
+        Case x(k,true,true);x.submit(Spread,296,0,.025);assert(x.op.rejected==1);
+    }
+    for(int variant=0;variant<6;++variant){
+        Case x(k,false,true);x.submit(6,1);x.key('v');
+        if(variant==1)x.s.root[0]=.010001314;
+        x.submit(Raise,501);
+        auto expiry=x.op.expires[Raise];
+        x.s.root[0]=variant==2?.016:.010001314;x.key('a');
+        assert(!x.op.busy && !x.op.keys[Raise] && !x.op.counts[Raise] && !x.op.permits[Raise]);
+        if(variant==2){assert(x.op.frozen && x.op.rejected==5);continue;}
+        assert(x.op.raise_paused && x.op.waiting && x.op.discarded_keys==1);
+        if(variant==3){
+            testbus::virtual_ns=expiry;x.tick();assert(x.op.rejected==4 && x.op.frozen);continue;
+        }
+        if(variant>=4){
+            x.key(variant==4?'h':'x');assert(x.op.frozen && !x.op.busy);continue;
+        }
+        x.s.root[0]=0.;x.key('a');
+        for(int j=0;j<155;++j)x.tick();
+        assert(!x.op.raise_paused && x.op.waiting && !x.op.busy && x.op.resumed==1 &&
+               x.op.discarded_keys==2 && x.op.expires[Raise]==expiry && !x.op.keys[Raise]);
+        x.key('a');assert(x.op.busy && x.op.kind==Raise && x.op.keys[Raise]);
+        assert(testbus::photos==1);
+    }
     {
         // A pending support verification cannot produce a proposal or an
         // acknowledgement. The old readback is not retimestamped.
@@ -480,7 +706,7 @@ int main(int argc,char**argv){
         b.mapped=x.op.post_after-1;
         x.op.update(b,x.stats,x.r,k);
         assert(x.op.awaiting_step_readback());
-        x.s.root[0]=.012;
+        x.s.root[0]=.036;
         x.tick();
         assert(x.op.frozen && x.op.rejected==9 && !x.op.awaiting_step_readback());
         assert(x.op.supports[0].reason && x.op.freeze_required);
@@ -542,6 +768,40 @@ int main(int argc,char**argv){
         assert(x.op.waiting && !x.op.busy && !x.op.permits[Walk]);
         x.key('w');assert(x.op.busy && x.op.permits[Walk]);
     }
+    for(auto op:{Compact,Walk,Grip}){
+        Case x(k,false);x.op.raised=true;x.op.shot=2;
+        x.r.ack=32;x.r.committed.header={32,Hold,0,0,0,0};
+        x.s.root[0]=.006;x.submit(op,162);
+        const auto deadline=x.op.expires[op];
+        const char key=op==Compact?'p':op==Walk?'w':'g';
+        x.key(key);
+        assert(x.op.waiting && !x.op.busy && !x.op.requested && !x.op.permits[op]);
+        x.s.root[0]=0.;x.tick();
+        assert(!x.op.busy && !x.op.counts[op] && x.op.expires[op]==deadline);
+        x.key(key);assert(x.op.busy && x.op.permits[op]);
+    }
+    for(auto op:{Compact,Walk,Grip}){
+        Case x(k,false);x.op.raised=true;x.op.shot=2;
+        x.r.ack=32;x.r.committed.header={32,Hold,0,0,0,0};
+        x.s.q[28]=.018;x.submit(op,162);
+        auto end=x.op.expires[op];
+        const char key=op==Compact?'p':op==Walk?'w':'g';
+        x.key(key);
+        assert(x.op.waiting && !x.op.requested && !x.op.permits[op] && !x.op.busy);
+        x.s.q[28]=0.;x.tick();
+        assert(!x.op.busy && x.op.expires[op]==end && !x.op.counts[op]);
+        x.key(key);assert(x.op.busy && x.op.permits[op]);
+        x.s.q[28]=.018;x.refresh();x.op.stage(x.r,x.s);
+        assert(x.op.frozen && x.op.rejected==6 && !x.op.counts[op]);
+    }
+    for(auto op:{Compact,Walk,Grip}){
+        Case x(k,false);x.op.raised=true;x.op.shot=2;
+        x.r.ack=32;x.r.committed.header={32,Hold,0,0,0,0};
+        x.submit(op,162);x.s.root[0]=.011;
+        x.key(op==Compact?'p':op==Walk?'w':'g');
+        if(op==Walk)assert(x.op.busy && x.op.permits[Walk]);
+        else assert(x.op.frozen && !x.op.permits[op] && x.op.rejected==5);
+    }
     // Both positive paths and the restricted view path use private
     // files, a deterministic clock, and no publisher implementation.
     {
@@ -554,8 +814,9 @@ int main(int argc,char**argv){
         x.submit(Grip,510);
         assert(x.op.rejected==3 && !x.op.gripped && !testbus::pairs);
     }
-    for(int test:{0,1,2,3}){
-        Case x(k,true,true);
+    for(int test:{0,1,2,3,4,5}){
+        const bool spread=test<4;
+        Case x(k,spread,true);
         auto prefix=fs::path(argv[1])/("simulated-"+std::to_string(test));
         x.op.history.open(prefix.string()+"-progress.bin",std::ios::binary);
         x.op.ledger.open(prefix.string()+"-fingers.bin",std::ios::binary);
@@ -563,17 +824,22 @@ int main(int argc,char**argv){
         x.op.to_view=test==2;
         Bus bus;dds::pub::Publisher pub;
         if(!x.op.to_view)x.op.readers(bus,pub);
-        x.serial(bus,Spread,'o',296);
+        if(spread)x.serial(bus,Spread,'o',296);
+        else{
+            x.key('o');
+            assert(!x.op.busy && !x.op.waiting && !x.op.keys[Spread] && !x.op.counts[Spread]);
+        }
         x.submit(6,1);x.key('v');assert(testbus::photos==1);
-        x.serial(bus,Raise,'a',498);
+        x.serial(bus,Raise,'a',498,spread?0:1);
         x.submit(6,2);x.key('v');assert(testbus::photos==2);
-        assert(!testbus::pairs && x.op.supports[0].samples==296 && x.op.supports[1].samples==498);
+        assert(!x.op.yaw_mask && x.op.consented_yaw_mask==(spread?0:1));
+        assert(!testbus::pairs && x.op.supports[0].samples==(spread?296:0) && x.op.supports[1].samples==498);
         if(test==2){
             x.submit(Grip,424);
             assert(x.op.frozen && !testbus::pairs && !x.op.left && !x.op.right);
             continue;
         }
-        if(test==1){
+        if(test==1 || test==5){
             x.serial(bus,Compact,'p',405);
             x.serial(bus,Walk,'w',162);
             x.submit(6,3);x.key('v');assert(testbus::photos==3);
@@ -586,6 +852,7 @@ int main(int argc,char**argv){
             continue;
         }
         x.serial(bus,Grip,'g',424);
+        assert(!x.op.yaw_mask && x.op.consented_yaw_mask==(spread?0:1));
         assert(x.op.gripped && x.op.hold_samples && x.op.counts[Grip]==424 && testbus::pairs==848);
         std::array<Ns,5> approved{136,169,69,32,18};
         assert(x.op.phases==approved && !x.op.hand_unknown);

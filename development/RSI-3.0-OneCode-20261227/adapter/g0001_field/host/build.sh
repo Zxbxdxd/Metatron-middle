@@ -9,7 +9,7 @@ test "$(sha256sum "$here/submission_review.hpp" | cut -d' ' -f1)" = \
 native="$root/data/local-runtime/metatron/ProtoMotions/deployment/native"
 libs="$root/data/hardware/ws2-import/runtime"
 site="$root/data/hardware/put_cup-20261217"
-gpu="GPU-00000000-0000-0000-0000-000000000001"
+gpu="GPU-54a39c9d-2093-b4e2-5b9e-ba9206d29bee"
 output=$1
 test ! -e "$output" && test ! -L "$output" || exit 3
 mkdir -m 700 "$output"

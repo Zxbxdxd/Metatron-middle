@@ -2,7 +2,7 @@
 // Included by feedback.hpp within namespace field. All accesses under Feedback::mu.
 // One subscription, one absolute alignment deadline and at most one origin.
 struct Vio {
-    static constexpr Ns gap_limit=80*ms;
+    static constexpr Ns gap_limit=300*ms;
     static constexpr Ns required=5;
     Ns best=INT64_MAX;
     Pose last{},source{};

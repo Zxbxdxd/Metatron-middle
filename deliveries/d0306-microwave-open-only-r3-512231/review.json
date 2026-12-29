@@ -1,0 +1,90 @@
+{
+  "accepted": true,
+  "closed": "b8641025df399f7baa471bfc2761e5e6d43b383c0c7e031aa44986ef2e501e30",
+  "control": {
+    "body_references_equal": true,
+    "complete_trace": true,
+    "fault": null,
+    "first_substep_unclipped_max_error": 0.0,
+    "first_substeps_checked": 3220,
+    "gains": "native_fp32",
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "inferences": 3220,
+    "joint_feedback": {
+      "hold": {
+        "packets": 21,
+        "peak_abs_dq_rad_s": 1.2272525243493209,
+        "peak_measured_step_rad": 0.024243938106897955,
+        "peak_target_step_rad": 0.09729278087615967,
+        "rms_dq_rad_s": 0.28832540741769297,
+        "seconds": 0.42
+      }
+    },
+    "limited_packets": 20,
+    "motor_steps": 25760,
+    "motor_steps_per_packet": 8,
+    "packets_committed": 3220,
+    "submitted_history_equal": true,
+    "terminal": null,
+    "unmatched_first_substep_axes": 0
+  },
+  "cup_grasp_requested": false,
+  "failure": {
+    "phase": "observe_free_leaf",
+    "reason": "independent_free_hold_after_hook",
+    "status": "observed"
+  },
+  "input": {
+    "comparison_only": true,
+    "evaluator_file": "74744de213ea9948525f41322703aaef4f7da0f691fe3af513336fd7e96dcd46",
+    "historical_clip_s": 16.767,
+    "historical_request": "f7844d7c0802913b52f848ff965b661f7e4a50e8317dbed3017e9a8ecbcca5dc",
+    "historical_result": "608c797bfa0a13b26cddce6bc70d1bfa0fb3c4813ddfe7467f2be323b39c1e4c",
+    "id": "fk11-standing-512231",
+    "initialization": "natural-inward/2",
+    "judge_source": "1293ab231228c081203b04c9a09bf3866f9062f706f989cdc894ddd5180d2f4a",
+    "original_scene": "putin_oven2",
+    "scene_sha256": "41bc8fbab37291f22610e2fbedb8091b4ee0d473a0d09620e0b03673949f8470",
+    "seed": 512231
+  },
+  "original_fk11": {
+    "accepted": true,
+    "contact_during_pull_s": 7.4,
+    "end_deg": 66.2184736436382,
+    "free_end_s": 1.0,
+    "parent_goal_passed": false,
+    "peak_deg": 66.2184736436382,
+    "peak_handle_contact_N": 9.408516314240364,
+    "rule": "closed at start, >=0.10 s measured handle contact during pull, >=60 deg for last free 1 s, tilt <20 deg, no fault",
+    "tail_min_deg": 66.2184736436382,
+    "task": "handle_pull_only"
+  },
+  "parent_oven_accepted": false,
+  "program": "3361e36e64c22c2eba3d20a26a16c8edeebd2589dc64807eb2d141cdf19ef5f9",
+  "public_calls": 12,
+  "receipt": "development/RSI-3.0-OneCode-20261227/runs/r3-d0306-512231/job/receipt",
+  "run": "r3-d0306-512231",
+  "task": "microwave_open_only",
+  "tilt": {
+    "hardware_limit_deg": 29.79,
+    "limit_deg": 20.0,
+    "peak_at": {
+      "pelvis": {
+        "phase": "compute/observe",
+        "time_s": 53.5175
+      },
+      "torso": {
+        "phase": "observe_free_leaf",
+        "time_s": 63.47
+      }
+    },
+    "peak_deg": {
+      "pelvis": 7.5024307179990375,
+      "torso": 17.40912765585748
+    },
+    "samples": 25760,
+    "stop": null,
+    "within_limit": true
+  },
+  "timed_accepted": null
+}

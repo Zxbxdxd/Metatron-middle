@@ -1,0 +1,139 @@
+{
+  "adapter": {
+    "passed": 44,
+    "skipped": 0,
+    "subtests": 261,
+    "tests": [
+      "test_replies.ReceiptTests.test_ambiguous_motion_replies",
+      "test_replies.ReceiptTests.test_cached_frame_reused_after_motion",
+      "test_replies.ReceiptTests.test_change_stance_evidence",
+      "test_replies.ReceiptTests.test_closure_and_independent_result",
+      "test_replies.ReceiptTests.test_frame_provenance",
+      "test_replies.ReceiptTests.test_incomplete_sequence",
+      "test_replies.ReceiptTests.test_nonmotion_cannot_pass_as_motion",
+      "test_replies.ReceiptTests.test_obstruction_and_protection",
+      "test_replies.ReceiptTests.test_palm_span",
+      "test_replies.ReceiptTests.test_refusal_after_entry_cannot_establish_no_dispatch",
+      "test_replies.ReceiptTests.test_support_and_measurements",
+      "test_replies.ReceiptTests.test_unusable_preview",
+      "test_session.GuardTests.test_approval_edit",
+      "test_session.GuardTests.test_approval_is_not_transferable",
+      "test_session.GuardTests.test_bad_owner_or_stale_feedback",
+      "test_session.GuardTests.test_bound_document_drift",
+      "test_session.GuardTests.test_cache_cannot_acquire_or_mutate_state",
+      "test_session.GuardTests.test_changed_admission",
+      "test_session.GuardTests.test_closed_port_types",
+      "test_session.GuardTests.test_concurrent_double_submission",
+      "test_session.GuardTests.test_early_host_return",
+      "test_session.GuardTests.test_exit_needs_fresh_independent_authority",
+      "test_session.GuardTests.test_expiry_during_confirmation",
+      "test_session.GuardTests.test_extra_fields",
+      "test_session.GuardTests.test_fault_after_submission",
+      "test_session.GuardTests.test_followup_cannot_clear_unknown",
+      "test_session.GuardTests.test_foreign_package",
+      "test_session.GuardTests.test_foreign_program",
+      "test_session.GuardTests.test_forward_boundaries",
+      "test_session.GuardTests.test_invalid_forward",
+      "test_session.GuardTests.test_mapping",
+      "test_session.GuardTests.test_no_approval_by_default",
+      "test_session.GuardTests.test_no_physical_settings",
+      "test_session.GuardTests.test_only_current_frame_or_plan",
+      "test_session.GuardTests.test_out_of_contract",
+      "test_session.GuardTests.test_owner_followup_is_passive",
+      "test_session.GuardTests.test_package_byte_change",
+      "test_session.GuardTests.test_plan_expiry",
+      "test_session.GuardTests.test_ready_lost_after_submission",
+      "test_session.GuardTests.test_recording_divergence_is_not_execution",
+      "test_session.GuardTests.test_reentry",
+      "test_session.GuardTests.test_terminal_fence",
+      "test_session.GuardTests.test_unchanged_alias_and_scope",
+      "test_session.GuardTests.test_wrong_order"
+    ]
+  },
+  "dependency_fixtures": {
+    "passed": 34,
+    "skipped": 0,
+    "subtests": 0,
+    "tests": [
+      "test_preflight.Checks.test_absent_window_is_not_pass",
+      "test_preflight.Checks.test_bad_adapter_or_generation",
+      "test_preflight.Checks.test_both_hands_down",
+      "test_preflight.Checks.test_changed_vio_launcher_or_clock",
+      "test_preflight.Checks.test_collect_all_checks_synthetic_only",
+      "test_preflight.Checks.test_generations",
+      "test_preflight.Checks.test_gpu_busy",
+      "test_preflight.Checks.test_incomplete_coverage",
+      "test_preflight.Checks.test_integration_foreground_receipt",
+      "test_preflight.Checks.test_inventory",
+      "test_preflight.Checks.test_missing_left_and_right",
+      "test_preflight.Checks.test_network",
+      "test_preflight.Checks.test_new_writer_mode_or_generation_before_repair",
+      "test_preflight.Checks.test_no_blind_restart",
+      "test_preflight.Checks.test_no_repair_or_motion_when_healthy",
+      "test_preflight.Checks.test_no_restart_on_subscriber_fault",
+      "test_preflight.Checks.test_no_retry_on_uncertain_service_result",
+      "test_preflight.Checks.test_no_terminal",
+      "test_preflight.Checks.test_ok_is_not_permission",
+      "test_preflight.Checks.test_overlap_and_tail",
+      "test_preflight.Checks.test_paired",
+      "test_preflight.Checks.test_pose_clock",
+      "test_preflight.Checks.test_private_socket_is_scoped",
+      "test_preflight.Checks.test_query",
+      "test_preflight.Checks.test_readonly_cannot_repair",
+      "test_preflight.Checks.test_recheck_once_even_if_hand_still_missing",
+      "test_preflight.Checks.test_registered_does_not_mean_sending_or_owning",
+      "test_preflight.Checks.test_reject_counter_errors",
+      "test_preflight.Checks.test_sequential_repairs",
+      "test_preflight.Checks.test_ssh_expiry_or_healthy",
+      "test_preflight.Checks.test_tick_skip_is_never_timing_qualification",
+      "test_preflight.Checks.test_unknown_vio_is_not_absent",
+      "test_preflight.Checks.test_unverified_hands_do_not_permit_vio_restart",
+      "test_preflight.Checks.test_vio_does_not_trust_only_status"
+    ]
+  },
+  "previous": {
+    "archived_v1": {
+      "files": 355,
+      "sha256": "0cd16f4d252a8683d1d597b33b9b454126ebbece88dace1fabf20ffefe56e68e"
+    },
+    "inputs": {
+      "receipt_files": 996,
+      "recorded_calls": 349
+    },
+    "prefix_files": 6,
+    "source_changes": {
+      "development/RSI-3.0-OneCode-20261227/ADAPTER_HANDOFF.zh-CN.md": {
+        "before": "1bbaac277e14c8c83e36bc528c47be5331d7241b781c4ae9463718e296d23852",
+        "now": "b3526323604a3845ca1580b41dfa277a96a70548baac0e8070a2c268ece288d3"
+      },
+      "development/RSI-3.0-OneCode-20261227/onecode.py": {
+        "before": "453730dd8f5b9e13e07f9613dc6967248bb1c32fcda95306353021ecea578011",
+        "now": "7e40a7f7b844692b64402f6f5e5d64dd322e0bcaf6497078bb95102a0d8001fa"
+      }
+    },
+    "stationary": {
+      "fixtures": {
+        "after_submission": 3,
+        "before_move": 3,
+        "before_preview": 3,
+        "during_confirmation": 3,
+        "initial": 3,
+        "nominal": 200
+      },
+      "historical_source_assertion_satisfied": false,
+      "parser": 18
+    },
+    "v1_cases": {
+      "binding_matrix": 49,
+      "boundaries": 29,
+      "control_chair_push": 48,
+      "control_putin_oven2": 48,
+      "fault_matrix": 38,
+      "provenance_matrix": 27,
+      "refusal_matrix": 4
+    },
+    "v1_files": 392,
+    "v1_source_exact_match": false,
+    "v1_unit": 29
+  }
+}

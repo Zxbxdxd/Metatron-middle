@@ -1,0 +1,19 @@
+# 新 OneCode 完整交付
+
+本目录收录 2026-12-29 打包的两个新 OneCode 完整交付，连同当前现场适配层源码一并上传。
+
+| 任务 | 交付 | 程序/工具 | 验收/录像 |
+| --- | --- | --- | --- |
+| `microwave_open_only` 独立开门（D0306） | [完整 ZIP](d0306-microwave-open-only-r3-512231/OneCode-microwave_open_only-r3-d0306-512231.zip) | [onecode.json](d0306-microwave-open-only-r3-512231/onecode.json) · [tools.json](d0306-microwave-open-only-r3-512231/tools.json) | [review.json](d0306-microwave-open-only-r3-512231/review.json) · 录像/回执在 ZIP 内 |
+| `still_grip` / 原地握椅（D0281 对照版） | [完整 ZIP](d0281-standing-grip-r3-13316/RSI3-StandingGrip-r3-d0281-13316.zip) | [onecode.json](d0281-standing-grip-r3-13316/onecode.json) · [tools.json](d0281-standing-grip-r3-13316/tools.json) | [review.json](d0281-standing-grip-r3-13316/review.json) · [simulation-50fps.mp4](d0281-standing-grip-r3-13316/simulation-50fps.mp4) |
+
+## SHA-256
+
+```text
+ee44b4049124370ea726a6828600495536d6006c5bbc8921ca870ad703fc318b  d0306-microwave-open-only-r3-512231/OneCode-microwave_open_only-r3-d0306-512231.zip
+e4e1e35d29dec214101d4835d79f7bf8856193322474d0f4931692c409c8615d  d0281-standing-grip-r3-13316/RSI3-StandingGrip-r3-d0281-13316.zip
+```
+
+D0306 的 ZIP 包含 `onecode.json`、`tools.json`、`review.json`、`identity.json`、运行/回执、源码、完整 50fps 录像和运行时模块；D0281 的 ZIP 包含 `onecode.json`、`tools.json`、`review.json`、`manifest.json`、部署/回执/两帧数据、完整轨迹与 50fps 录像。两个 ZIP 均由原打包流程生成，未改动内容。
+
+这些是交付材料与验收记录，不代表已经取得真机独立验收。现场执行仍需遵循仓库根目录 `RELEASE.md`、`FIELD_DEPLOYMENT.zh-CN.md` 及适配层入口说明的承托、授权和交还边界。

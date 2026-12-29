@@ -31,10 +31,20 @@ struct EntrySession {
              <<",\"finger_norm\":"<<finger<<"}";
         }
     } retired_delta{},rejection_delta{};
+    bool raise_paused=false;
+    Ns pause_count=0,resumed=0,discarded_keys=0,stable_from=0,stable_seq=0,stable_last=0;
+    Difference pause_delta{};
     bool awaiting_step_readback() const { return busy && post && !frozen; }
     Ns approved=0,consent=0,last_sent=0,post_step=0,post_seq=0,post_after=0;
     Header offer{};
     std::array<double,48> basis{};
+    double lift_room=.005,common_at_key=0,relative_at_key=0;
+    std::array<double,3> lift_origin{};
+    std::array<double,2> accepted_knees{};
+    std::array<double,2> accepted_yaw{};
+    Ns yaw_mask=0,consented_yaw_mask=0;
+    double knee_delta=0;
+    bool measured_lift=false;
     Ns kind=0,nonce=0,count=0,cursor=0,deadline=0;
     static constexpr Ns confirm_window=50'000*ms,load_window=5'000*ms;
     std::array<Ns,9> prompts{},expires{};
@@ -73,7 +83,7 @@ struct EntrySession {
         for(int j=0;j<2;j++)finger[j].cmds().resize(6);
         camera_reader=std::jthread([this,&rx](std::stop_token stop){
             try{
-                CpuScope cpu({0,1,2,3});
+                CpuScope cpu(cpu_group(5,2));
                 Ns last=0;
                 while(!stop.stop_requested()){
                     pollfd p{camera,POLLIN,0};
@@ -125,6 +135,32 @@ struct EntrySession {
             (side?*right:*left).write(finger[side]);
         },[]{return now();});
     }
+    void send_straighten(const Sample& s,Bus& bus){
+        // Natural-straight hold command after a continuous-open observation.
+        // Targets are zero for all six active channels; no numeric position
+        // acceptance is applied. Only a fresh still sample and linked empty
+        // hand writers are required, with the same custody checks as opening.
+        check(!started && !busy && !frozen && !shot && !attempts && !returns &&
+              opening.enabled && opening.already_open && opening.allow_rest &&
+              !opening.drive_needed && !opening.retained_channel &&
+              !to_view && linked() && s.good(now(),reserve),"straighten_stage");
+        for(int i=0;i<12;++i){
+            auto& joint=finger[i/6].cmds()[i%6];
+            joint.mode(0);joint.q(0.f);joint.dq(.2f);
+            joint.kp(0);joint.kd(0);joint.tau(0);
+        }
+        auto write=[&](int side){
+            bus.ownership();
+            check(!quit && bus.exclusive && !bus.rx.bad && linked() && !frozen,"straighten_lost_custody");
+            const Ns at=now();
+            check(s.good(at,reserve) && at-s.mapped<period,"straighten_feedback");
+            (side?*right:*left).write(finger[side]);
+            ++opening.straighten_attempts;
+            ++opening.straighten_returned;
+        };
+        write(0);write(1);
+        opening.straighten_ns=now();
+    }
     bool quiet(const Sample& s)const{
         return s.good(now()) && std::all_of(s.dq.begin(),s.dq.end(),[](double q){return std::abs(q)<=.20;})
             && std::hypot(s.velocity[0],s.velocity[1])<.15 && std::hypot(s.imu[4],s.imu[5],s.imu[6])<.4
@@ -144,13 +180,137 @@ struct EntrySession {
         result.angle=2*std::acos(std::clamp(std::abs(dot),0.,1.));
         return result;
     }
+    bool matching_joints(const Sample& s,bool waiting_only=false)const{
+        // A wrist outside the original band is eligible only on a side
+        // certified clear over this unloaded A. Its finger geometry must
+        // remain the one used to derive the radius. Never combine two arcs.
+        const bool lift=measured_lift && offer[0]==Raise && track_palms && shot==1;
+        bool used=false;
+        if(!finite(s.q) || !finite(s.fingers))return false;
+        for(int j=0;j<29;++j){
+            const bool knee=lift && (j==3 || j==9);
+            const double change=std::abs(s.q[j]-basis[j]);
+            if(j==21 || j==28){
+                const int side=j==28;
+                if(waiting_only && (lift || offer[0]!=Raise) && change<=.030)continue;
+                if(lift && (yaw_mask & (1<<side))){
+                    if(permits[Raise] && std::abs(s.q[j]-accepted_yaw[side])>.015)return false;
+                    if(change>.015){
+                        if(used || std::hypot(change,s.q[j-1]-basis[j-1],s.q[j-2]-basis[j-2])>.020)
+                            return false;
+                        for(int k=side*6;k<side*6+6;++k)
+                            if(s.fingers[k]!=basis[36+k])return false;
+                        used=true;
+                    }
+                    continue;
+                }
+            }
+            if(change>(knee?.030:.015))return false;
+            if(knee && permits[Raise] && std::abs(s.q[j]-accepted_knees[j==9])>.015)return false;
+        }
+        return true;
+    }
     bool unchanged(const Sample& s)const{
         double dist=0,dot=0;
-        for(int j=0;j<29;++j)if(std::abs(s.q[j]-basis[j])>.015)return false;
+        if(!matching_joints(s))return false;
         for(int j=0;j<3;++j)dist+=std::pow(s.root[j]-basis[j+29],2);
         for(int j=0;j<4;++j)dot+=s.imu[j]*basis[32+j];
         for(int j=0;j<12;++j)if(std::abs(s.fingers[j]-basis[36+j])>.08)return false;
-        return dist<=.005*.005 && std::abs(dot)>=std::cos(.010);
+        const bool lift=measured_lift && offer[0]==Raise;
+        const double limit=lift?lift_room:.005;
+        if(lift && permits[Raise]){
+            // The operator has confirmed a particular *measured* start.
+            // Do not spend the translation reserve again on the first write.
+            double moved=0;
+            for(int i=0;i<3;++i)moved+=std::pow(s.root[i]-lift_origin[i],2);
+            if(moved>.005*.005)return false;
+        }
+        return dist<=limit*limit && std::abs(dot)>=std::cos(.010);
+    }
+    // A short translational excursion can invalidate a key without
+    // invalidating this whole offer. Never accept the shifted start. There
+    // must be a new operator key inside the original window, at the original
+    // pose, and the owner checks that pose again before the first write.
+    bool can_wait_for_origin(const Sample& s)const{
+        const auto op=offer[0];
+        if((op!=Compact && op!=Walk && op!=Grip) || busy || post || frozen ||
+           permits[op] || keys[op] || counts[op] || !s.good(now()))return false;
+        auto delta=difference(s);
+        return delta.translation<=FixedSupport::max_ankle &&
+               delta.angle<=.02 && delta.finger<=.08 && matching_joints(s,true);
+    }
+    void remember_basis(const Sample& s){
+        for(int j=0;j<29;++j)basis[j]=s.q[j];
+        for(int j=0;j<3;++j)basis[29+j]=s.root[j];
+        for(int j=0;j<4;++j)basis[32+j]=s.imu[j];
+        for(int j=0;j<12;++j)basis[36+j]=s.fingers[j];
+    }
+    // W is a stance change from the current supported posture. Small slow
+    // VIO common drift and unloaded arm sag while the operator reads the
+    // prompt must not lock the whole session. Rebase only within the same
+    // common-mode drift bounds already accepted by FixedSupport; legs and
+    // waist stay tight. The original walk reference is still executed.
+    bool walk_rebase(const Sample& s)const{
+        if(offer[0]!=Walk || busy || post || frozen || permits[Walk] || keys[Walk] ||
+           counts[Walk] || !s.good(now()))return false;
+        auto delta=difference(s);
+        if(delta.translation>FixedSupport::max_common || delta.angle>.025 ||
+           delta.finger>.08)return false;
+        for(int j=0;j<29;++j){
+            const double limit=j>=15?.090:.020;
+            if(std::abs(s.q[j]-basis[j])>limit)return false;
+        }
+        return true;
+    }
+    bool walk_near_origin(const Sample& s)const{
+        if(offer[0]!=Walk || busy || post || frozen || permits[Walk] || keys[Walk] ||
+           counts[Walk] || !s.good(now()))return false;
+        auto delta=difference(s);
+        if(delta.translation>.080 || delta.angle>.050 || delta.finger>.08)return false;
+        for(int j=0;j<29;++j){
+            const double limit=j>=15?.150:.040;
+            if(std::abs(s.q[j]-basis[j])>limit)return false;
+        }
+        return true;
+    }
+    double local_posture_change(const Sample& s,Projection& k)const{
+        // Native FK has the pelvis at zero. This cancels exactly one common
+        // translation without modifying VIO, an ankle, or the S0 reference.
+        auto local=[&](const Sample& state){
+            k.fk(state,state.q);
+            std::array<Vec,3> x{};
+            int ids[]={k.torso,k.m->geom_bodyid[k.soles[0]],k.m->geom_bodyid[k.soles[7]]};
+            for(int j=0;j<3;++j)std::copy_n(k.d->xpos+3*ids[j],3,x[j].begin());
+            return x;
+        };
+        auto prior=s;
+        std::copy_n(basis.begin(),29,prior.q.begin());
+        std::copy_n(basis.begin()+32,4,prior.imu.begin());
+        const auto a=local(prior),b=local(s);
+        double peak=0;
+        for(int j=0;j<3;++j){
+            const auto d=std::hypot(a[j][0]-b[j][0],a[j][1]-b[j][1],a[j][2]-b[j][2]);
+            check(std::isfinite(d),"invalid_lift_fk");
+            peak=std::max(peak,d);
+        }
+        return peak;
+    }
+    // No permission is carried over a wait. Only the first empty A on the
+    // original V can be reconsidered, without changing plan, anchor or deadline.
+    bool defer_raise(const Sample& s){
+        if(offer[0]!=Raise || shot!=1 || raised || busy || post || frozen ||
+           permits[Raise] || counts[Raise] || keys[Raise])return false;
+        const auto delta=difference(s);
+        if(!s.good(now()) || delta.translation>std::max(.015,lift_room) || delta.angle>.02 ||
+           !matching_joints(s,true) || delta.finger>.08)return false;
+        if(!raise_paused){
+            raise_paused=true;pause_delta=delta;++pause_count;
+            std::cout<<"A 起姿暂时偏离预演，未抬手。保持站立，原按键无效，等恢复提示再按 A。"<<std::endl;
+        }
+        if(requested)++discarded_keys;
+        stable_from=stable_seq=stable_last=0;
+        requested=false;
+        return true;
     }
     void retire_spread(const Sample& s,const Reference& r){
         // Withdraw only an unaccepted O. This is not a new permission:
@@ -183,13 +343,36 @@ struct EntrySession {
            (offer[0]==6 && input=='v') || (offer[0]==Raise && input=='a') ||
            (offer[0]==Compact && input=='p') || (offer[0]==Walk && input=='w') || (offer[0]==Grip && input=='g'))requested=true;
     }
-    void tell(Header message,const Sample& s,const Reference& r){
+    // Private feedback extension. The policy, raw Sample and VIO clock
+    // remain unchanged. Only the support measurement carries its own time.
+    struct FootFrame {
+        Ns seq,pose,lo,hi;
+        std::array<std::array<double,2>,2> xy;
+    };
+    static_assert(sizeof(FootFrame)==64);
+    // Only the foreground parent receives this status. No actuator channel,
+    // authority, frame or response is associated with it.
+    void waiting_for_s(Ns shown,Ns stamp,const Sample& s){
+        check(!started && !busy && !frozen && !waiting && !shot && !attempts &&
+              shown>0 && shown<=stamp && s.seq>0 && s.good(stamp),"invalid_wait_s_status");
+        Header message{10,1,shown,s.seq,s.mapped,stamp};
+        iovec part{message.data(),sizeof message};
+        msghdr a{};a.msg_iov=&part;a.msg_iovlen=1;
+        check(sendmsg(fd,&a,MSG_DONTWAIT|MSG_NOSIGNAL)==ssize_t(sizeof message),
+              "prestart_task_channel_closed");
+    }
+    void tell(Header message,const Sample& s,const Reference& r,const FixedSupport::PoseXY* feet=nullptr){
         Sample value=s;value.flags=8;
+        FootFrame foot{};
+        if(feet){
+            check(feet->paired && feet->pose==s.pose && feet->mapped==s.mapped,"wrong_support_frame");
+            foot={s.seq,s.pose,feet->lo,feet->hi,feet->at_pose};
+        }
         iovec parts[]={{message.data(),sizeof message},{&value,frame_bytes},
             {const_cast<double*>(r.committed.anchor.data()),sizeof(Five)},
-            {digits.data(),sizeof(Hands)}};
-        msghdr a{};a.msg_iov=parts;a.msg_iovlen=4;
-        if(sendmsg(fd,&a,MSG_DONTWAIT|MSG_NOSIGNAL)!=ssize_t(sizeof message+frame_bytes+sizeof(Five)+sizeof(Hands)))
+            {digits.data(),sizeof(Hands)},{&foot,sizeof foot}};
+        msghdr a{};a.msg_iov=parts;a.msg_iovlen=feet?5:4;
+        if(sendmsg(fd,&a,MSG_DONTWAIT|MSG_NOSIGNAL)!=ssize_t(sizeof message+frame_bytes+sizeof(Five)+sizeof(Hands)+(feet?sizeof foot:0)))
             stop();
     }
     void reject(Ns reason,const Sample& s,const Reference& r){
@@ -221,7 +404,7 @@ struct EntrySession {
         if(!started){
             if(stats.accepted<150 || !quiet(s))return;
             started=true;
-            tell({0,0,0,s.seq,stats.accepted,0},s,r);
+            tell({0,0,0,s.seq,stats.accepted,opening.retained_channel},s,r);
         }
         if(cam_failed){stop();return;}
         if(post && track_palms && (kind==Spread || kind==Raise)){
@@ -232,37 +415,58 @@ struct EntrySession {
             }
         }
         if(post && s.seq>post_seq && s.mapped>post_after && (!gripped || hold_samples) && s.good(now())){
+            const FixedSupport::PoseXY* pair=nullptr;
             if(track_palms && (kind==Spread || kind==Raise)){
                 auto& monitor=supports[kind==Spread?0:1];
                 const auto value=FixedSupport::measured(s,posture,&body_history);
                 const auto verdict=monitor.assess(s.seq,value,now());
                 if(verdict==FixedSupport::Verdict::wait)return;
                 if(verdict==FixedSupport::Verdict::stop){reject(9,s,r);return;}
+                pair=&monitor.last_value;
             }
             post=false;
-            tell({kind,nonce,post_step,s.seq,count,post_after},s,r);
+            tell({kind,nonce,post_step,s.seq,count,post_after},s,r,pair);
             if(!busy)return;
         }
         if(busy||post)return;
         if(!waiting){
-            std::array<unsigned char,sizeof(Header)+sizeof(basis)> data{};
+            constexpr size_t normal=sizeof(Header)+sizeof(basis);
+            constexpr size_t measured=normal+sizeof(double);
+            std::array<unsigned char,measured+sizeof(Ns)> data{};
             auto n=recv(fd,data.data(),data.size(),MSG_TRUNC|MSG_DONTWAIT);
             if(n<0&&(errno==EAGAIN||errno==EINTR||errno==EWOULDBLOCK))return;
             if(n==0){stop();return;}
-            if(n!=sizeof(Header)&&n!=sizeof(data)){reject(1,s,r);return;}
+            if(n!=sizeof(Header)&&n!=normal&&n!=measured&&n!=sizeof(data)){reject(1,s,r);return;}
             std::memcpy(&offer,data.data(),sizeof offer);
+            measured_lift=n==measured || n==sizeof(data);
+            yaw_mask=0;
+            if(measured_lift){
+                if(offer[0]!=Raise || shot!=1 || !track_palms || raised){reject(1,s,r);return;}
+                std::memcpy(&lift_room,data.data()+normal,sizeof lift_room);
+                if(n==sizeof(data)){
+                    std::memcpy(&yaw_mask,data.data()+measured,sizeof yaw_mask);
+                    if(yaw_mask<1 || yaw_mask>3){yaw_mask=0;reject(1,s,r);return;}
+                }
+                if(!std::isfinite(lift_room)||lift_room<.005||lift_room>FixedSupport::max_base){
+                    lift_room=.005;reject(1,s,r);return;
+                }
+            }
             if(offer[0]==5 && n==sizeof(Header)){
                 // A CPU FK11 window may take hundreds of milliseconds
                 // to materialize. Only the signed local R1 hold can
                 // service the actor throughout that preparation.
-                tell({5,offer[1],0,s.seq,stats.accepted,r.stationary_prompt()?1:0},s,r);return;
+                FixedSupport::PoseXY sample{};
+                if(track_palms && (kind==Spread||kind==Raise))
+                    sample=FixedSupport::measured(s,posture,&body_history);
+                tell({5,offer[1],0,s.seq,stats.accepted,r.stationary_prompt()?1:0},s,r,
+                     sample.paired?&sample:nullptr);return;
             }
             const Ns op=offer[0],epoch=shot.load();
             if(op==6 && n==sizeof(Header) && offer[2]==epoch+1 && (!spread_required || spread_done) &&
                (!to_view || epoch<2) &&
                ((epoch==0&&!raised)||(epoch==1&&raised&&!walked)||(epoch==2&&walked)) && !gripped){
-                std::cout<<"确认静止、成像区净空。单按 V 仅采本状态一帧 RGB-D，发送 A4 GPU3。第 "<<epoch+1<<" 帧。"<<std::endl;
-            }else if(n==sizeof(data) && offer[1]>0 && offer[2]>0 && offer[2]<=20000 && offer[3]==epoch &&
+                std::cout<<"确认静止、成像区净空。180 秒内单按 V 仅采本状态一帧 RGB-D，发送 A4 GPU3。第 "<<epoch+1<<" 帧。"<<std::endl;
+            }else if((n==normal||measured_lift) && offer[1]>0 && offer[2]>0 && offer[2]<=20000 && offer[3]==epoch &&
                    offer[4]>now()+confirm_window && offer[4]<=now()+confirm_window+load_window &&
                    offer[5]>0 && offer[5]<=s.seq &&
                    !gripped && is_motion(op) && !permits[op] && (!to_view||op==Spread||op==Raise) &&
@@ -277,13 +481,14 @@ struct EntrySession {
                 if(!unchanged(s)){
                     if(op==Spread && offer[5]<s.seq){
                         waiting=true;retire_spread(s,r);
-                    }else reject(2,s,r);
-                    return;
+                        return;
+                    }
+                    if(op!=Raise && !can_wait_for_origin(s)){reject(2,s,r);return;}
                 }
                 if(track_palms && (op==Spread || op==Raise))
                     std::cout<<"已选择静止末段双手位置跟踪，参考调整上限 "<<(op==Spread?9:37)<<" mm。";
                 if(op==Spread)std::cout<<"站姿外展预演通过。未取景，确认双手空载、双脚承重、两侧全范围净空，无压靠或线缆勾挂。单按 O 按双肩各外展 5° 的参考移动并保持。";
-                if(op==Raise)std::cout<<"空手预演通过。双脚可靠承重，双臂空载、轨迹净空，单按 A 抬手入镜。";
+                if(op==Raise)std::cout<<"空手预演完成。双脚可靠承重，双臂空载、轨迹净空，起姿核对通过后单按 A 抬手入镜。";
                 if(op==Compact)std::cout<<"短步前空手收臂预演通过。单按 P 原地收臂，尚不行走。";
                 if(op==Walk)std::cout<<"确认前移路线、吊架行程与双脚落点安全，单按 W 只换站一次。";
                 if(op==Grip)std::cout<<"确认当前第 "<<epoch<<" 帧椅背位置、双手和夹持区净空。单按 G 执行五段握持，末段持续保持，不自动松手。";
@@ -294,10 +499,33 @@ struct EntrySession {
                 offer[4]=expires[op];
             }else{reject(3,s,r);return;}
             waiting=true;requested=false;
+            if(op==Raise && !unchanged(s) && !defer_raise(s))reject(2,s,r);
             return;
         }
         if(offer[0]!=6 && now()>=offer[4]){reject(4,s,r);return;}
+        if(offer[0]==Raise && raise_paused){
+            if(!unchanged(s)){
+                if(!defer_raise(s))reject(5,s,r);
+                return;
+            }
+            if(requested)++discarded_keys;
+            requested=false;
+            if(!quiet(s)){stable_from=stable_seq=stable_last=0;return;}
+            if(s.seq<=stable_seq || s.mapped<=stable_last)return;
+            if(!stable_from || s.mapped-stable_last>=50*ms)stable_from=s.mapped;
+            stable_seq=s.seq;stable_last=s.mapped;
+            if(s.mapped-stable_from>=150*ms && now()<offer[4]){
+                raise_paused=false;++resumed;
+                std::cout<<"起姿已重新符合原预演。确认净空后重新单按 A，剩余约 "
+                         <<std::max<Ns>(0,offer[4]-now())/(1000*ms)<<" 秒。"<<std::endl;
+            }
+            return;
+        }
         if(!requested)return;
+        if(offer[0]==Raise && !unchanged(s)){
+            if(!defer_raise(s))reject(5,s,r);
+            return;
+        }
         requested=false;
         if(offer[0]==Spread && !unchanged(s)){
             retire_spread(s,r);return;
@@ -314,19 +542,63 @@ struct EntrySession {
             if(::send(camera,&v,frame_bytes,MSG_DONTWAIT|MSG_NOSIGNAL)!=frame_bytes){stop();return;}
             return;
         }
-        if(!unchanged(s)){reject(5,s,r);return;}
+        if(!unchanged(s)){
+            if(can_wait_for_origin(s)){
+                std::cout<<"站姿暂时偏离原预演，按键已作废，未执行。待重新站定后再确认，"
+                         <<"剩余约 "<<std::max<Ns>(0,offer[4]-now())/(1000*ms)<<" 秒。"<<std::endl;
+                return;
+            }
+            if(walk_rebase(s)){
+                const auto delta=difference(s);
+                remember_basis(s);
+                std::cout<<"换站起姿相对预演有轻微漂移（平移 "<<1000*delta.translation
+                         <<" mm，关节 "<<delta.joint<<" rad），已按当前实测姿态重新绑定，继续执行原换站参考。"
+                         <<std::endl;
+            }else if(walk_near_origin(s)){
+                ++discarded_keys;
+                std::cout<<"站姿暂时偏离原预演，按键已作废，未执行。待重新站定后再确认，"
+                         <<"剩余约 "<<std::max<Ns>(0,offer[4]-now())/(1000*ms)<<" 秒。"<<std::endl;
+                return;
+            }else{
+                reject(5,s,r);return;
+            }
+        }
+        if(measured_lift){
+            const auto shift=difference(s).translation;
+            const auto residual=local_posture_change(s,posture);
+            if(residual>FixedSupport::max_ankle){
+                ++discarded_keys;
+                std::cout<<"脚位或躯干相对起姿已变化，本次未抬手。停稳并复核后再按 A。"<<std::endl;
+                return;
+            }
+            common_at_key=shift;relative_at_key=residual;
+            accepted_knees={s.q[3],s.q[9]};
+            accepted_yaw={s.q[21],s.q[28]};
+            knee_delta=std::max(std::abs(s.q[3]-basis[3]),std::abs(s.q[9]-basis[9]));
+            std::copy_n(s.root.begin(),3,lift_origin.begin());
+        }
+        FixedSupport::PoseXY origin{};
+        if(track_palms && (offer[0]==Spread || offer[0]==Raise)){
+            origin=FixedSupport::measured(s,posture,&body_history);
+            if(!origin.paired || now()-s.pose>=FixedSupport::sync_age){
+                if(offer[0]==Raise)++discarded_keys;
+                std::cout<<"本次未取得与定位配对的本体样本，未授权动作。等反馈稳定后重新确认。"<<std::endl;
+                return;
+            }
+        }
         kind=offer[0];nonce=offer[1];count=offer[2];deadline=offer[4];cursor=0;
         if(track_palms && (kind==Spread || kind==Raise)){
-            supports[kind==Spread?0:1].start(kind,s.seq,FixedSupport::measured(s,posture,&body_history));
+            supports[kind==Spread?0:1].start(kind,s.seq,origin);
         }
         consent=now();
         if(consent>=deadline){reject(4,s,r);return;}
         waiting=false;busy=true;approved=s.seq;keys[kind]=consent;permits[kind]=nonce;
+        if(kind==Raise)consented_yaw_mask=yaw_mask;
         if(kind==Spread||kind==Raise){
             // Same sample as FixedSupport::start. This is an origin record,
             // never a commit or a replacement for a post-command readback.
             start_sequences[kind]=s.seq;
-            tell({9,nonce,kind,s.seq,count,consent},s,r);
+            tell({9,nonce,kind,s.seq,count,consent},s,r,origin.paired?&origin:nullptr);
             if(frozen)return;
         }
         std::cout<<"已确认本轮动作，等待新反馈。"<<std::endl;
@@ -435,6 +707,14 @@ struct EntrySession {
             <<",\"rejection\":"<<rejected<<",\"rejection_delta\":";
         rejection_delta.save(f);
         f<<",\"withdrawn_tokens\":";array(withdrawn_tokens);
+        f<<",\"raise_wait\":{\"pauses\":"<<pause_count<<",\"resumed\":"<<resumed
+         <<",\"discarded_keys\":"<<discarded_keys<<",\"delta\":";
+        pause_delta.save(f);f<<'}';
+        f<<",\"lift_start\":{\"room_m\":"<<lift_room
+         <<",\"yaw_mask\":"<<consented_yaw_mask
+         <<",\"knee_change_rad\":"<<knee_delta
+         <<",\"translation_at_key_m\":"<<common_at_key
+         <<",\"local_fk_at_key_m\":"<<relative_at_key<<'}';
         f<<",\"start_sequences\":";array(start_sequences);
         f<<",\"retired_spread\":"<<retired_spread<<",\"retired_seq\":"<<retired_seq
          <<",\"retired_prompt_ns\":"<<retired_prompt<<",\"retired_deadline_ns\":"<<retired_expires

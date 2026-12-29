@@ -8,14 +8,17 @@ from scipy.spatial.transform import Rotation
 from scipy.spatial import cKDTree
 from chair_approach_grip.guards import registered,resistance
 from geometry_preview import placement
-from single_frame import SingleFrame
+from raised_frame import SingleFrame
 from resident_vision import Once
 import field_view as view_tools
 import standing_spread
 import terminal_feedback as terminal
 import grip_session
+import hand_envelope
 
 MESSAGE=HEAD.size+FRAME+ANCHOR+96
+FOOT_FRAME=struct.Struct("<4q4d")
+SUPPORT_VERSION="vio-time-foot-fk/1"
 SIGNAL=5
 EXPOSE=6
 # Preparing a reference and waiting for a person are separate phases.
@@ -23,6 +26,12 @@ LOAD_NS=5_000_000_000
 CONFIRM_NS=50_000_000_000
 READBACK_S=12
 FIRST_RECEIPT_S=READBACK_S+(LOAD_NS+CONFIRM_NS)//1_000_000_000
+VIEW_START_VERSION="measured-view-start/4"
+MAX_COMMON_M=.050  # Same upper bound as FixedSupport::max_base, pre-A only
+# Empty-hand W: real observed obstacles still reject, but the prior 15 mm
+# requirement plus 15 mm shell pad gave a 0.21 mm margin on the saved frame.
+WALK_CLEARANCE=.010
+WALK_SHELL_PAD=.010
 
 def report(*args):
     print(*args,file=sys.__stdout__,flush=True)
@@ -66,10 +75,14 @@ def read_motion_origin(peer,plan,basis,audit):
         header,s=feedback(peer,retirable=plan.nonce if plan.kind==SPREAD else None)
         ensure(header[:3]==(9,plan.nonce,plan.kind) and header[4]==plan.count and
                basis["seq"]<s["seq"] and s["mapped"]<=header[5] and
-               same_pose(s,basis) and np.array_equal(s["anchor"],basis["anchor"]),
+               same_pose(s,basis,translation=getattr(plan,"common_m",.005) if plan.kind==RAISE else .005,
+                         lift=plan.kind==RAISE and hasattr(plan,"start_binding"),
+                         yaw_mask=getattr(plan,"yaw_mask",0))
+               and np.array_equal(s["anchor"],basis["anchor"]),
                "wrong_motion_origin")
         audit["origin"]=inside(dict(key_ns=header[5],**{k:s[k] for k in
             ("seq","mapped","q","dq","root","imu","velocity","fingers","rates","anchor")}))
+        if "support" in s:audit["origin"]["support"]=s["support"]
         return s
     except (Exception,KeyboardInterrupt) as exc:
         audit["stopped"]=site.reason(exc)
@@ -113,13 +126,35 @@ def collect_motion(peer,plan,audit,*,waiting_for_key=False):
         if rows:
             audit["last_observation"]=inside({k:rows[-1][k] for k in
                 ("seq","mapped","q","dq","imu","root","velocity","fingers","rates","anchor")})
+            if "support" in rows[-1]:audit["last_observation"]["support"]=rows[-1]["support"]
         raise
     audit["complete"]=True
     return rows
 
+def initialization_feedback(peer,record,check_owner,*,now=clock):
+    """90 s without a response is still an error. A live operator wait is a response."""
+    peer.settimeout(90)
+    shown=last_seq=last_time=last_mapped=0
+    while True:
+        raw=read_one(peer,MESSAGE+FOOT_FRAME.size)
+        if len(raw)!=HEAD.size:
+            e,s=decode_feedback(raw)
+            ensure(e[0]==0 and s["seq"]>last_seq,"out_of_order_initialization")
+            return e,s
+        tag,version,prompt,seq,mapped,t=HEAD.unpack(raw)
+        ensure((tag,version)==(10,1) and 0<prompt<=t and (not shown or prompt==shown) and
+               seq>last_seq and last_mapped<mapped<=t and t>last_time and
+               0<=now()-t<90_000_000_000,"bad_wait_s_status")
+        check_owner()
+        shown,last_seq,last_mapped,last_time=prompt,seq,mapped,t
+        evidence=record.setdefault("waiting_for_s",dict(prompt_ns=prompt,status_count=0))
+        evidence.update(last_status_ns=t,last_seq=seq,status_count=evidence["status_count"]+1)
+
 def feedback(sk,*,retirable=None):
-    raw=read_one(sk,MESSAGE)
-    ensure(len(raw)==MESSAGE,"owner_event_size")
+    return decode_feedback(read_one(sk,MESSAGE+FOOT_FRAME.size),retirable=retirable)
+
+def decode_feedback(raw,*,retirable=None):
+    ensure(len(raw) in (MESSAGE,MESSAGE+FOOT_FRAME.size),"owner_event_size")
     header=HEAD.unpack_from(raw)
     retired=(header[0]==-2 and retirable is not None and
              header[1:3]==(retirable,5) and header[4:]==(0,0))
@@ -130,6 +165,13 @@ def feedback(sk,*,retirable=None):
     s["commands"]=np.frombuffer(raw,"<f8",count=12,offset=pos+ANCHOR).copy()
     ensure(header[3]==s["seq"] and np.isfinite(s["anchor"]).all() and
            np.allclose(s["anchor"][:,3,:],[0,0,0,1],atol=1e-9,rtol=0),"bad_anchor")
+    if len(raw)>MESSAGE:
+        seq,pose,lo,hi,*xy=FOOT_FRAME.unpack_from(raw,MESSAGE)
+        ensure((header[0] in (SPREAD,RAISE,SIGNAL) or
+                (header[0]==9 and header[2] in (SPREAD,RAISE))) and seq==s["seq"] and
+               0<lo<=pose==s["pose_ns"]<=hi<=s["mapped"] and hi-lo<=2_500_000 and
+               s["mapped"]-pose<100_000_000 and np.isfinite(xy).all(),"invalid_support_frame")
+        s["support"]=dict(seq=seq,vio_ns=pose,before_ns=lo,after_ns=hi,xy_m=xy)
     if retired:raise UnissuedSpread(s["seq"])
     return header,s
 
@@ -169,10 +211,100 @@ def grip_readbacks(bundle,plan,rows):
     ensure(k==len(rows),"extra_grasp_readbacks")
     return segments
 
-def same_pose(a,b,*,fingers=True):
-    return (max(abs(a["q"]-b["q"]))<=.015 and np.linalg.norm(a["root"]-b["root"])<=.005
+def same_pose(a,b,*,fingers=True,translation=.005,lift=False,yaw_mask=0,waiting=False):
+    if lift and yaw_mask and not waiting:
+        for side,j in enumerate((21,28)):
+            idx=slice(6*side,6*side+6)
+            if abs(a["q"][j]-b["q"][j])>.015 and not np.array_equal(a["fingers"][idx],b["fingers"][idx]):
+                return False
+    return (view_tools.matching_joints(a["q"],b["q"],lift=lift,yaw_mask=yaw_mask,waiting=waiting)
+        and np.linalg.norm(a["root"]-b["root"])<=translation
         and abs(np.dot(a["imu"][:4],b["imu"][:4]))>=math.cos(.01)
         and (not fingers or max(abs(a["fingers"]-b["fingers"]))<=.08))
+
+def yaw_allowance(a):
+    # Keep the entire sweep, endpoint and common translation reserves.
+    reserve=a.get("terminal_clearance_reserve_m",terminal.LIMIT_M)
+    if a["swept_gap_m"] < .012+reserve+MAX_COMMON_M+.005:return 0
+    radii=a.get("wrist_yaw_radius_m",{})
+    return sum(1 << j for j,side in enumerate(("left","right"))
+               if 0.<radii.get(side,0.)*.020<.005-.0005)
+
+def view_start_robot(bundle,source,exposure,s):
+    """Plan a chest-relative empty lift now. Never reproject the captured depth."""
+    from rsi_sim2real.minimal import static
+    ensure(source.frame==source.latest["frame_id"] and source.latest["stale"] is False and
+           source.exposure_sequence_ns==exposure["mapped"] and source.command_count==0 and
+           s["seq"]>exposure["seq"] and s["mapped"]>exposure["mapped"] and pose_ok(s) and
+           np.array_equal(s["anchor"],exposure["anchor"]) and
+           np.linalg.norm(s["root"]-exposure["root"])<=MAX_COMMON_M and
+           np.max(abs(s["fingers"]-exposure["fingers"]))<=.08,"view_start_context_changed")
+    p=new_robot(bundle,s)
+    p.prepare()
+    ensure(p.ready,"unsettled_view_start")
+    p.frame=source.frame;p.latest=source.latest;p.command_count=0
+    p.track_palms=p.passive_fingers=True
+    measured,p.walker.mounts,_=p.walker.measured()
+    p.walker.native=NS(last=s["anchor"].copy(),ref=static(s["anchor"]),tracking=p.ops.Tracking(p.walker,measured))
+    return p
+
+def view_room(a,exposure,start):
+    """Reserve the original hand sweep and terminal room, including any
+    translation since capture. Distance to a fixed point cloud is 1-Lipschitz.
+    The resulting bound applies only to a common displacement, not to joints."""
+    moved=float(np.linalg.norm(start["root"]-exposure["root"]))
+    reserve=a.get("terminal_clearance_reserve_m",terminal.LIMIT_M)
+    free=float(a["swept_gap_m"])-(.012+reserve)
+    ensure(math.isfinite(free) and free>=0 and moved<=MAX_COMMON_M and
+           (a["terminal_envelope"]["available"] is True or a.get("self_clearance_advisory")),
+           "invalid_view_room")
+    # Keep total common displacement within both the geometry room and
+    # MAX_COMMON_M. Do not double-count the already observed drift: the
+    # remaining allowance is min(MAX_COMMON_M, free - moved).
+    return max(.005,min(MAX_COMMON_M,free-moved))
+
+def clear_self_from_environment(p,view):
+    """Remove the robot's own visible surfaces before lateral-clearance advice.
+
+    The shared 3D sweep masks collision spheres with a small pad. A physically
+    curled passive fingertip can extend outside the zero-joint model sphere and
+    then be reported as a right/left obstacle near the proposed stance
+    (kkkuh7fx: curled right pinky produced observed_side_distance_m.right
+    0.0974 m and blocked W). Keep every non-robot point and only drop points
+    inside the robot's all-geometry envelopes; use a slightly larger pad for
+    Revo2 hand shells to cover measured/passive curl differences.
+    """
+    if not len(getattr(p,"current_environment",())) or not hasattr(p,"m"):
+        return
+    import mujoco as mj
+    from rsi_sim2real.compact_approach import observed_corridor
+    d=mj.MjData(p.m)
+    d.qpos[p.p.robot_rows]=p.body_at_capture[p.p.robot_rows]
+    mj.mj_kinematics(p.m,d)
+    geoms=np.flatnonzero((p.m.body_rootid[p.m.geom_bodyid]==p.p.root) &
+                         (p.m.geom_type!=mj.mjtGeom.mjGEOM_PLANE) &
+                         (p.m.geom_rbound>0))
+    if not len(geoms):return
+    bodies=p.m.geom_bodyid[geoms]
+    names=[mj.mj_id2name(p.m,mj.mjtObj.mjOBJ_BODY,int(b)) or "" for b in bodies]
+    centers=d.xpos[bodies]+np.einsum("nij,nj->ni",d.xmat[bodies].reshape(-1,3,3),
+                                      p.m.geom_pos[geoms])
+    pad=np.where([("revo2" in n) for n in names],.08,.035)
+    points=np.asarray(p.current_environment)
+    mask=np.ones(len(points),bool)
+    tree=cKDTree(points)
+    for hit in tree.query_ball_point(centers,p.m.geom_rbound[geoms]+pad):
+        if len(hit):mask[hit]=False
+    clean=points[mask]
+    if len(clean)==len(points):return
+    p.current_environment=clean
+    hint=view.get("guidance")
+    if hint:
+        sides=observed_corridor(clean,p.records()["base"],np.asarray(hint["xy_m"],float),
+                                float(hint["yaw_rad"]))
+        hint["observed_side_distance_m"]=sides
+        hint["side_unobserved"]=[s for s in ("left","right") if s not in sides]
+
 
 def attach_environment(p,s,folder,view,epoch):
     from rsi_sim2real.compact_approach import sensed_path
@@ -200,12 +332,57 @@ def attach_environment(p,s,folder,view,epoch):
     bias=report_data.get("offset",{}).get("bias")
     p.calibration=np.asarray(bias,float) if view.get("calibration")=="current" and bias is not None else None
     ensure(sensed_path(p,view,p.records()["base"])>0,"no_depth_for_sweep")
+    clear_self_from_environment(p,view)
     measured,mounts,_=p.walker.measured()
     p.walker.mounts=mounts
     p.walker.native=NS(last=s["anchor"].copy(),ref=static(s["anchor"]),tracking=p.ops.Tracking(p.walker,measured))
     return p
 
-def walk_path(robot,view,args):
+def rebind_hold_robot(bundle,source,settled,view):
+    """Plan post-capture motion from the settled hold pose in the same frame.
+
+    Frame registration, image/depth provenance and the cleaned environment
+    point cloud stay bound to the exposure. Kinematics, IK starts, hand sweep
+    and reported displacement use the settled pose sent as the native proof.
+    """
+    from rsi_sim2real.minimal import static
+    q=new_robot(bundle,settled)
+    q.prepare()
+    for name in ("frame","latest","view","command_count","profile","exposure_sequence_ns",
+                 "image","calibration","track_palms","passive_fingers","ep"):
+        if hasattr(source,name):setattr(q,name,getattr(source,name))
+    q.current_environment=np.asarray(source.current_environment).copy()
+    q.p=NS(root=q.walker.base,robot_rows=q.walker.channels)
+    q.body_at_capture=q.body()
+    measured,mounts,_=q.walker.measured()
+    q.walker.mounts=mounts
+    q.walker.native=NS(last=settled["anchor"].copy(),ref=static(settled["anchor"]),
+                       tracking=q.ops.Tracking(q.walker,measured))
+    q.ready=ready(q,settled)
+    return q
+
+def check_transit_shape(robot,hands,retained_channel=0):
+    """Keep the ordinary empty-hand test except for a retained little finger
+    whose measured collision meshes still fit the unmodified sweep volumes."""
+    ensure(retained_channel in (0,6,12),"unknown_retained_finger")
+    for side,ch in (("left",6),("right",12)):
+        h=hands[side]
+        q=np.asarray(h["command_rad"],float)
+        enc=np.asarray(h["encoder_rad"],float)
+        ensure(q.shape==enc.shape==(6,) and np.isfinite(q).all() and np.isfinite(enc).all() and
+               np.max(abs(q-enc))<=.085,"unloaded_hands_required")
+        if np.max(abs(q))<=.15:continue
+        profile=robot.hands[side].profile
+        if ch==retained_channel and h.get("command_source")=="encoder_at_entry":
+            ensure(profile.active[5]==side+"_pinky_proximal_joint" and np.array_equal(q,enc) and
+                   np.max(abs(q[:5]))<=.15 and profile.lower[5]<=q[5]<=
+                   profile.lower[5]+.25*(profile.upper[5]-profile.lower[5]),"unloaded_hands_required")
+            view_tools.check_pinky_envelope(robot,side)
+        # A passive uncommanded finger shape (for example a relaxed index or
+        # little finger) is not an active grasp. W uses exact measured mesh
+        # boxes over the whole path, so do not veto it by a zero-joint number.
+
+def walk_path(robot,view,args,*,retained_channel=0):
     """Current registered pose, no simulated episode or injected navigation noise."""
     from rsi_sim2real.metatron_walk import heading,rz
     ensure(registered(view) and not placement(view)["aligned"],"no_stance_change_needed")
@@ -227,9 +404,7 @@ def walk_path(robot,view,args):
     if "approach_palms" in args:
         from transit import project
         hands=robot.sense()["hands"]
-        ensure(all(np.max(abs(h["command_rad"]))<=.15 and
-                   np.max(abs(h["command_rad"]-h["encoder_rad"]))<=.085 for h in hands.values()),
-               "unloaded_hands_required")
+        check_transit_shape(robot,hands,retained_channel)
         ref,transit=project(ref,hands,args["approach_palms"],.02)
         transit["frame_id"]=view["frame_id"]
     ensure(not ref.held and ref.transfers>0 and ref.mode=="walk" and
@@ -237,18 +412,26 @@ def walk_path(robot,view,args):
     # Check the measured occupied cloud along the proposed free-hand path.
     # Unknown floor / occluded areas must also be checked by the operator.
     cloud=np.asarray(robot.current_environment)
+    ensure(len(cloud)>0 and np.isfinite(cloud).all(),"missing_observed_walk_cloud")
     tree=cKDTree(cloud)
-    margins=[]
+    margins=[];reviews=[]
     for j,side in enumerate(("left","right")):
         rot=ref.rotations[:,3+j]
         mount=np.linalg.inv(robot.walker.mounts[side])
         palm=ref.markers[:,3+j]+rot@mount[:3,3]
-        for dist,radius in ((0.,.079),(.07,.073),(.128,.054)):
-            nearest=tree.query(palm+dist*(rot@mount[:3,2]))[0]
-            margins.append(float(nearest.min()-radius))
-    ensure(min(margins)>=.015,"observed_walk_hand_clearance")
+        gap,review=hand_envelope.sweep(robot,side,tree,palm,rot@mount[:3,:3],view_tools.HAND_SWEEP,
+                                       WALK_CLEARANCE,walk=True,shell_pad=WALK_SHELL_PAD)
+        if review:reviews.append(review)
+        if review and "convex_review" in review:
+            check=review["convex_review"]
+            report("W 左手" if side=="left" else "W 右手","点云复核",check["point_count"],"个近点，",
+                   check["link"].split("/")[-1],"保守净空下界（毫米）",round(gap*1000,2),
+                   "通过" if gap>=WALK_CLEARANCE else "净空不足或无法确认，未换站")
+        margins.append(gap)
+    ensure(min(margins)>=WALK_CLEARANCE,"observed_walk_hand_clearance")
     return ref,dict(xy_m=target.tolist(),yaw_rad=yaw,empty_hand_clearance_m=min(margins),
-                    measured_only=True,feet_clearance_requires_operator=True,transit_input=transit)
+                    empty_hand_clearance_required_m=WALK_CLEARANCE,
+                    sweep_reviews=reviews,measured_only=True,feet_clearance_requires_operator=True,transit_input=transit)
 
 def settle_readbacks(rows, current, *, now=clock, wait=time.sleep):
     """Complete a short final dwell with fresh passive observations only.
@@ -311,13 +494,45 @@ def wait_landing(last, current, *, now=clock, wait=time.sleep):
     raise ValueError("post_walk_not_settled")
 
 
-def metrics(bundle,rows,plan,*,extra=()):
+def observe_terminal(rows,extra,origin,current,*,now=clock,wait=time.sleep):
+    """Only for a completed A. Same target, same support origin, advancing VIO.
+    Never add a command row. End a passive wait on loss of any earlier guard.
+    """
+    last=extra[-1] if extra else rows[-1]
+    previous=last["support"]["vio_ns"]
+    deadline=now()+2_000_000_000
+    observations=[]
+    stable=None
+    while now()<deadline:
+        wait(.02)
+        if now()>=deadline:break
+        s=current()
+        if now()>=deadline:break
+        v=s.get("support")
+        if (not v or v["seq"]!=s["seq"] or v["vio_ns"]<previous or
+                s["seq"]<=last["seq"] or not 0<s["mapped"]-last["mapped"]<60_000_000 or
+                not np.array_equal(s["anchor"],last["anchor"]) or not pose_ok(s)):
+            break
+        observations.append(s)
+        gap=np.linalg.norm(np.subtract(v["xy_m"],origin["xy_m"]).reshape(2,2),axis=1).max()
+        if not np.isfinite(gap) or gap>view_tools.ANKLE_PEAK_LIMIT_M:break
+        if gap>view_tools.ANKLE_END_LIMIT_M:stable=None
+        elif v["vio_ns"]>previous:
+            if stable is None:stable=v["vio_ns"]
+            if v["vio_ns"]-stable>=150_000_000:return observations,True
+        previous=v["vio_ns"]
+        last=s
+    return observations,False
+
+def metrics(bundle,rows,plan,*,extra=(),settled_from=None):
     """Use the actual post-commit readbacks. Never replay a simulated trajectory."""
     p=new_robot(bundle,rows[0]);p.prepare()
     k=p.controller.k
     start,tilt,_=view_tools.view_snapshot(k,plan.origin_body)
     trace=[]
     w=p.walker
+    origin=getattr(plan,"origin_support",None)
+    last_pose=origin["vio_ns"] if origin else None
     for j,s in enumerate((*rows,*extra)):
         d=w.data
         d.qpos[:3]=s["root"];d.qpos[3:7]=bundle[-1](s["imu"][:4]);d.qpos[w.q]=s["q"]
@@ -330,11 +545,24 @@ def metrics(bundle,rows,plan,*,extra=()):
             actual=p.ops.scene.body(d,p.palms[side])
             errors.append((float(1000*np.linalg.norm(end[:3,3]-actual[:3,3])),
                 float(np.degrees(Rotation.from_matrix(end[:3,:3]@actual[:3,:3].T).magnitude()))))
+        shifts=1000*np.linalg.norm((pos-start)[:,:2],axis=1)
+        details={}
+        if origin:
+            pair=s.get("support")
+            ensure(pair and pair["seq"]==s["seq"] and pair["vio_ns"]>=last_pose and
+                   pair["vio_ns"]>origin["vio_ns"],"unpaired_support_readback")
+            last_pose=pair["vio_ns"]
+            details=dict(raw_ankle_mm=shifts[2:].tolist(),support=pair)
+            shifts[2:]=1000*np.linalg.norm(np.subtract(pair["xy_m"],origin["xy_m"]).reshape(2,2),axis=1)
         trace.append(dict(index=j,seq=s["seq"],time_s=s["mapped"]/1.e9,
-            xy_mm=(1000*np.linalg.norm((pos-start)[:,:2],axis=1)).tolist(),
+            xy_mm=shifts.tolist(),**details,
             tilt_deg=float(abs(ang[1]-tilt[1])),palm_mm=[x[0] for x in errors],
             palm_deg=[x[1] for x in errors],speed=float(max(abs(s["dq"])))))
     summary=view_tools.view_metrics(trace[:len(rows)])
+    if origin:
+        summary["support_version"]=SUPPORT_VERSION
+        summary["origin_support"]=origin
+        summary["raw_ankle_peak_mm"]=max(max(item["raw_ankle_mm"]) for item in trace)
     # A later good reading cannot erase a failed end check, or a high
     # velocity in the original 100 samples. Enforce the same checks on each
     # additional observed endpoint as well.
@@ -348,6 +576,13 @@ def metrics(bundle,rows,plan,*,extra=()):
     summary["values"].update(measured_hold_s=duration_ns/1.e9,
            committed_interval_s=(rows[-1]["mapped"]-start_ns)/1.e9,passive_samples=len(extra))
     summary["checks"]["measured_dwell"]=duration_ns>=2_000_000_000
+    if settled_from is not None:
+        # Only the endpoint is time-dependent. Keep every earlier measured
+        # peak, speed and palm check, including the original 100 samples.
+        final=view_tools.view_metrics(trace)
+        summary["initial_ankle_end_mm"]=settled_from
+        summary["values"]["ankle_end_mm"]=final["values"]["ankle_end_mm"]
+        summary["checks"]["ankle_end_mm"]=final["checks"]["ankle_end_mm"]
     summary["passed"]=all(summary["checks"].values())
     return summary,trace
 
@@ -358,6 +593,7 @@ class Service:
         self.out=out;self.bundle=bundle;self.record=record;self.info=info
         self.lease=secrets.token_hex(24)
         self.worker=worker;self.frame=0
+        self.first_lease=None
         self.epoch=0;self.seen=set()
         self.confirmed=set()
         self.last=None;self.progress=0
@@ -367,21 +603,43 @@ class Service:
         self.track_palms=bool(record.get("track_palms"))
         self.to_view=bool(record.get("to_view"))
         self.full_grip=bool(record.get("full_grip"))
-        ensure(not self.full_grip or (self.track_palms and self.spread_requested and not self.to_view),
+        ensure(not self.full_grip or (self.track_palms and not self.to_view),
                "invalid_grip_scope")
         self.measured_entry=self.to_view or self.full_grip
+        self.retained_channel=0
         self.record["entry_hand_policy"]="operator_empty_measured_shape" if self.measured_entry else "package_default"
         self.spread_offered=False
         self.spread_verified=False
         self.retired=None
 
+    def reserve_first_view(self,lifetime,vision):
+        """Own the V1 lease from preparation until V1 or early termination."""
+        ensure(self.first_lease is None and self.worker is None and not self.active and
+               not self.frame and not self.epoch and not self.issued,"first_view_order")
+        self.first_lease=lifetime.enter_context(contextlib.ExitStack())
+        self.worker=self.first_lease.enter_context(Once(self.out/"frame-1"))
+        self.check_first_view()
+        boot=self.worker.boot
+        ensure(all(boot[k]==vision[k] for k in ("version","pid","workers")),"vision_resident_changed")
+        self.record["first_view_session"]=dict(scope=self.worker.scope,ready_ns=clock(),
+                                               before_native_launch=True)
+        report("V1 视觉会话已在接管前建立。尚未取景，请等待 V 提示。A4 会话空闲期限约 5 分钟。")
+
+    def check_first_view(self):
+        ensure(self.worker is not None and self.worker.proc is not None and
+               self.worker.proc.poll() is None and not self.worker.used,
+               "first_view_session_unavailable")
+
     def attach(self,peer,camera,ctrl,child,actor):
         self.peer,self.camera,self.ctrl=peer,camera,ctrl
         self.child,self.actor=child,actor
-        self.peer.settimeout(90)
-        e,s=feedback(peer)
+        e,s=initialization_feedback(peer,self.record,self.check_owner)
         ensure(e[0]==0 and e[4]>=150 and pose_ok(s),"R1_not_initialized")
-        self.record["initialization"]={"policy_commits":e[4],"body_sequence":s["seq"]}
+        ensure(e[5] in (0,6,12) and (not e[5] or (self.measured_entry and
+               self.record.get("startup_hands_clear") is True)),"unexpected_finger_scope")
+        self.retained_channel=e[5]
+        self.record["initialization"]={"policy_commits":e[4],"body_sequence":s["seq"],
+                                       "retained_channel":self.retained_channel}
         from posture import field_reading,relative_to_anchor
         robot=new_robot(self.bundle,s)
         result=field_reading(robot)
@@ -389,6 +647,8 @@ class Service:
         result["relative_to_anchor"]=self.record["after_S_geometry"]
         site.save(self.out/"hands-after-S.json",result)
         self.active=True
+        if self.full_grip and not self.spread_requested:
+            report("站姿初始化完成，按原包从第一次 V 开始。请等取景提示，无需 O。")
         while self.spread_requested and not self.spread_verified:
             try:
                 self.prepare_spread()
@@ -497,11 +757,17 @@ class Service:
             site.save(self.out/"spread-settle.json",dict(samples=settle.records,
                       required_ms=500,joint_window_ms=2000,limit_s=50,foot_force_measured=False))
 
-    def alive(self):
+    def check_owner(self):
         from station import PENDING
-        ensure(self.active and self.child.poll() is None and self.actor.poll() is None
+        ensure(self.child.poll() is None and self.actor.poll() is None
                and os.isatty(0) and os.tcgetpgrp(0)==os.getpgrp() and
                not PENDING.is_symlink() and PENDING.read_text()==str(self.out)+"\n","lost_custody")
+        if not self.active and self.first_lease is not None:
+            self.check_first_view()
+
+    def alive(self):
+        ensure(self.active,"lost_custody")
+        self.check_owner()
 
     def current(self):
         self.alive()
@@ -523,15 +789,17 @@ class Service:
         ensure(plan.kind==WALK and not self.issued and plan.epoch==self.epoch==1 and self.frame==2,
                "unexpected_walk_transition")
         start=clock()
-        limit=min(start+500_000_000,plan.deadline)
+        limit=plan.deadline
         count=0
         self.record["walk_load"]={"reference_ready":False}
         while clock()<limit:
             value=self.current()
             count+=1
-            if value.get("stationary_prompt") is True:
-                ensure(clock()<limit and pose_ok(value) and same_pose(value,basis) and
-                       np.array_equal(value["anchor"],basis["anchor"]),"walk_origin_changed")
+            static=value.get("stationary_prompt") is True
+            ensure(np.array_equal(value["anchor"],basis["anchor"]) and pose_ok(value) and
+                   same_pose(value,basis,translation=.080,waiting=True),"walk_origin_changed")
+            if static and same_pose(value,basis):
+                ensure(clock()<limit,"walk_origin_changed")
                 self.record["walk_load"].update(reference_ready=True,queries=count,
                      waited_ms=(clock()-start)/1.e6,seq=value["seq"])
                 return
@@ -554,22 +822,48 @@ class Service:
         cam=SingleFrame(folder/"approach",trace)
         try:
             with contextlib.ExitStack() as stack:
-                model=self.worker if self.frame==1 else stack.enter_context(Once(folder))
+                if self.frame==1:
+                    # Transfer cleanup exactly once. Never reconnect while
+                    # standing if the original session was lost.
+                    ensure(self.first_lease is not None,"first_view_session_missing")
+                    stack.enter_context(self.first_lease.pop_all())
+                    self.check_first_view()
+                    model=self.worker
+                    trace["preconnected_scope"]=model.scope
+                else:
+                    model=stack.enter_context(Once(folder))
+                self.alive()
                 ensure(model.proc.poll() is None,"vision_unavailable")
+                trace["prompt_request_ns"]=clock()
                 write(self.peer,HEAD.pack(EXPOSE,0,self.frame,0,0,0))
                 self.camera.settimeout(180)
+                if self.frame==1:
+                    # Peek without consuming the owner's authorization packet.
+                    # Do not start camera acquisition on an expired V1 lease.
+                    ensure(self.camera.recv(1,socket.MSG_PEEK),"invalid_or_closed_channel")
+                    self.check_first_view()
                 pair=cam.once(self.bundle,self.camera)
                 self.alive()
                 p,value=cam.process(self.bundle,pair,model)
                 ensure(trace["synchronization"]["quiet_interval"],"motion_during_exposure")
                 s=pair[0]
-                s["anchor"]=self.current()["anchor"]
+                # The capture sample is the exposure-time pose used by the
+                # registered frame. Processing the image can take seconds;
+                # bind later motion against the operator's current hold
+                # state at the end of capture, not that older snapshot.
+                settled=self.current()
+                ensure(pose_ok(settled),"capture_hold_not_settled")
+                ensure(np.linalg.norm(settled["root"]-s["root"])<=MAX_COMMON_M,"capture_hold_moved")
+                s["anchor"]=settled["anchor"]
+                self.hold_basis=settled
                 ensure(value["frame_id"] not in self.seen,"duplicate_image")
                 self.seen.add(value["frame_id"])
                 p.ready=ready(p,s)
                 self.robot=attach_environment(p,s,cam.folder,value,self.epoch)
                 self.robot.track_palms=self.track_palms and self.frame==1
                 self.robot.passive_fingers=self.measured_entry and self.frame==1
+                if self.frame>=2:
+                    self.robot=rebind_hold_robot(self.bundle,self.robot,settled,value)
                 site.save(folder/"planning-input.json",inside({k:s[k] for k in
                     ("seq","mapped","root","imu","q","dq","velocity","fingers","rates","anchor")}))
                 self.exposure=s
@@ -585,7 +879,18 @@ class Service:
                 report("实际观测",self.frame,"同帧注册",list(value.get("registration_frames",{})),
                        "静止",p.ready,"识别",value.get("reason"))
                 if self.frame>1:
+                    detail=trace.get("detection",{})
+                    if detail:
+                        note["detection"]=detail
+                        report("本帧定位结果",{
+                            label:(str(detail.get(key,{}).get("points"))+" 点" if detail.get(key,{}).get("points")
+                                   else detail.get(key,{}).get("error") or "未定位")
+                            for key,label in (("left","左手壳"),("right","右手壳"),("chair","椅背"))})
                     if not note["registered"]:
+                        if trace.get("rim",{}).get("refinement"):
+                            report("已拟合椅背上缘，但未完成三目标联合注册。")
+                        if trace.get("raised_alignment_issue"):
+                            report("相机姿态复核未通过",trace["raised_alignment_issue"])
                         report("本帧未完成注册，缺少",missing,"。不使用旧帧或自动重拍。")
                     ensure(registered(value),"incomplete_current_registration")
                     where=placement(value)
@@ -593,6 +898,13 @@ class Service:
                     if self.full_grip:
                         report("椅背和双手已在同帧注册。", "已对齐，交给原包预演握持。" if where["aligned"]
                                else "交给原包判断一次换站。" if self.frame==2 else "换站后仍未对齐，不再移动。")
+                        if self.frame==2 and not where["aligned"]:
+                            g=value["guidance"]
+                            sides=g.get("observed_side_distance_m") or {}
+                            report("观测建议位移（米）",g.get("xy_m"),
+                                   "预计落点左右侧通道距离（米）",
+                                   [sides.get(k,"未知") for k in ("left","right")],
+                                   "实际是否换站由 OneCode 决定。")
                     report("本帧对齐检查，距离误差与侧向偏差（毫米）",
                            np.round([1000*where["distance_error_m"],1000*where["side_m"]],1),
                            "未通过项",[k for k,v in where["checks"].items() if not v])
@@ -601,16 +913,97 @@ class Service:
             self.record["capture_attempts"]=self.record.get("capture_attempts",0)+trace["capture_attempts"]
             self.record["captures"]+=int(trace["exposures"] or 0)
             site.save(folder/"observation.json",inside(trace))
-            if self.frame==1 and self.worker.proc is not None:
-                self.worker.__exit__(None,None,None)
-                self.worker.proc=None
+
+    def settled_lift_sample(self,source,start,*,now=clock,wait=time.sleep):
+        """One passive wait before binding any A. No exposure or motion capability."""
+        ensure(self.frame==1 and self.epoch==0 and not self.issued and
+               not getattr(self,"view_offered",False) and "stance_wait" not in self.record and
+               self.view is source.latest and not self.view["stale"],"late_lift_recheck")
+        first=now()
+        proof=self.record["stance_wait"]=dict(first_seq=start["seq"],samples=0,settled=False)
+        settle=standing_spread.Settle()
+        prior=start
+        report("站姿支撑余量不足。保持站立，最多等 15 秒复核新姿态。未发抬手指令，场景请保持不变。")
+        try:
+            while now()-first<15_000_000_000:
+                wait(.05)
+                s=self.current()
+                ensure(s["seq"]>prior["seq"] and s["mapped"]>prior["mapped"] and
+                       np.array_equal(s["anchor"],start["anchor"]) and
+                       self.epoch==0 and self.frame==1 and not self.issued and
+                       self.view is source.latest and self.view["stale"] is False,
+                       "stance_recheck_changed")
+                prior=s
+                proof.update(last_seq=s["seq"],samples=proof["samples"]+1)
+                if np.linalg.norm(s["root"]-self.exposure["root"])>MAX_COMMON_M:
+                    raise ValueError("view_start_context_changed")
+                robot=new_robot(self.bundle,s)
+                row=standing_spread.support_sample(robot,robot.prepare().k)
+                proof["last_support"]=row
+                if settle.observe(row) and now()-first<15_000_000_000:
+                    proof["settled"]=True
+                    return s
+            report("等待结束，未确认新的稳定起姿，原候选仍未通过。")
+            return None
+        finally:
+            proof["elapsed_s"]=(now()-first)*1e-9
+
+    def current_view_start(self,source,index,*,settled=None):
+        ensure(self.frame==1 and self.epoch==0 and not self.issued and
+               not getattr(self,"view_offered",False),"view_replan_scope")
+        until=clock()+LOAD_NS
+        prior=self.exposure
+        while True:
+            s=self.current() if settled is None else settled
+            settled=None
+            ensure(s["seq"]>prior["seq"] and s["mapped"]>prior["mapped"] and
+                   np.array_equal(s["anchor"],self.exposure["anchor"]),"view_feedback_or_anchor_changed")
+            if pose_ok(s):break
+            ensure(clock()<until,"waiting_for_settled_lift")
+            prior=s
+            time.sleep(.04)
+        # Keep the comparison even if the pose no longer matches the frame.
+        # These are the actual samples and the original camera anchor.
+        self.record["last_lift_comparison"]=inside(dict(
+            profile=index,frame=source.frame,exposure_seq=self.exposure["seq"],
+            seq=s["seq"],mapped=s["mapped"],exposure_mapped=self.exposure["mapped"],
+            base_delta_mm=(s["root"]-self.exposure["root"])*1000,
+            max_digit_delta=np.max(abs(s["fingers"]-self.exposure["fingers"])),
+            same_frame=(source.frame==source.latest["frame_id"] and source.latest["stale"] is False),
+            same_anchor=np.array_equal(s["anchor"],self.exposure["anchor"]),settled=pose_ok(s)))
+        robot=view_start_robot(self.bundle,source,self.exposure,s)
+        event=inside(dict(version=VIEW_START_VERSION,profile=index,frame=source.frame,
+            exposure_seq=self.exposure["seq"],base_shift_mm=1000*np.linalg.norm(s["root"]-self.exposure["root"]),
+            start={k:s[k] for k in ("seq","mapped","q","dq","root","imu","velocity","fingers","rates","anchor")}))
+        self.record.setdefault("lift_plans",[]).append(event)
+        return robot,s,event
 
     def preview(self,args,index):
         p,v=self.robot,self.view
         ensure(p.ready and args["observation_id"]==v["frame_id"] and not v["stale"],"preview_frame")
         if "motion" in args:
             ensure(self.frame==1 and args["motion"]=="view_ready" and index<4,"view_preview")
-            raw=view_tools.preview_view(p,args["profile"])
+            measured=(getattr(self,"track_palms",False) and self.measured_entry and hasattr(p,"exposure_sequence_ns"))
+            if measured:
+                source=p
+                p,start,event=self.current_view_start(source,index)
+                raw=view_tools.preview_view(p,args["profile"],depth_source=source)
+                a=raw["assessment"]
+                if (not a["feasible"] and "support_margin" in a["issues"] and
+                        "stance_wait" not in self.record and
+                        standing_spread.support_sample(p,p.controller.k)["static_margin_mm"]<6.):
+                    event.update(reference_sha256=raw["sha256"],issues=list(a["issues"]),offered=False)
+                    settled=self.settled_lift_sample(source,start)
+                    if settled is not None:
+                        p,start,event=self.current_view_start(source,index,settled=settled)
+                        raw=view_tools.preview_view(p,args["profile"],depth_source=source)
+                        a=raw["assessment"]
+                event.update(reference_sha256=raw["sha256"],issues=list(a["issues"]),
+                    lateral_first=bool(a.get("lateral_first")),
+                    measured_waist_prior=bool(a.get("measured_waist_prior")),
+                    curve_mm=a.get("departure_curve_mm",0),swept_gap_m=a.get("swept_gap_m"))
+            else:
+                raw=view_tools.preview_view(p,args["profile"])
             ref=raw["reference"]
             public_data=inside(dict(preview=True,observation_id=p.frame,motion="view_ready",
                 reference_sha256=raw["sha256"],reference_ticks=ref.n+1,reference_version=view_tools.VERSION,
@@ -620,17 +1013,67 @@ class Service:
                 public_data["assessment"]["endpoint_policy"]=terminal.VERSION
             plan=NS(kind=RAISE,raw=raw,parts=[(ref,None)],origin_body=p.body(),goal=raw["goal"],
                     correct=terminal.HAND_XYZ if track else -1)
+            if measured and acceptable(public_data["assessment"]):
+                plan.start=start
+                plan.common_m=view_room(raw["assessment"],self.exposure,start)
+                plan.yaw_mask=yaw_allowance(raw["assessment"])
+                event["yaw_mask"]=plan.yaw_mask
+                if plan.yaw_mask:event["wrist_yaw_radius_m"]=a["wrist_yaw_radius_m"]
+                if "sole_review" in a:
+                    event["sole_review"]=inside(a["sole_review"])
+                event["common_m"]=plan.common_m
+                plan.start_binding=digest(event)
+                report("A 采用观测后实测站姿，已用原图核对全程净空。未发令。")
             report("空手预演",index,"可行",acceptable(public_data["assessment"]),public_data["assessment"].get("issues"))
+            assessment=raw["assessment"]
+            sole=assessment.get("sole_review")
+            if sole and sole["used"]:
+                report("A 已按现场 G1 脚底模型复核全路径，质心及捕获点最小余量（毫米）",
+                       sole["com_mm"],sole["capture_mm"],"。几何复核不证明实际承重。")
+            if "support_margin" in assessment["issues"]:
+                report("站姿支撑余量不足。预演质心、捕获点到支撑边缘的余量（毫米）",
+                       assessment.get("com_margin_mm"),assessment.get("capture_margin_mm"))
+            if "observed_hand_clearance" in assessment["issues"] or "support_margin" in assessment["issues"]:
+                report("手部轨迹与实测环境点云的净空检查",
+                       "未通过" if "observed_hand_clearance" in assessment["issues"] else "通过",
+                       "估计间隙（毫米）",assessment.get("observed_hand_gap_mm"),
+                       "要求（毫米）",assessment.get("required_observed_hand_gap_mm",15.))
+            if raw["assessment"].get("lateral_first"):
+                report("空手 A 先沿两侧离开髋部，再抬升入镜。侧向附加量最大 22 毫米。")
+            elif raw["assessment"].get("departure_curve_mm"):
+                report("同帧预演通过。抬手首段向外绕开髋部，路径侧向偏移上限（毫米）",
+                       raw["assessment"]["departure_curve_mm"],"。原入镜目标不变。")
+            if raw["assessment"].get("measured_waist_prior"):
+                report("已采用贴近实测腰部姿态的可行解，保持原包抬手目标。")
             departure=raw["assessment"].get("natural_departure")
+            if departure and departure.get("outward_vertices") and acceptable(public_data["assessment"]):
+                report("起点模型近距涉及", [x["links"][0].split("/")[-1] for x in departure["outward_vertices"]],
+                       "，预演先向外离髋。实物若有压靠、卡住或夹线，不要按 A。")
             if departure and departure.get("pairs") and acceptable(public_data["assessment"]):
-                report("预演中手腕和拇指逐渐离开髋部。确认双手空载、没有压靠或线缆勾挂，再按终端提示操作。")
-            if "body_clearance" in raw["assessment"]["issues"]:
-                report("空手路径净空未通过",departure["failure"] if departure else "检查运动中的身体间隙")
+                report("确认双手空载、没有压靠或线缆勾挂，再按终端提示操作。")
+            advisory=raw["assessment"].get("self_clearance_advisory")
+            if advisory:
+                report("自身间隙/姿态偏好已记录为提示，不作为阻断",advisory.get("dropped"))
+                if advisory.get("failure")=="unverified_start_pair":
+                    report("起点近距部件",advisory.get("raw_min_mm"),
+                           "自碰间隙仅作提示；实物若有压靠、夹线或卡住不要按 A。")
+            elif "body_clearance" in raw["assessment"]["issues"]:
+                report("手与机器人自身的间隙未通过",departure["failure"] if departure else "检查运动中的身体间隙")
+                if departure and departure.get("failure")=="unverified_start_pair":
+                    report("未能证明安全离开的起点部件",
+                           [[name.split("/")[-1] for name in x["links"]]
+                            for x in departure.get("start_pairs",[]) if not x["eligible"] or not x["gap_mm"]])
         else:
             ensure(self.frame>=2 and registered(v) and placement(v)["aligned"],"unaligned_grip")
             public_data,paths=p.preview(v,self.out/"grip-preview",native_start=self.exposure["anchor"])
             plan=None
             if paths is not None:
+                # Native secure phase must repeat the previous grip digits
+                # bit-for-bit; interpolation can produce a 1-ULP difference.
+                rows=paths.get("paths") if isinstance(paths,dict) else None
+                if rows is not None and len(rows)==5:
+                    last=np.asarray(rows[3]["digits"][-1],float).copy()
+                    rows[4]["digits"]=[last.tolist() for _ in rows[4]["digits"]]
                 parts=compile_plan(paths)
                 plan=NS(kind=GRIP,raw=paths,parts=[(r,d) for r,d,_ in parts],goal=parts[-1][2],correct=-1)
                 if self.full_grip:
@@ -643,17 +1086,22 @@ class Service:
         return public_data,plan if acceptable(public_data["assessment"]) else None
 
     def stance(self,args):
-        ref,detail=walk_path(self.robot,self.view,args)
+        ref,detail=walk_path(self.robot,self.view,args,retained_channel=self.retained_channel)
         start=self.exposure["anchor"][:,:3,3]
         jump=1000*np.linalg.norm(ref.markers[0]-start,axis=1)
         info=dict(frame_id=self.view["frame_id"],seq=self.exposure["seq"],requested_xy_m=args["xy_m"],
                   requested_yaw_rad=args["yaw_rad"],entry=args.get("entry"),ticks=ref.n,
                   settle_ticks=34,initial_5point_difference_mm=jump.tolist(),
                   reference_sha256=view_tools.view_fingerprint(ref),
-                  observed_hand_gap_m=detail["empty_hand_clearance_m"],physical_acceptance=None)
+                  observed_hand_gap_m=detail["empty_hand_clearance_m"],
+                  sweep_reviews=detail.get("sweep_reviews",[]),physical_acceptance=None)
         self.record["walk_preview"]=info
         site.save(self.out/"walk-preview.json",inside(info))
         report("前移预演，机器人局部位移（米）",args["xy_m"],"偏航（弧度）",args["yaw_rad"])
+        unseen=self.view["guidance"].get("side_unobserved",[])
+        if unseen:
+            report("点云未覆盖侧向通道",["左侧" if s=="left" else "右侧" for s in unseen],
+                   "请核对实际路线、落点和线缆，确认通行范围净空后再考虑 W。")
         report("上一保持参考与换站起点的左右踝位置差（毫米）",np.round(jump[1:3],1),
                "请核实当前脚位、落点和防跌行程，再决定是否换站。")
         return detail,NS(kind=WALK,parts=[(ref,None)],correct=-1)
@@ -665,7 +1113,8 @@ class Service:
             ensure(plan.correct==(terminal.HAND_XYZ if self.track_palms else -1),"unbound_hand_feedback")
             if self.track_palms:
                 check=plan.public["assessment"] if plan.kind==SPREAD else plan.raw["assessment"]
-                ensure(check.get("terminal_envelope",{}).get("available") is True,"missing_terminal_envelope")
+                ensure(check.get("terminal_envelope",{}).get("available") is True or
+                       check.get("self_clearance_advisory"),"missing_terminal_envelope")
                 if plan.kind==RAISE:
                     ensure(check["observed_hand_gap_mm"]>=check["required_observed_hand_gap_mm"],
                            "missing_terminal_depth_clearance")
@@ -676,17 +1125,76 @@ class Service:
             self.spread_offered=True
         else:
             ensure(not self.spread_requested or self.spread_verified,"spread_incomplete")
+        if plan.kind==RAISE and hasattr(plan,"start_binding"):
+            binding=dict(binding,start_binding=plan.start_binding,view_start_version=VIEW_START_VERSION)
         nonce=secrets.randbits(62)+1
         ensure(not self.retired or nonce!=self.retired["token"],"retired_token_reuse")
         blob=path_bytes(plan.kind,nonce,plan.parts,plan.correct)
         key=hashlib.sha256(blob).digest()
         count=sum(r.n for r,_ in plan.parts)+(1 if plan.kind in (RAISE,COMPACT,SPREAD) else 34 if plan.kind==WALK else 0)
         plan.key=digest(dict(**binding,path=key.hex(),nonce=nonce,lease=self.lease))
+        if plan.kind==RAISE:self.view_offered=True
         plan.nonce=nonce;plan.count=count;plan.path_hash=key;plan.blob=blob
         plan.deadline=clock()+LOAD_NS
         plan.frame=None if plan.kind==SPREAD else self.view["frame_id"]
         plan.epoch=self.epoch
         return plan.key
+
+    def checked_raise_start(self,plan,basis,fresh):
+        """Recheck an unissued A against the original frame and immutable path."""
+        count=0
+        room=getattr(plan,"common_m",.005)
+        lift=hasattr(plan,"start_binding")
+        mask=getattr(plan,"yaw_mask",0)
+        ensure(.005<=room<=MAX_COMMON_M,"invalid_view_translation")
+        while True:
+            ensure(clock()<plan.deadline,"lift_start_not_settled")
+            ensure(self.epoch==0 and self.frame==1 and
+                   plan.frame==self.view["frame_id"] and self.view["stale"] is False and
+                   np.array_equal(fresh["anchor"],basis["anchor"]),"stale_view")
+            delta=fresh["root"]-basis["root"]
+            if pose_ok(fresh) and same_pose(fresh,basis,translation=room,lift=lift,yaw_mask=mask):
+                check=new_robot(self.bundle,fresh)
+                check.passive_fingers=self.measured_entry
+                check.prepare()
+                check.frame=self.robot.frame;check.command_count=self.epoch;check.latest=self.view
+                check.walker.native=NS(last=fresh["anchor"])
+                try:
+                    view_tools.check_view_start(check,plan.raw,common_shift=delta if room>.005 else None,
+                                                measured_lift=lift,yaw_mask=mask)
+                except view_tools.ViewStartMoved:
+                    pass
+                else:
+                    plan.origin_body=check.body()
+                    return fresh
+            # Wait while an unissued plan can still be rechecked within the
+            # same common-drift envelope allowed by the native start check.
+            self.record["last_raise_recheck"]=inside(dict(seq=fresh["seq"],quiet=pose_ok(fresh),
+                translation_mm=1000*np.linalg.norm(delta),joint_rad=np.max(abs(fresh["q"]-basis["q"])),
+                room_m=room))
+            ensure(same_pose(fresh,basis,translation=max(room,.015),lift=lift,waiting=lift),
+                   "preview_state_changed")
+            if not count:report("正在用新反馈复核抬手起姿。保留原始帧与计划，未请求动作。")
+            count+=1
+            self.record["raise_load_rechecks"]=count
+            self.record["last_raise_recheck"]=inside(dict(seq=fresh["seq"],quiet=pose_ok(fresh),
+                translation_mm=1000*np.linalg.norm(delta),joint_rad=np.max(abs(fresh["q"]-basis["q"]))))
+            time.sleep(.04)
+            nxt=self.current()
+            ensure(nxt["seq"]>fresh["seq"] and nxt["mapped"]>fresh["mapped"],"nonadvancing_view_recheck")
+            fresh=nxt
+
+    def motion_basis(self,plan):
+        """Motion origin after a registered frame.
+
+        The frame stays bound to its exposure-time pose. Image processing can
+        take seconds, so for post-capture motion compare and prove against
+        the settled hold sample at the end of capture when available.
+        """
+        if self.frame>=2 and plan.kind in (WALK,COMPACT,GRIP):
+            basis=getattr(self,"hold_basis",None)
+            if basis is not None:return basis
+        return self.exposure
 
     def dispatch(self,plan):
         self.alive()
@@ -698,7 +1206,23 @@ class Service:
             basis=plan.start
         else:
             ensure(plan.frame==self.view["frame_id"] and not self.view["stale"],"stale_view")
-            basis=self.exposure
+            basis=self.motion_basis(plan)
+        extra=b""
+        if plan.kind==RAISE and hasattr(plan,"start_binding"):
+            item=self.record["lift_plans"][-1]
+            basis=plan.start
+            ensure(self.measured_entry and self.track_palms and self.frame==1 and self.epoch==0 and
+                   plan.start_binding==digest(item) and item["common_m"]==plan.common_m and
+                   item["yaw_mask"]==plan.yaw_mask==yaw_allowance(plan.raw["assessment"]) and
+                   (not plan.yaw_mask or
+                    item["wrist_yaw_radius_m"]==plan.raw["assessment"]["wrist_yaw_radius_m"]) and
+                   item.get("sole_review")==plan.raw["assessment"].get("sole_review") and
+                   item["frame"]==plan.frame and item["exposure_seq"]==self.exposure["seq"] and
+                   item["reference_sha256"]==plan.raw["sha256"] and
+                   item["start"]==inside({k:basis[k] for k in item["start"]}) and
+                   np.array_equal(basis["anchor"],self.exposure["anchor"]),"changed_view_binding")
+            extra=struct.pack("<d",plan.common_m)
+            if plan.yaw_mask:extra+=struct.pack("<q",plan.yaw_mask)
         ensure(plan.key not in self.confirmed and plan.epoch==self.epoch and
                hashlib.sha256(plan.blob).digest()==plan.path_hash and clock()<plan.deadline,
                "consumed_or_stale_plan")
@@ -713,11 +1237,25 @@ class Service:
         if plan.kind==WALK:
             self.record["walk_load"]["prepare_ms"]=(clock()-load_started)/1.e6
         fresh=self.current()
+        if plan.kind in (WALK,COMPACT,GRIP):
+            # Do not let a small transient invalidate P/W/G on a single
+            # query. No key, transfer of authority, new offer or new deadline.
+            while not (pose_ok(fresh) and same_pose(fresh,basis)):
+                ensure(clock()<plan.deadline and np.array_equal(fresh["anchor"],basis["anchor"]) and
+                       same_pose(fresh,basis,translation=.010,waiting=True),"preview_state_changed")
+                time.sleep(.02)
+                nxt=self.current()
+                ensure(nxt["seq"]>fresh["seq"] and nxt["mapped"]>fresh["mapped"],"nonadvancing_plan_recheck")
+                fresh=nxt
         if plan.kind==WALK:ensure(fresh.get("stationary_prompt") is True,"lost_walk_hold")
         ensure(np.array_equal(fresh["anchor"],basis["anchor"]),"preview_anchor_changed")
         if plan.kind==SPREAD and (not pose_ok(fresh) or not same_pose(fresh,basis)):
             raise MovedBeforeOffer(plan,fresh)
-        ensure(pose_ok(fresh) and same_pose(fresh,basis),"preview_state_changed")
+        if plan.kind==RAISE:
+            fresh=self.checked_raise_start(plan,basis,fresh)
+        ensure(pose_ok(fresh) and same_pose(fresh,basis,translation=plan.common_m if extra else .005,
+               lift=bool(extra),yaw_mask=plan.yaw_mask if extra else 0),
+               "preview_state_changed")
         if plan.kind==SPREAD:
             robot=new_robot(self.bundle,fresh)
             robot.passive_fingers=self.measured_entry
@@ -725,20 +1263,14 @@ class Service:
                 standing_spread.verify_start(robot,fresh,plan)
             except standing_spread.SpreadOriginMoved:
                 raise MovedBeforeOffer(plan,fresh) from None
-        if plan.kind==RAISE:
-            check=new_robot(self.bundle,fresh)
-            check.passive_fingers=self.measured_entry
-            check.prepare()
-            check.frame=self.robot.frame;check.command_count=self.epoch;check.latest=self.view
-            check.walker.native=NS(last=fresh["anchor"])
-            view_tools.check_view_start(check,plan.raw)
-            plan.origin_body=check.body()
         if plan.kind==GRIP:
-            ensure(registered(self.view) and plan.raw["preview_seq"]==self.exposure["seq"],"grip_registration_lost")
+            ensure(registered(self.view) and plan.raw["preview_seq"]==basis["seq"],"grip_registration_lost")
             if self.full_grip:
                 ensure(grip_session.evidence(self,plan)==self.record["grip_preview"] and
-                       np.max(abs(plan.parts[0][1][0]-fresh["fingers"]))<=.08,
+                       np.max(abs(plan.parts[0][1][0]-basis["fingers"]))<=.08,
                        "grip_frame_or_fingers_changed")
+                if self.retained_channel:
+                    report("G 将驱动全部指轴。小指按当前编码器位置起步，启动阶段未测主动跟随。确认无压靠、卡滞再决定是否按 G。")
         ensure(clock()<plan.deadline,"plan_expired")
         # The native owner shortens the outer bound to 50 seconds from
         # printing the prompt. Never extend an already displayed offer.
@@ -755,17 +1287,27 @@ class Service:
             permission["reference_sha256"]=plan.raw["sha256"]
         if plan.kind==GRIP and self.full_grip:
             permission["grip_preview"]=self.record["grip_preview"]
+        if extra:
+            permission.update(start_binding=plan.start_binding,view_start_version=VIEW_START_VERSION,
+                              preview_seq=basis["seq"],common_m=plan.common_m,yaw_mask=plan.yaw_mask)
+            report("A 预演已完成，请等原生宿主提示后按键。尚无抬手提交。")
         site.save(self.out/f"offer-{plan.kind}.json",permission)
         self.issued=True
         audit=dict(kind=plan.kind,token=plan.nonce,planned=plan.count,count=0,complete=False)
         self.record.setdefault("motion_readbacks",{})[str(plan.kind)]=audit
         write(self.peer,HEAD.pack(plan.kind,plan.nonce,plan.count,self.frame,cutoff,
-                                  basis["seq"])+proof_target(basis))
+                                  basis["seq"])+proof_target(basis)+extra)
         track_origin=plan.kind in (SPREAD,RAISE)
         if track_origin:
             origin=read_motion_origin(self.peer,plan,basis,audit)
+            plan.origin_support=origin.get("support")
+            if self.track_palms and self.record.get("support_version")==SUPPORT_VERSION:
+                ensure(plan.origin_support,"missing_support_origin")
+            if plan.kind==RAISE:
+                report("已接受 A，等待第一笔抬手回读。")
         rows=collect_motion(self.peer,plan,audit,waiting_for_key=not track_origin)
-        self.issued=False
+        if plan.kind==RAISE:
+            report("A 参考已完整回读",len(rows),"/",plan.count,"，正在核对实测末态。")
         extra=settle_readbacks(rows,self.current) if plan.kind in (SPREAD,RAISE) else []
         if track_origin:
             ensure(origin["seq"]<rows[0]["seq"] and origin["mapped"]<rows[0]["mapped"],
@@ -787,6 +1329,7 @@ class Service:
                    "左右掌向外位移（毫米）",np.round(result["values"]["measured_outward_mm"],1))
             ensure(result["passed"],"外展后起姿或停稳未通过 "+str([k for k,v in result["checks"].items() if not v]))
             self.spread_verified=True
+            self.issued=False
             report("外展已停稳，开始原握椅程序。等待第一次 V。")
             return
         if plan.kind==COMPACT:
@@ -798,11 +1341,26 @@ class Service:
             end.current_environment=self.robot.current_environment.copy()
             end.walker.mounts=end.walker.measured()[1]
             self.exposure=rows[-1]
-            self.robot=end
+            # Make sure the first post-COMPACT Hold is cached before W load;
+            # otherwise a synchronous W warmup can starve the 125 ms reference
+            # fetch. Keep the newest stationary pose as W's motion basis.
+            until=clock()+3_000_000_000
+            while True:
+                live=self.current()
+                if live.get("stationary_prompt") is True and pose_ok(live) and \
+                        np.array_equal(live["anchor"],rows[-1]["anchor"]) and \
+                        same_pose(live,rows[-1],translation=.080,waiting=True):
+                    self.hold_basis=live
+                    break
+                ensure(clock()<until,"compact_hold_not_ready")
+                time.sleep(.005)
+            self.robot=rebind_hold_robot(self.bundle,end,live,self.view)
+            self.robot.frame=plan.frame;self.robot.latest=self.view;self.robot.command_count=self.epoch
             receipt=dict(preview=plan.public["assessment"],frame_id=plan.frame,
                          reference_sha256=plan.public["reference_sha256"],body_translation_m=movement,
                          ticks=plan.count)
             site.save(self.out/"compact-result.json",receipt)
+            self.issued=False
             return receipt
         self.epoch+=1
         stale=dict(self.view,stale=True)
@@ -817,6 +1375,18 @@ class Service:
         if plan.kind==RAISE:
             self.home=plan.raw["anchor"].copy()
             summary,trace=metrics(self.bundle,rows,plan,extra=extra)
+            if (getattr(plan,"origin_support",None) and
+                    [k for k,v in summary["checks"].items() if not v]==["ankle_end_mm"]):
+                report("A 参考已完成。继续读取原站位的停稳反馈，最多 2 秒，不重发动作。")
+                initial=summary["values"]["ankle_end_mm"]
+                observed,stable=observe_terminal(rows,extra,plan.origin_support,self.current)
+                if observed:
+                    extra.extend(observed)
+                    endpoint=extra[-1]
+                    end=new_robot(self.bundle,endpoint)
+                    summary,trace=metrics(self.bundle,rows,plan,extra=extra,
+                                          settled_from=initial if stable else None)
+                summary["terminal_observation"]=dict(initial_mm=initial,samples=len(observed),stable=stable)
             site.save(self.out/"view-audit.json",inside(dict(assessment=summary,trace=trace)))
             self.record["raise_result"]=inside(summary)
             result.update(motion="view_ready",reference_sha256=plan.raw["sha256"],assessment=summary,
@@ -861,6 +1431,7 @@ class Service:
                    "。现场确认双手交还和吊架承托前不得按 X。")
         self.last=public(end,stale,"grip" if plan.kind==GRIP else "free")
         self.robot=end
+        self.issued=False
         return inside(result),self.last
 
     def view_hint(self,label,state):

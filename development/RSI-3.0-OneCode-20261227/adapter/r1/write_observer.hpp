@@ -66,16 +66,21 @@ struct WriteObserver {
         if(!reviewed || elapsed>=interest || event.before_api-event.start>=interest)
             slow[(slow_count++)%capacity]=event;
     }
-    void save(const std::filesystem::path& path,const HoldSchedule& holds,int writer_cpu) const {
+    void save(const std::filesystem::path& path,const HoldSchedule& holds,int writer_cpu,
+              const InputSchedule& inputs={}) const {
         std::ofstream f(path/"writer-time.json");
         f<<std::boolalpha<<"{\"schema\":\"rsi3-writer-times/1\",\"scope\":\"body-position-only\""
          <<",\"calls\":"<<count<<",\"slow_count\":"<<slow_count<<",\"slow_threshold_ns\":"<<interest
          <<",\"retained\":"<<std::min<Ns>(capacity,slow_count)
          <<",\"migrations\":"<<migrations<<",\"max_thread_cpu_ns\":"<<max_cpu
          <<",\"max_precheck_ns\":"<<max_pre<<",\"owner_start_cpu\":"<<writer_cpu
+         <<",\"input_schedule\":{\"windows\":"<<inputs.windows<<",\"drained\":"<<inputs.drained
+         <<",\"peak_age_ns\":"<<inputs.max_age<<",\"peak_selected_age_ns\":"<<inputs.max_selected
+         <<",\"hold_yields\":"<<holds.priority<<"}"
          <<",\"hold_schedule\":{\"deferred\":"<<holds.delayed<<",\"after_gap\":"<<holds.post_gap
          <<",\"small_window\":"<<holds.small_window<<",\"prior_slot\":"<<holds.prior_slot
          <<",\"burst_windows\":"<<holds.drain_windows
+         <<",\"coalesced_intervals\":"<<holds.coalesced
          <<",\"new_input\":"<<holds.fresh_after_defer<<"}"
          <<",\"longest\":";
         if(longest.number)longest.output(f);else f<<"null";

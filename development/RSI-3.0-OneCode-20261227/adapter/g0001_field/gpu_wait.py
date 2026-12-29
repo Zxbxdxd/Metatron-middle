@@ -14,7 +14,7 @@ def wait_gpu(seconds,rows):
     while True:
         gpu=a4_gpu3.read()
         rows.append(dict(checked=site.diagnose.taipei(time.time_ns()),**gpu))
-        print("GPU3",gpu["free_mib"],"MiB 可用，利用率",gpu["utilization"],"%，可见计算进程",
+        print("A4 GPU",gpu.get("index"),gpu["free_mib"],"MiB 可用，利用率",gpu["utilization"],"%，可见计算进程",
               gpu["active_compute_rows"],flush=True)
         if gpu["available"] or time.monotonic()+10>end:
             return gpu["available"]

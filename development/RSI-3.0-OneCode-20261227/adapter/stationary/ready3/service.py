@@ -57,14 +57,14 @@ def snapshot():
             workers.add(w.group(1).lower())
     check = status()
     # Read only the ready flag and age. A status file is not a VIO stream.
-    p = Path("/home/robot/G1-LioNav_visual/visual_rolling_experiment/runs/current/pure_vio_status.json")
+    p = Path("/home/unitree/G1-LioNav_visual/visual_rolling_experiment/runs/current/pure_vio_status.json")
     try:
         flag = json.loads(p.read_text())["vio_pose_ready"]
         age = round(time.time()-p.stat().st_mtime, 3)
         vio = dict(ready=flag is True, age_s=age)
     except (OSError, ValueError, TypeError, KeyError):
         vio = None
-    launcher = Path("/home/robot/G1-LioNav_visual/launch_pure_vio.sh")
+    launcher = Path("/home/unitree/G1-LioNav_visual/launch_pure_vio.sh")
     launch_sha = (hashlib.sha256(launcher.read_bytes()).hexdigest() if launcher.is_file()
                   and not launcher.is_symlink() and os.access(launcher,os.R_OK) else None)
     return dict(service=current, stable=current == check, usb=ports, hand_adapter=adapter(ports), bound=bound,

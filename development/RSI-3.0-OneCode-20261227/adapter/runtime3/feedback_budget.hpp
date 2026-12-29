@@ -6,7 +6,7 @@ using namespace field;
 struct FeedbackBudget {
     // The general VIO parser can buffer 120 ms for camera diagnostics.
     // S0 position control must also meet the native odometry limit.
-    static constexpr Ns motion_pose_limit=std::min<Ns>(pose_limit,100*ms);
+    static constexpr Ns motion_pose_limit=field::motion_pose_limit;
     static Ns policy_until(const Sample& s) {
         return std::min({s.mapped+period,s.hand[0]+hand_limit,s.hand[1]+hand_limit,s.pose+motion_pose_limit});
     }
@@ -18,6 +18,15 @@ struct FeedbackBudget {
     }
     static bool can_submit(const Sample& basis,const Sample& s,Ns t,Ns stop) {
         return s.good(t,reserve) && t>=basis.ready && until(basis,s,stop)-t>reserve;
+    }
+    // A stationary Hold keeps the last confirmed joint target; VIO may be
+    // briefly delayed by a camera exposure/transfer while body and hands stay
+    // fresh. Motion writes still use motion_pose_limit (100 ms).
+    static Ns hold_until(const Sample& s,Ns stop) {
+        return std::min({s.mapped+period,s.hand[0]+hand_limit,s.hand[1]+hand_limit,s.pose+pose_limit,stop});
+    }
+    static bool can_submit_hold(const Sample& basis,const Sample& s,Ns t,Ns stop) {
+        return s.good(t,reserve) && t>=basis.ready && hold_until(s,stop)-t>reserve;
     }
     // The next policy can use almost its full 20ms. Prefer an input whose
     // original hands and pose can cover that time. Never redate the data.

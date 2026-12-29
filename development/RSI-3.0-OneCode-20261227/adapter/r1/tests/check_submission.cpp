@@ -101,6 +101,22 @@ void guards(){
     auto blocked=inject(z,b,s,t,t+19*ms,t+2*ms,t+3*ms);
     assert(!blocked.api && !blocked.accepted && z.fault);
     R2Clock c; c.start(t-ms);c.returned(t);c.commit();
+    {
+        InputSchedule in;
+        auto delayed=test_sample(t-5*ms,101);
+        assert(!in.ready(c,delayed,t) && in.windows==1);
+        assert(!in.ready(c,delayed,t+reserve-1) && in.windows==1);
+        assert(in.ready(c,delayed,t+reserve) && !in.drained);
+        assert(!in.ready(c,delayed,t+hardware_age));
+        assert(!in.ready(c,delayed,t+ms));
+        auto newer=test_sample(t+ms,102);
+        assert(in.ready(c,newer,t+ms) && in.drained==1);
+        auto old=newer;old.hand[1]-=hand_limit;
+        assert(!in.ready(c,old,t+ms));
+        old=newer;old.pose-=FeedbackBudget::motion_pose_limit;
+        assert(!in.ready(c,old,t+ms));
+        assert(c.last_sent==t && c.last_step==t && !c.request_seq);
+    }
     HoldSchedule optional;
     auto f=test_sample(t-3*ms,104);
     assert(!optional.ready(c,f,103,t+slot-1));
@@ -109,6 +125,21 @@ void guards(){
     f=test_sample(t+2*ms,105);
     assert(optional.ready(c,f,103,t+3*ms));
     assert(c.accepted==1 && c.last_sent==t && c.last_step==t);
+    {
+        HoldSchedule disturbed;
+        disturbed.returned(t-hardware_age,t);
+        auto s1=test_sample(t+slot,106);
+        assert(!disturbed.ready(c,s1,103,t+slot));
+        auto s2=test_sample(t+2*slot-1,107);
+        assert(!disturbed.ready(c,s2,103,t+2*slot-1));
+        assert(disturbed.coalesced==1 && disturbed.ready(c,s2,103,t+2*slot));
+        assert(!disturbed.ready(c,s2,103,s2.mapped+hardware_age));
+        assert(c.accepted==1 && c.last_sent==t && c.last_step==t);
+        R2Clock urgent=c;urgent.last_step=t-(R2Clock::heartbeat_ns-10*ms);
+        assert(disturbed.ready(urgent,s1,103,t+slot));
+        HoldSchedule quiet;
+        assert(quiet.ready(c,s1,103,t+slot));
+    }
     {
         HoldSchedule blocked;
         auto vs=test_sample(t+3*ms,203);
@@ -122,9 +153,13 @@ void guards(){
     }
     bool timeout=false;
     try{c.supervise(t+period);}catch(...){timeout=true;}
+    assert(!timeout);
+    try{c.supervise(t+R2Clock::feedback_gap_ns);}catch(...){timeout=true;}
     assert(timeout);
-    c.returned(t+59*ms);timeout=false;
-    try{c.supervise(t+60*ms);}catch(...){timeout=true;}
+    c.returned(t+179*ms);timeout=false;
+    try{c.supervise(t+179*ms);}catch(...){timeout=true;}
+    assert(!timeout);
+    try{c.supervise(t+180*ms);}catch(...){timeout=true;}
     assert(timeout);
     std::cout<<"PASS timing edges, no-dispatch, uncertain delivery, held history, unchanged watchdogs\n";
 }
@@ -199,10 +234,138 @@ void replay(const std::string& name,Ns expected_count,Ns expected_accepted,bool 
     }
     assert(clock.accepted==expected_accepted && policy+extra==expected_count-1);
 }
+// Read only the archived timing headers. Never load a proposal or a command.
+std::vector<Sample> tail_samples(const fs::path& dir){
+    std::ifstream file(dir/"feedback-tail.csv");assert(file);
+    std::vector<Sample> frames;
+    std::string line;std::getline(file,line);
+    while(std::getline(file,line)){
+        std::replace(line.begin(),line.end(),',',' ');
+        std::istringstream row(line);std::array<Ns,13> v{};
+        for(auto& x:v)assert(bool(row>>x));
+        auto s=test_sample(v[1],v[0]);
+        s.arrival=v[2];s.ready=v[3];s.hand[0]=v[4];s.hand[1]=v[5];
+        s.pose=s.pose_arrival=v[10];
+        frames.push_back(s);
+    }
+    return frames;
+}
+void burst(const fs::path& dir,bool missed){
+    auto frames=tail_samples(dir);
+    auto latest=[&](Ns at){
+        auto i=std::find_if(frames.rbegin(),frames.rend(),[&](auto& f){return f.ready<=at;});
+        assert(i!=frames.rend());return *i;
+    };
+    std::ifstream policy(dir/"policy.bin",std::ios::binary);assert(policy);
+    std::array<Ns,7> p{};
+    policy.seekg(-984,std::ios::end);
+    assert(policy.read(reinterpret_cast<char*>(p.data()),sizeof p));
+    auto [seq,mapped,req,produced,seen,decision,code]=p;
+    assert(code==(missed?1:3) && seq==(missed?32432:18172));
+    const auto original=latest(req);
+    assert(original.mapped==mapped && original.seq==seq && FeedbackBudget::can_start(original,req));
+    R2Clock clock;
+    TraceHeader h{},last{};
+    std::ifstream wire(dir/"writes.bin",std::ios::binary);assert(wire);
+    Ns duration=0;
+    while(wire.read(reinterpret_cast<char*>(h.data()),sizeof h)){
+        wire.seekg(1208-sizeof h,std::ios::cur);
+        if(h[0]==3)break;
+        if(h[10]>=req)break;
+        last=h;clock.returned(h[11]);
+        if(h[0]==1)clock.commit();
+    }
+    assert(clock.accepted && clock.last_sent==last[11]);
+    InputSchedule input;
+    Ns now=req;
+    while(!input.ready(clock,latest(now),now)){
+        now+=100'000;assert(now-req<=reserve);
+    }
+    const auto next=latest(now);
+    assert(input.drained==1 && next.seq>seq && next.mapped>mapped && next.ready<=now);
+    assert(now-next.mapped<=slot && now-req<=reserve);
+    const Ns delay=now-req;
+    // Evaluate the next opportunity with the same request-to-reception
+    // latency. This is a timing sensitivity test, not an observed return.
+    Ns old_begin=seen;
+    if(missed){
+        assert(seen-mapped>=period);
+        duration=last[11]-last[10]; // synthetic cost, no original call
+    }else{
+        while(h[0]!=1){
+            assert(h[0]==2 && h[11]<seen);
+            assert(wire.read(reinterpret_cast<char*>(h.data()),sizeof h));
+            wire.seekg(1208-sizeof h,std::ios::cur);
+        }
+        assert(h[1]==seq && h[11]<=decision);
+        old_begin=h[10];duration=h[11]-old_begin;
+        assert(old_begin-mapped<period && h[11]-mapped>=period);
+    }
+    const auto begin=old_begin+delay;
+    const auto end=begin+duration;
+    auto current=latest(begin);
+    // Use the actual previous motor return and policy heartbeat at this
+    // instant, including the holds while the worker was busy.
+    wire.clear();wire.seekg(0);
+    while(wire.read(reinterpret_cast<char*>(h.data()),sizeof h)){
+        wire.seekg(1208-sizeof h,std::ios::cur);
+        if(h[0]==3 || h[10]>=old_begin)break;
+        if(h[11]>req){assert(h[0]==2 && h[11]<begin);clock.returned(h[11]);}
+    }
+    clock.supervise(end);
+    assert(current.seq>next.seq && FeedbackBudget::can_submit(next,current,begin,clock.stop()));
+    const Ns until=FeedbackBudget::until(next,current,clock.stop());
+    assert(end<until && current.good(end) && R2Clock::timely(next,end));
+    std::cout<<dir.filename().string()<<" original_seq="<<seq<<" original_age_ns="<<req-mapped
+             <<" candidate_seq="<<next.seq<<" candidate_age_ns="<<now-next.mapped<<" wait_ns="<<delay
+             <<" modeled_begin_room_ns="<<until-begin<<" modeled_end_room_ns="<<until-end
+             <<" assumed_duration_ns="<<duration<<" previous_write_cost_proxy="<<missed
+             <<" no_dispatch=1\n";
+}
+void pre_request(const fs::path& dir){
+    R2Clock c;HoldSchedule g;
+    c.start(115552418659398LL);
+    std::ifstream wire(dir/"writes.bin",std::ios::binary);assert(wire);
+    TraceHeader h{};
+    for(int i=1;i<=5447;++i){
+        assert(wire.read(reinterpret_cast<char*>(h.data()),sizeof h));
+        wire.seekg(1208-sizeof h,std::ios::cur);
+        if(i==5447)break;
+        g.returned(c.last_sent,h[11]);
+        c.returned(h[11]);if(h[0]==1)c.commit();
+    }
+    assert(c.accepted==988 && h[0]==2 && h[2]==23561 && h[11]-h[5]>=hardware_age);
+    // The 988 requests had no discards. Reconstruct the actual next due time.
+    std::ifstream pol(dir/"policy.bin",std::ios::binary);
+    std::array<Ns,7> row{};
+    for(int i=0;i<988;i++){
+        assert(pol.read(reinterpret_cast<char*>(row.data()),sizeof row));
+        pol.seekg(984-sizeof row,std::ios::cur);assert(row[6]==2);
+        c.next_sample=std::max(c.next_sample+period,row[2]);
+    }
+    auto old=g;
+    assert(old.ready(c,recorded(h),23556,h[10]));
+    assert(!g.ready(c,recorded(h),23556,h[10],true) && g.priority==1);
+    assert(!g.ready(c,recorded(h),23556,c.next_sample,false));
+    for(auto s:tail_samples(dir)){
+        if(s.seq<=h[2] || !g.ready(c,s,23556,s.ready,false))continue;
+        c.supervise(s.ready);
+        assert(s.seq>h[2] && s.ready-s.mapped<=slot && c.accepted==988);
+        std::cout<<dir.filename().string()<<" extra_deferred=1 next_policy_in_ns="<<c.next_sample-h[10]
+                 <<" next_eligible_seq="<<s.seq<<" room_ns="<<FeedbackBudget::until(s,s,c.stop())-s.ready
+                 <<" original_fault=unknown no_dispatch=1\n";return;
+    }
+    assert(false);
+}
 int main(int argc,char**argv){
-    assert(argc==3);
+    assert(argc==3 || argc==5 || argc==8);
     guards();
     replay(argv[1],2576,346,true);
     replay(argv[2],6332,845,true);
+    if(argc>=5){
+        replay(argv[3],14267,2012,true);
+        replay(argv[4],9559,1375,true);
+    }
+    if(argc==8){burst(argv[5],false);burst(argv[6],true);pre_request(argv[7]);}
 }
 

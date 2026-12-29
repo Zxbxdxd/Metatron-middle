@@ -52,8 +52,8 @@ int main(int argc,char** argv) try {
        || !S_ISREG(ref.st_mode) || st.st_ino!=ref.st_ino || st.st_dev!=ref.st_dev
        || flock(fd,LOCK_EX|LOCK_NB))return 4;
     const char* cfg=R"xml(<CycloneDDS><Domain Id="any"><General><Interfaces>
-      <NetworkInterface name="g1demo0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex>
-      <Peers><Peer Address="192.0.2.10:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
+      <NetworkInterface name="enp130s0"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex>
+      <Peers><Peer Address="192.168.123.164:7400"/></Peers></Discovery></Domain></CycloneDDS>)xml";
     dds::domain::DomainParticipant dp(0,dds::domain::DomainParticipant::default_participant_qos(),
         nullptr,dds::core::status::StatusMask::none(),cfg);
     dds::sub::Subscriber sub(dp);

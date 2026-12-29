@@ -28,7 +28,7 @@ template<size_t Capacity=2048> struct ReturnLog {
         wires(dir/"writes.bin",std::ios::binary){
         check(inputs && wires,"journal_open");
         writer=std::jthread([this](std::stop_token stop){
-            CpuScope io({0,1,2,3});
+            CpuScope io(cpu_group(7,2));
             for(;;){
                 const bool last=stop.stop_requested();
                 const auto begin=tail.load(std::memory_order_relaxed);
@@ -86,7 +86,7 @@ struct LinkHealth {
         check(!reader.joinable() && !began.load(),"health_probe_restarted");
         const Ns start=now();probe();began.store(start);polls.store(1);
         reader=std::jthread([this,probe](std::stop_token stop){
-            CpuScope io({0,1,2,3});
+            CpuScope io(cpu_group(9,2));
             while(!stop.stop_requested()){
                 std::this_thread::sleep_for(std::chrono::milliseconds(40));
                 if(stop.stop_requested())break;

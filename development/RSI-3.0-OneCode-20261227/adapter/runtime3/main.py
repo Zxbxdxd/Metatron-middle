@@ -12,7 +12,7 @@ sys.path.insert(0,str(HERE))
 def toolkit_identity():
     root=HERE.parents[3]
     manifest=(HERE/"toolkit.sha256").read_bytes()
-    if hashlib.sha256(manifest).hexdigest()!="1abfb9cbf10cd767a635d3d030bd9f9c9fc6c6694b06b2dfde01a458fec2fa38":
+    if hashlib.sha256(manifest).hexdigest()!="4d89cf5290b782cc42f9eb69deb2b133e45063e108731a5cefd7a72998532e27":
         raise ValueError("toolkit_manifest_changed")
     for line in manifest.decode().splitlines():
         expected,name=line.split("  ",1)

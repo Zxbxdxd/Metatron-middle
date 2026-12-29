@@ -87,7 +87,7 @@ def repairs(s,blockers):
             remaining.discard("hand_stream_or_endpoint_"+side)
             if kind=="usb_renumbered":
                 remaining.discard("binding_contradiction_"+side)
-    if "vio_unavailable" in remaining and d.vio_absent(s.get("vio") or {},s.get("onboard") or {}):
+    if "vio_unavailable" in remaining and d.vio_restartable(s.get("vio") or {},s.get("onboard") or {}):
         order.append("vio")
         remaining.remove("vio_unavailable")
     if "hands" in order or "vio" in order:

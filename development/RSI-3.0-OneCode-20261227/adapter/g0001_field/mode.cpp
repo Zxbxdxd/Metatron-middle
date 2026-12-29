@@ -15,7 +15,7 @@ int main(int argc,char** argv) try{
     if(fd<3 || fstat(fd,&st) || lstat(OPERATOR_LOCK,&ref) || !S_ISREG(ref.st_mode)
             || !S_ISREG(st.st_mode) || st.st_dev!=ref.st_dev || st.st_ino!=ref.st_ino
             || flock(fd,LOCK_EX|LOCK_NB)) return 4;
-    unitree::robot::ChannelFactory::Instance()->Init(0,"g1demo0");
+    unitree::robot::ChannelFactory::Instance()->Init(0,"enp130s0");
     unitree::robot::b2::MotionSwitcherClient client;
     client.SetTimeout(4.f); client.Init();
     std::string form,mode;

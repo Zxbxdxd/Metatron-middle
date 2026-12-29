@@ -34,7 +34,7 @@ struct Stats {
     Ns last_timely=0,supply_gap=0;
     double tilt_peak=0,effort=0,change=0,first_delta=0;
     bool unknown=false;
-    int clipped=0;
+    int clipped=0,tilt_clipped=0;
     Ns finger_returns=0;bool finger_unknown=false;
     Ns reserve_drops=0,hold_deferrals=0,hand_waits=0,hand_wait_start=0,max_hand_wait=0;
     Ns final_slack=0,final_basis=0,final_begin=0,final_return=0,damping_wait_ns=0;
@@ -94,7 +94,8 @@ struct Stats {
           <<",\"max_timely_gap_ns\":"<<supply_gap<<",\"source_gaps\":"<<source_gaps
           <<",\"rx_gaps\":"<<rx_gaps<<",\"peak_tilt_deg\":"<<tilt_peak<<",\"peak_effort_ratio\":"<<effort
           <<",\"first_target_delta_rad\":"<<first_delta<<",\"maximum_measured_delta_rad\":"<<change
-          <<",\"native_limit_count\":"<<clipped<<",\"finger_writes\":"<<finger_returns<<",\"finger_unknown\":"<<finger_unknown<<",\"physical_acceptance\":null}\n";
+          <<",\"native_limit_count\":"<<clipped<<",\"target_tilt_clips\":"<<tilt_clipped
+          <<",\"finger_writes\":"<<finger_returns<<",\"finger_unknown\":"<<finger_unknown<<",\"physical_acceptance\":null}\n";
         f.close();check(bool(f),"native_report_failed");
     }
 };
@@ -150,6 +151,7 @@ struct Session {
     Journal& journal;
     Checks guard;
     R2Clock clock;
+    InputSchedule inputs;
     HoldSchedule holds;
     WriteObserver calls;
     LinkHealth hardware_status;
@@ -297,9 +299,18 @@ struct Session {
                 std::this_thread::sleep_for(1ms);
             }
             if(opening.already_open)
-                std::cout<<"双手已连续张开，跳过复位，手指写入 0 次。仍未接管本体。"<<std::endl;
+                std::cout<<(entry.opening.enabled && opening.already_open && opening.allow_rest &&
+                            !opening.drive_needed && !opening.retained_channel && !entry.to_view ?
+                            "双手反馈接近张开；将发送一次自然伸直保持指令（零位目标，不做硬性数值否决）。仍未接管本体。" :
+                            "双手已连续张开，跳过复位，手指写入 0 次。仍未接管本体。")<<std::endl;
+            if(opening.retained_channel)
+                std::cout<<(opening.retained_channel==6?"左":"右")
+                         <<"小指稳定自然弯曲，保留实测指形。复位写入 0 次，尚未接管。"<<std::endl;
         }
-        const bool require_hands=!stats.standby && (!entry.to_view || opening.drive_needed);
+        const bool straighten=!stats.standby && entry.opening.enabled && opening.already_open &&
+            opening.allow_rest && !opening.drive_needed && !opening.retained_channel && !entry.to_view;
+        const bool require_hands=!stats.standby &&
+            ((!entry.to_view || opening.drive_needed) || straighten);
         pub.emplace(bus.dp);
         writer.emplace(*pub,bus.body.topic,pub->default_datawriter_qos()
                 <<Reliability::Reliable(dds::core::Duration::from_millisecs(1))<<History::KeepLast(1));
@@ -313,11 +324,30 @@ struct Session {
               bus.body.reader.subscription_matched_status().current_count()<bus.body.registered+1){
             controls();check(now()<limit,"body_consumer_unavailable");std::this_thread::sleep_for(5ms);
         }
+        if(straighten){
+            const auto until=now()+5'000*ms;
+            bool sent=false;
+            while(!sent){
+                controls();require_operator_channel();
+                check(now()<until && linked() && entry.linked(),"straighten_links_or_time");
+                auto s=current();
+                if(s.good(now(),reserve) && HandoffGate::still(s)){
+                    bus.links();bus.ownership();
+                    entry.send_straighten(s,bus);
+                    std::cout<<"已发送双手自然伸直保持指令（零位目标，不对实测值做硬性否决）。"<<std::endl;
+                    sent=true;
+                }else std::this_thread::sleep_for(1ms);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
         auto& gate=stats.readiness;
         if(opening.drive_needed){
             check(!stats.standby && !active && !stats.attempts && !stats.first_key &&
                   !stats.prompt && !entry.frozen,"opening_only_before_S");
             const auto until=now()+15'000*ms;
+            if(opening.passive_during_drive)
+                std::cout<<(opening.passive_during_drive==6?"左":"右")
+                         <<"小指按实测指形保持，其他指轴张开。两侧均会收到完整指令。"<<std::endl;
             std::cout<<"仅复位双手。保持独立承托与净空，手指即将张开。X 取消。身体未接管。"<<std::endl;
             HandoffGate hands;
             bool noted=false;
@@ -348,7 +378,8 @@ struct Session {
                 }
                 std::this_thread::sleep_for(1ms);
             }
-            std::cout<<"双侧张开反馈已确认。仍未接管本体。"<<std::endl;
+            std::cout<<(opening.retained_channel?"小指保持、其余指轴张开已确认。":"双侧张开反馈已确认。")
+                     <<"仍未接管本体。"<<std::endl;
         }
         if(opening.enabled)
             std::cout<<"请按现场流程切换到双脚承重，独立防跌就位后再按 S。"<<std::endl;
@@ -382,19 +413,25 @@ struct Session {
                    "按 S 由 Metatron R1 接管，29 轴可能突然运动。H 锁定任务。X 表示已重新承托、双手安全交还，确认阻尼退出并撤去主动支撑。"<<std::endl;
         check(tcflush(0,TCIFLUSH)==0,"clear_input");
         stats.prompt=now();
+        Ns next_status=stats.prompt;
         for(;;){
             require_operator_channel();
             auto s=current();check(linked(),"subscriber_lost");
             const bool ready=readiness(s);
             const auto input=controls();
             stats.waited=now()-stats.prompt;
+            const auto stamp=now();
+            if(!stats.standby && input!='s' && stamp>=next_status && s.good(stamp)){
+                entry.waiting_for_s(stats.prompt,stamp,s);
+                next_status=stamp+10'000*ms;
+            }
             if(stats.standby && stats.waited>=5000*ms){
                 check(s.good(now()),"standby_feedback_expired");
                 return {};
             }
             if(!stats.standby && input=='s'){
                 if(entry.opening.enabled)
-                    check(opening.verified && (!require_hands||entry.linked()) && Opening::open(s),"hand_open_changed_before_S");
+                    check(opening.ready_for_S(s) && (!require_hands||entry.linked()),"hand_shape_changed_before_S");
                 const Ns key=now();
                 if(!ready){
                     // A key might have arrived during a synchronous warmup.
@@ -419,7 +456,7 @@ struct Session {
                 }while(s.mapped<key || !s.good(now(),reserve));
                 check(s.mode==mode && s.source_gap_epoch==source_epoch && linked(),"handover_drift");
                 if(entry.opening.enabled)
-                    check(opening.verified && (!require_hands||entry.linked()) && Opening::open(s),"hand_open_changed_after_key");
+                    check(opening.ready_for_S(s) && (!require_hands||entry.linked()),"hand_shape_changed_after_key");
                 require_operator_channel();
                 guard.observe(s,true);bus.ownership();stats.first_key=key;
                 return s;
@@ -482,7 +519,7 @@ struct Session {
                 },[&](Ns t){
                     r.end=t;r.returned=1;stats.final_return=t;++stats.returned;
                     end=CallSample::read();
-                });
+                },hold);
             if(!dispatched){
                 if(hold)++stats.hold_deferrals;else ++stats.reserve_drops;
                 return false;
@@ -579,6 +616,8 @@ struct Session {
             auto s=current();
             timing.mark(OwnerTiming::task,clock.last_sent,s.seq);
 #ifdef RSI3_INIT
+            if(entry.track_palms && !entry.frozen && stats.first_return)
+                entry.body_history.ingest(bus.rx,s);
             entry.update(s,stats,worker.policy.view,guard.k);
 #endif
             timing.mark(OwnerTiming::inference);
@@ -650,7 +689,8 @@ struct Session {
                 // Never rebase a pending policy request. Only an unissued
                 // duplicate of the last committed target uses fresh feedback.
                 if(bus.rx.announced.load(std::memory_order_acquire)>s.seq)s=current();
-                if(holds.ready(clock,s,last_state,now()))send(last,s,s,true);
+                if(holds.ready(clock,s,last_state,now(),!pending && !entry.awaiting_step_readback()))
+                    send(last,s,s,true);
             }
 #endif
             // Prefer a newly paired input after holds and completed inferences.
@@ -661,14 +701,14 @@ struct Session {
             timing.mark(OwnerTiming::request,clock.last_sent,s.seq);
             // A fast proposal must not overtake the confirmed body sample
             // of the preceding movement. The approved position stays active,
-            // supervised by the same freshness and 60 ms heartbeat limits.
+            // supervised by the same freshness and 180 ms adapter heartbeat limits.
             const bool due=!pending && request_at>=clock.next_sample && s.seq>prior_seq
                             && !entry.awaiting_step_readback();
             const bool fresh=FeedbackBudget::can_start(s,request_at);
             if(due && !fresh && s.good(request_at,reserve) && !stats.hand_wait_start){
                 stats.hand_wait_start=request_at;++stats.hand_waits;
             }
-            if(due && fresh){
+            if(due && fresh && inputs.ready(clock,s,request_at)){
                 if(stats.hand_wait_start){
                     stats.max_hand_wait=std::max(stats.max_hand_wait,request_at-stats.hand_wait_start);
                     stats.hand_wait_start=0;
@@ -706,8 +746,13 @@ int main(int argc,char** argv)try{
     std::string_view profile(argv[1]);
     const bool auto_open=profile.ends_with("-open");
     if(auto_open)profile.remove_suffix(std::string_view("-open").size());
+    const bool measured_entry=profile.ends_with("-measured");
+    if(measured_entry)profile.remove_suffix(std::string_view("-measured").size());
     const bool to_view=profile.ends_with("-to-view");
     if(to_view)profile.remove_suffix(std::string_view("-to-view").size());
+    check(!measured_entry || (auto_open && (to_view || profile=="--feet-track" ||
+                                          profile=="--feet-spread-5-track")),
+          "measured_entry_scope");
     check((profile=="--feet" || profile=="--feet-spread-5" ||
            profile=="--feet-track" || profile=="--feet-spread-5-track" ||
            (profile=="--standby" && !to_view && !auto_open)) &&
@@ -738,7 +783,7 @@ int main(int argc,char** argv)try{
     try{
         Journal journal(out);
         hardware();
-        CpuScope input_cpu({16,17});
+        CpuScope input_cpu(cpu_group(11,2));
         Bus bus(std::stoi(argv[4]));
         input_cpu.restore();
         // Drain VIO and LowState throughout engine construction. A cold GPU
@@ -750,6 +795,7 @@ int main(int argc,char** argv)try{
         session.entry.track_palms=profile.ends_with("-track");
         session.entry.to_view=to_view;
         session.entry.opening.enabled=auto_open;
+        session.entry.opening.allow_rest=measured_entry;
         session.entry.open(std::stoi(argv[6]),std::stoi(argv[7]),std::stoi(argv[8]),out,bus.rx,worker.policy.view);
 #endif
         try{
@@ -777,12 +823,14 @@ int main(int argc,char** argv)try{
         if(stats.requests==1 && !stats.first_produced && worker.finished>=stats.first_request)
             stats.first_produced=worker.finished;
 #ifdef RSI3_INIT
-        stats.finger_returns=session.entry.returns+session.entry.opening.returned;
+        stats.finger_returns=session.entry.returns+session.entry.opening.returned+
+                             session.entry.opening.straighten_returned;
         stats.finger_unknown=session.entry.hand_unknown||session.entry.opening.unknown;
         session.entry.close();
 #endif
         stats.history=worker.policy.commits;
         stats.clipped=worker.policy.clipped;
+        stats.tilt_clipped=worker.policy.tilt_clipped;
         stats.tilt_peak=session.guard.peak_tilt*180./M_PI;
         stats.effort=session.guard.peak_effort;
         {std::lock_guard g(bus.rx.mu);
@@ -804,7 +852,7 @@ int main(int argc,char** argv)try{
         session.timing.save(out,session.hardware_status,journal);
         session.save_start(out);
         stats.timing(out);
-        session.calls.save(out,session.holds,session.writer_cpu);
+        session.calls.save(out,session.holds,session.writer_cpu,session.inputs);
         check(session.calls.count==stats.attempts,"body_timing_count");
         {
             std::array<Sample,256> tail{};

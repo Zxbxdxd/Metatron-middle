@@ -115,16 +115,7 @@ def decode_package(path):
     identity = dict(program_version=program.version, task_id=task, tool_contract=contract,
                     program_file_sha256=hashes["onecode.json"], tools_file_sha256=hashes["tools.json"])
     extensions = {name:doc[name] for name in doc if name.endswith("_harness") or name=="transit_palms"}
-    origin = doc.get("origin", {})
-    if isinstance(origin, dict):
-        source = {"simulation_only": origin.get("simulation_only")}
-    else:
-        # The D01 export uses a string provenance marker. It is an offline
-        # input only, never an alias for the oven protocol or a motor binding.
-        require(origin == "rsi3-d01-parity" and task == "d01_right_lift" and
-                contract == "79850c5dbbe653a82926eead456d14ae642337fab19953f11a31458cd97a6957"
-                and protocol is None, "unsupported_origin")
-        source = {"simulation_only": True, "robot_output": False}
+    source = {"simulation_only":doc.get("origin",{}).get("simulation_only")}
     for name in ("manifest.json", "version.json"):
         if name not in files:
             continue

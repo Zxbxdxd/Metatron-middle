@@ -24,7 +24,7 @@ int main(int argc,char**argv) try {
        log.st_uid!=geteuid() || log.st_nlink!=1 || (log.st_mode&077)!=0 ||
        flock(event,LOCK_EX|LOCK_NB)) return 4;
     const auto start=Clock::now();
-    unitree::robot::ChannelFactory::Instance()->Init(0,"g1demo0");
+    unitree::robot::ChannelFactory::Instance()->Init(0,"enp130s0");
     unitree::robot::b2::MotionSwitcherClient client;
     client.SetTimeout(4.f);
     client.Init();

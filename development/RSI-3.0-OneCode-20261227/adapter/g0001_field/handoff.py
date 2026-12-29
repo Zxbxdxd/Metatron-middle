@@ -13,15 +13,15 @@ import prepare
 
 def network(events):
     # Only the previously approved dedicated no-gateway profile. No kernel intervention.
-    ensure(Path("/sys/class/net/g1demo0/carrier").read_text().strip()=="1","no_link")
-    rc, raw=site.command(["ip","-j","-4","addr","show","dev","g1demo0"])
+    ensure(Path("/sys/class/net/enp130s0/carrier").read_text().strip()=="1","no_link")
+    rc, raw=site.command(["ip","-j","-4","addr","show","dev","enp130s0"])
     ensure(rc==0,"ip_address_check_failed")
     if not any(item["addr_info"] for item in json.loads(raw)):
         ensure(sys.argv[1:] == ["--post-reboot"],"dedicated_address_missing")
         prepare.dedicated_profile()
         events.append("dedicated_profile_request")
         rc,_=site.command(["nmcli","--wait","12","connection","up","id",prepare.PROFILE,
-                           "ifname","g1demo0"],timeout=16)
+                           "ifname","enp130s0"],timeout=16)
         ensure(rc==0,"dedicated_profile_failed")
         events.append("dedicated_profile_active")
         # nmcli can finish before IPv4 duplicate-address detection does.

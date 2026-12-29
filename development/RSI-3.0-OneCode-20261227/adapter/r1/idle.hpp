@@ -90,7 +90,7 @@ struct Actor {
     Ns primary=0,commits=0,unissued=0;
     S0Frame frame;
 
-    int clipped=0;
+    int clipped=0,tilt_clipped=0;
     Actor(): controller(mt::ActionMap(ActionScale,ActionOffset),
         [this](mt::Inputs& in,const pd::RobotState& state){task_goal(in,state);},
         [this](const mt::Inputs& in){
@@ -166,6 +166,37 @@ struct Actor {
                   "native_axis_limit_or_gain");
         }
         geometry.effort(result,s);
+        // A transient R1 target may briefly ask the torso past the shared
+        // native 29.79 deg angle guard while the measured body is safe.
+        // Keep the native protection, but clip only the waist target toward
+        // the measured waist enough to stay inside that same guard instead
+        // of terminating the whole session. The measured FK guard above is
+        // unchanged and still stops a real body tilt.
+        double torso_deg=0,pelvis_deg=0;
+        if(!geometry.k.tilt_ok(s,result.q,&torso_deg,&pelvis_deg)){
+            const double cap=tilt*180./M_PI-1.5;
+            Row base=result.q;
+            for(int j=12;j<=14;++j)base[j]=s.q[j];
+            double t0=0,p0=0;
+            geometry.k.tilt_ok(s,base,&t0,&p0);
+            if(std::max(t0,p0)<=cap){
+                double lo=0,hi=1;
+                for(int it=0;it<24;++it){
+                    const double mid=.5*(lo+hi);
+                    Row probe=result.q;
+                    for(int j=12;j<=14;++j)probe[j]=s.q[j]+mid*(result.q[j]-s.q[j]);
+                    double t=0,p=0;
+                    geometry.k.tilt_ok(s,probe,&t,&p);
+                    if(std::max(t,p)<=cap)lo=mid; else hi=mid;
+                }
+                for(int j=12;j<=14;++j){
+                    result.q[j]=s.q[j]+lo*(result.q[j]-s.q[j]);
+                    pending.values[j]=result.q[j];
+                }
+                ++tilt_clipped;
+                geometry.effort(result,s);
+            }
+        }
         return result;
     }
     void discard_unissued(Ns seq){
@@ -204,7 +235,7 @@ struct Inference {
     bool stopping=false;
     std::thread thread;
     Inference():thread([this]{
-        CpuScope cpu({5,6,7});
+        CpuScope cpu(cpu_group(2,3));
         std::unique_lock lock(mu);
         for(;;){
             changed.wait(lock,[&]{return stopping||state==requested||state==warming;});
