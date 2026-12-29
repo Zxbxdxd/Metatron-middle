@@ -1,0 +1,29 @@
+{
+  "schema": "rsi3-site-capabilities/1",
+  "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+  "aliases": {"cam4_putin_oven2": "putin_oven2"},
+  "protocols": {
+    "7e7d3d0c66edd391473cb109371870913288ca4ac8ee9e889ebd266442cee44c": {
+      "route": "chair_push",
+      "terminal_phase": "grip", "accepted_terminal": "secure", "auto_release": false,
+      "needs": ["same_frame_chair_left_right", "aligned_or_single_approach", "plan_id", "bilateral_contact", "independent_grip_judge", "hold_after_secure"]
+    },
+    "d34d1986a9eacf6f7a5a0767e5cf3e65e744e46cbdab6f8d22804a1d4178f6c5": {
+      "route": "chair_push", "terminal_phase": "released", "accepted_terminal": "park",
+      "needs": ["same_frame_chair_left_right", "plan_id", "bilateral_contact", "push_tracking", "wheel_and_seat_motion", "independent_parking_judge"]
+    },
+    "8bb4368da419bfaeac0a65ef147bea8a0b7b478e51de9b3c050fded995bdcc6e": {
+      "route": "putin_oven2", "terminal_phase": "verify", "accepted_terminal": "public_task_success",
+      "needs": ["held", "clear_segments", "registered_support_surface", "same_frame_object_hand", "independent_oven_judge"]
+    }
+  },
+  "unbound": ["field_extrinsics", "task_motion_owner", "physical_acceptance"],
+  "preview": {
+    "task_id": "chair_approach_grip",
+    "readiness": "g1-measured-stillness/1",
+    "package_sha256": "a54e68d8d5781a4463986c90e1a9b59b81e5d4bd82980b32f48f2134f3cbbb09",
+    "tool_contract": "7e7d3d0c66edd391473cb109371870913288ca4ac8ee9e889ebd266442cee44c",
+    "program_version": "2ac81dc2c60e52a75cb4a937a8d2f7bc60a9fea65bd99773152e7bf9f6932325",
+    "services": ["vision.capture", "chair.grip.preview"]
+  }
+}

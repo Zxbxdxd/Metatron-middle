@@ -1,0 +1,38 @@
+{
+  "active_tools": [
+    "observe",
+    "preview_bimanual",
+    "move_bimanual"
+  ],
+  "controller": "Metatron S0",
+  "film_sha256": "e4ca3bd6ebcc447488b09868b246d83d2985f8c6dd24ed179cc1dd5c26d197ec",
+  "foot_feedback": false,
+  "foot_force_observer_only": true,
+  "frame": "1d23582838818de7127e668e334264d2723f4a5d386f007c5714e30994a06912",
+  "hardware": false,
+  "independently_accepted": true,
+  "initial": {
+    "xy": [
+      -0.013,
+      0.026
+    ],
+    "yaw": 0.035
+  },
+  "observation_count": 1,
+  "physical_validation": "MuJoCo",
+  "plan_hand_time_s": 20.760000000001394,
+  "plan_source_time_s": 3.0,
+  "program": "c39108cc907bf9ca0ce42720ab7b76ddeb2b9eb75625d099fbfdf87bac297471",
+  "release": "c8c17de14a787e3477bfa4a41e14431c36de1ee4342394ae977146c6291b1d92",
+  "renderer_module": "45601d402c0d3a92d0ea6a13885d246f75e67bc385c3163c114204a1535c5aae",
+  "run": "r3-d0280-13316",
+  "scene": "office",
+  "scene_seed": 13316,
+  "scope": "fixed_stance_grip",
+  "source": "03fb5658d850b963d04af3dc810d8cec9ff807ea9ad9f2f62c6794ed6c2f1476",
+  "terminal": "secure, owner holds",
+  "timed_accepted": null,
+  "tools": "1383fbb76ed41bd9ea57c7e92f1d01d4b0705109b71769243cdf210890721f12",
+  "turns": 0,
+  "used_after_raise_image": false
+}

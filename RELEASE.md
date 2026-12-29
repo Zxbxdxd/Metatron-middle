@@ -12,6 +12,12 @@
 
 本次发布从 RSI 3.0 工作区按文件选择，保留工作区相对目录，便于核对原始源码与依赖。以 [runtime3 的部署复盘](development/RSI-3.0-OneCode-20261227/adapter/runtime3/S0_DEPLOYMENT_REVIEW.zh-CN.md)为主要现场说明。原开发文档中部分附件仅在原工作区存在，公开版将这些链接改为文字。
 
+## 2026-12-29 D0280 单帧真机部署分支
+
+- 新增 `development/RSI-3.0-OneCode-20261227/adapter-d0281`：D0280 首帧椅背锁定（`rim_width.wide_fit` 宽度/一致性检查降 advisory）、单帧握椅预演 `static_chair_with_live_bilateral_fk`、执行优先数值提示、启动张手与原生 FixedSupport Raise/G 数值 advisory、A4 任意空闲 GPU 常驻切换；部署与复现步骤见该目录 `README.zh-CN.md`。
+- 同步主线 `adapter`：`view_depth` 清理后点云子集校验、`runtime3/resident_vision.py` 空闲 GPU 自动切换与进度记录；其他 D0281 固定站位路径保持兼容。
+- 新增 D0280 完整交付目录 `deliveries/d0280-standing-grip-r3-13316/`（ZIP SHA-256 `27feab7118ccf16a51152abafd309ba0b65db3865d016e2e33db0022a14c69dc`）。真机独立握稳验收仍未知，源码与离线证据不构成真机通过。
+
 ## 2026-12-28 适配层快照
 
 ### 通过开发仿真的 OneCode 目录

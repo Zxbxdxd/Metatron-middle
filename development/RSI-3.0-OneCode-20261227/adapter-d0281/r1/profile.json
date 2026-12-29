@@ -1,0 +1,220 @@
+{
+  "shell": "deba4106ece76348e4371f1f840455bfd2605e03a84e3bf697f58691934a9f62",
+  "controllers": [
+    "ffad51b216b9add571ab9d2e3c4ff0048f426a6272cb406ae60bb6edf0c79a00"
+  ],
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "simulation_space": "rgbd",
+    "task": "chair_approach_grip",
+    "tool_contract": "2760b70498819aede63174d7da6e643452505325d56dbebd4992868120004d80"
+  },
+  "view_ready": {
+    "first_motion": "view_ready",
+    "foot_force_feedback": false,
+    "hand_slots": [
+      3,
+      4
+    ],
+    "helper": "94afb9eba0ad8a16c1b7d0ef1fef019ca464ab2c80073625c56f13ba6996d3dd",
+    "hold_ticks": 100,
+    "natural_start": "natural-inward/2",
+    "prefix_ticks": 35,
+    "reference": "R1-direct-pose",
+    "requires_bound_preview": true,
+    "stance": "fixed",
+    "terminal": "grip",
+    "version": "fixed-stance-view/1"
+  },
+  "feedback_policy": {
+    "foot_force_estimation": false,
+    "foot_force_feedback": false,
+    "force_derived_readiness": false,
+    "force_fields_required": [],
+    "hand_fields": [
+      "fk",
+      "wrist_fk",
+      "encoder_rad",
+      "command_rad"
+    ],
+    "independent_scoring": "original_environment_only",
+    "pressure_admission": false,
+    "robot_fields": [
+      "time_s",
+      "base_T",
+      "q_rad",
+      "dq_rad_s",
+      "hands",
+      "control_phase",
+      "kinematic_ready"
+    ],
+    "source_sha256": "820323c37b633ff7317dff756710d98a338369d68dc7cfc9d8dccdb476e901d4",
+    "version": "kinematic-feedback/1"
+  },
+  "field_hand_mount": {
+    "id": "revo2-site-20261225",
+    "scope": "same G1, unchanged left and right Revo2 adapters",
+    "owner_reconfirmed_on": "2026-12-27",
+    "origin": "live20-coldseed-20261225-r2/site",
+    "origin_binding_sha256": "b23da0b7b5be75de3581574803f27033f0abbd63664d5b74b70720339b2ba305",
+    "origin_geometry_sha256": "593240ec4f0174b7c01d12d7d2cbe55ed4cbe53341e3f77252e73b532f00d057",
+    "wrist_T_hand_wxyz": {
+      "left": [
+        0.5,
+        -0.5,
+        0.5,
+        -0.5
+      ],
+      "right": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "camera_profile": "ef0d06f612e0cd2c03e2bc0ea8bcbbb6536bf4b36a2ff91d2003e47cee50713a",
+  "chair": "10d96d776e00e251bcc80c04f82f9cad9771fe8e89c75763ba952dd387598dc5",
+  "fixed_stance": {
+    "run": "r3-d0281-13316",
+    "package": "delivery/RSI3-StandingGrip-r3-d0281-13316.zip",
+    "package_sha256": "e4e1e35d29dec214101d4835d79f7bf8856193322474d0f4931692c409c8615d",
+    "analysis": "analysis/still-chair-20261229/r3-d0281-13316",
+    "pool": "onecode-mc23-r3d0281",
+    "origin": "rsi3-fixed-chair-sweep2",
+    "program": "e8c5d13ec1aa916d5958048f9ab994318842cfabeb9ce07b3529049e2c2f9908",
+    "onecode_sha256": "4176ab0cd0319c9584ca9e8f5b07163db92bde5c777d2757d2490dc450d4bccf",
+    "tools_sha256": "cad495cf37f82473843b2a7add5f05a6dc564f9bb32b5af60bcfa1b9cb5749b4",
+    "tool_contract": "5dcaaa287b5c4030f2ae9df42780af3bf7cc0987c99a3627f72c484abd0c75d2",
+    "controller": "45aef78dcf312946d497ccc66f000ebad118b9e6e7c2903a8d2b9d0309668a13",
+    "release": "bd1f460fcefe45a0a59c2478d669318d3812048e8e06bc93f9860f9d027666ca",
+    "closure_sha256": "f2a847c1563c69e43a4864303a26bf9fd58f33b1290951e9d53deea0ea8d3c5e",
+    "review_sha256": "f865302602ba44a753a9622cab4ed8afa8f3be3ea58d1df746ff1d59ef738f91",
+    "manifest_sha256": "918916287616824c9420191c9d7a8cecbf343833c7379123095569578b57d3c1",
+    "initial_frame": "1d23582838818de7127e668e334264d2723f4a5d386f007c5714e30994a06912",
+    "frame": "49daa0be3c1f697f2e42deee6b288d4ddf9f7028fd94fdd075a0c55ed3803e02",
+    "scene_seed": 13316,
+    "observation_count": 2,
+    "raise_outward_m": 0.046,
+    "view_profiles": [
+      [
+        [
+          0.153,
+          0.213,
+          -0.091,
+          -0.76,
+          1.8
+        ],
+        [
+          0.232,
+          0.184,
+          -0.048,
+          -0.3,
+          1.7
+        ]
+      ],
+      [
+        [
+          0.153,
+          0.213,
+          -0.091,
+          -0.76,
+          1.8
+        ],
+        [
+          0.212,
+          0.19,
+          -0.051,
+          -0.34,
+          1.9
+        ]
+      ],
+      [
+        [
+          0.193,
+          0.211,
+          -0.037,
+          -0.3,
+          2.7
+        ]
+      ]
+    ],
+    "single_frame": false,
+    "direct": false,
+    "profile": "sweep2"
+  },
+  "fixed_stance_d0280": {
+    "run": "r3-d0280-13316",
+    "package": "delivery/RSI3-StandingGrip-r3-d0280-13316.zip",
+    "package_sha256": "27feab7118ccf16a51152abafd309ba0b65db3865d016e2e33db0022a14c69dc",
+    "analysis": "analysis/still-chair-20261229/r3-d0280-13316",
+    "pool": "onecode-mc23-r3d0280",
+    "origin": "rsi3-fixed-chair-sweep1",
+    "program": "c39108cc907bf9ca0ce42720ab7b76ddeb2b9eb75625d099fbfdf87bac297471",
+    "onecode_sha256": "03fb5658d850b963d04af3dc810d8cec9ff807ea9ad9f2f62c6794ed6c2f1476",
+    "tools_sha256": "d09cd1268ee6a797fa606f5fba020a36da2705f7e773e149562d8b00dfa32fee",
+    "tool_contract": "1383fbb76ed41bd9ea57c7e92f1d01d4b0705109b71769243cdf210890721f12",
+    "controller": "685e42747622cb6f36c55ee19afad03dd75500ae7c431b8988e3c87ebe1c0e96",
+    "release": "c8c17de14a787e3477bfa4a41e14431c36de1ee4342394ae977146c6291b1d92",
+    "closure_sha256": "a6e2ea7936976c14a47fc8f5274ac368622e9340d96add06258d00574de73749",
+    "review_sha256": "4bdebb97829481e4d93837c68253e9fe07604984ce46da8b123439a7c594af1f",
+    "manifest_sha256": "a6e8da2a5809620969ad642a500b8018a9e2c26ba45cd386e22d5ec30854c8cf",
+    "initial_frame": "1d23582838818de7127e668e334264d2723f4a5d386f007c5714e30994a06912",
+    "frame": "1d23582838818de7127e668e334264d2723f4a5d386f007c5714e30994a06912",
+    "scene_seed": 13316,
+    "observation_count": 1,
+    "raise_outward_m": 0.046,
+    "view_profiles": [
+      [
+        [
+          0.153,
+          0.213,
+          -0.091,
+          -0.76,
+          1.8
+        ],
+        [
+          0.232,
+          0.184,
+          -0.048,
+          -0.3,
+          1.7
+        ]
+      ],
+      [
+        [
+          0.153,
+          0.213,
+          -0.091,
+          -0.76,
+          1.8
+        ],
+        [
+          0.212,
+          0.19,
+          -0.051,
+          -0.34,
+          1.9
+        ]
+      ],
+      [
+        [
+          0.193,
+          0.211,
+          -0.037,
+          -0.3,
+          2.7
+        ]
+      ]
+    ],
+    "single_frame": true,
+    "direct": true,
+    "profile": "sweep1"
+  }
+}

@@ -1,0 +1,7 @@
+# 15:55 D0280 单帧直接握椅包接入 adapter-d0281
+
+- **包身份**：`delivery/RSI3-StandingGrip-r3-d0280-13316.zip`（SHA `27feab71…`），程序 `c39108cc907bf9ca0ce42720ab7b76ddeb2b9eb75625d099fbfdf87bac297471`，工具契约 `1383fbb7…`，closed run `r3-d0280-13316`。`r1/profile.json` 增加 `fixed_stance_d0280` 固定绑定；`r1/binding.py` 依据 zip 摘要选择 D0281/D0280 对应 profile，并按单帧 review（1 帧、仅 chair、single_before_raise、manifest used_after_raise_image=false）核验身份。
+- **运行分支**：D0280 程序允许 `move_bimanual`（A）返回 `locked_target` 时跳过第二次观测；当前真机 V1 帧（最近实测 1k7v63cl 等）椅子检测为 `backrest region` 无注册（raises-frame 离线处理同帧也不能注册），适配层不发伪造的 locked_target，因此程序自动走其内置 fallback：A 后执行一次显式第二次 V，再做 `preview_bimanual(observation_id, raise_outward_m=0.046)` 与五段 G。该路径与 D0281 after_raise 固定站位流程相同；不改变包程序。
+- **同步修复**：`adapter-d0281/r1/ready_service.py` 同步 `view_room` 不重复扣减修正；`runtime3/feedback.hpp`/`feedback_budget.hpp`/`vio_startup.hpp` 与 `r1/checked_write.hpp`/`r2_clock.hpp`/`station.cpp` 同步静止 Hold VIO 300 ms 容忍（运动写仍 100 ms），`r1-owner` 重建为 `9fa6fcb1b02f`；`runtime3/runtime.sha256` 更新为当前共享 runtime3 摘要 `58751fba9523`，`r1/runtime.sha256` 摘要 `577a3321e9a3`。
+- **验证**：完整 25 项离线回归通过（`r1-offline-7yhh8ykp`，59.903 s），含 `fixed-contract` 与 `fixed-stance`（D0280 已按 fallback 双帧路径验证）；`r1-chair.sh --check --package D0280` 与 D0281 均通过。无真机连接或动作。
+- **下一轮**：在 VIO/手部已恢复后，用 `adapter-d0281/r1-chair.sh --package ...D0280... --feet --full-grip --login --hands-clear` 测试；预期 S→V1→A→V2（内置 fallback）→固定站位预演→G→保持。真实独立握稳验收仍未知，`task.success` 真机固定 False。

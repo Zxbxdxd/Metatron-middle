@@ -1,0 +1,115 @@
+{
+  "schema": "rsi3-offline-check/1",
+  "selected_package": "/home/zxb/RSI_CODE_ws/development/RSI-3.0-OneCode-20261227/delivery/RSI3-StandingGrip-r3-d0280-13316.zip",
+  "sha256": "27feab7118ccf16a51152abafd309ba0b65db3865d016e2e33db0022a14c69dc",
+  "scope": "controller boundary, snapshots and event-time tests",
+  "hardware_connected": false,
+  "external_connections": 0,
+  "physical_commands": 0,
+  "new_captures": 0,
+  "physical_acceptance": null,
+  "checks": {
+    "build": {
+      "returncode": 0,
+      "seconds": 8.418
+    },
+    "operator-console": {
+      "returncode": 0,
+      "seconds": 0.881
+    },
+    "startup-open": {
+      "returncode": 0,
+      "seconds": 10.23
+    },
+    "native-limits": {
+      "returncode": 0,
+      "seconds": 0.166
+    },
+    "submission": {
+      "returncode": 0,
+      "seconds": 0.066
+    },
+    "timing": {
+      "returncode": 0,
+      "seconds": 0.73
+    },
+    "recent-receipt": {
+      "returncode": 0,
+      "seconds": 2.138
+    },
+    "hands-and-handoff": {
+      "returncode": 0,
+      "seconds": 2.851
+    },
+    "stance-incident": {
+      "returncode": 0,
+      "seconds": 3.455
+    },
+    "raise-path": {
+      "returncode": 0,
+      "seconds": 5.539
+    },
+    "motion-receipts": {
+      "returncode": 0,
+      "seconds": 0.882
+    },
+    "result-screen": {
+      "returncode": 0,
+      "seconds": 1.179
+    },
+    "finger-pairs": {
+      "returncode": 0,
+      "seconds": 1.381
+    },
+    "takeover": {
+      "returncode": 0,
+      "seconds": 2.052
+    },
+    "support": {
+      "returncode": 0,
+      "seconds": 3.568
+    },
+    "mesh-distance": {
+      "returncode": 0,
+      "seconds": 0.419
+    },
+    "mesh-start": {
+      "returncode": 0,
+      "seconds": 2.791
+    },
+    "entry": {
+      "returncode": 0,
+      "seconds": 15.068
+    },
+    "first-frame": {
+      "returncode": 0,
+      "seconds": 13.046
+    },
+    "terminal": {
+      "returncode": 0,
+      "seconds": 4.014
+    },
+    "boot-recovery": {
+      "returncode": 0,
+      "seconds": 0.524
+    },
+    "preparation": {
+      "returncode": 0,
+      "seconds": 2.862
+    },
+    "handover": {
+      "returncode": 0,
+      "seconds": 0.278
+    },
+    "fixed-contract": {
+      "returncode": 0,
+      "seconds": 1.54
+    },
+    "fixed-stance": {
+      "returncode": 0,
+      "seconds": 1.235
+    }
+  },
+  "passed": true,
+  "seconds": 85.316
+}

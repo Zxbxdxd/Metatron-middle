@@ -1,0 +1,72 @@
+{
+  "calibration_qualified": false,
+  "camera_profile": "ef0d06f612e0cd2c03e2bc0ea8bcbbb6536bf4b36a2ff91d2003e47cee50713a",
+  "control": {
+    "actor_hz": 50,
+    "arm_servo": false,
+    "auxiliary_torque": false,
+    "body_dofs": 29,
+    "feedback": "five_point_only",
+    "fingers": "Revo2",
+    "gait": "FK11",
+    "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "history": "submitted",
+    "history_samples": 8,
+    "ik": "preview_only",
+    "owner": "Metatron",
+    "pd": "graph_native",
+    "planted": "R1-direct-pose",
+    "schema": "single-metatron-onecode/2",
+    "simulation_only": true
+  },
+  "graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+  "manifest_files": 11,
+  "manifest_sha256": "3a6c85c205d5a600fbfb6982dcec72f1d28e51bcb0a99b7fed6519433c295bfb",
+  "members": 37,
+  "model": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+  "package_sha256": "a54e68d8d5781a4463986c90e1a9b59b81e5d4bd82980b32f48f2134f3cbbb09",
+  "program": "2ac81dc2c60e52a75cb4a937a8d2f7bc60a9fea65bd99773152e7bf9f6932325",
+  "recordings": [
+    {
+      "accepted": true,
+      "archive_entries": 158,
+      "bound_program": "7405d76cd4ee9ecf08aa29b1d8078d263531183c360128e1e06a092f0c6402a8",
+      "bound_release": "8b9678c4828f22617795241c0194183f36ee60479aa20453f0ed5abd5a12aff2",
+      "episode": "27687afce6bf465692003b42c38c0725",
+      "files": 48,
+      "outcome": {
+        "phase": "secure",
+        "reason": "independent_grip_verified",
+        "status": "verified"
+      },
+      "receipt_closed": "af5e4660c8f8211bdb4a13729a4a9c865a864924551f0a0ab69323d044be82e4",
+      "run": "r3-g0001-13316",
+      "seed": 13316
+    },
+    {
+      "accepted": false,
+      "archive_entries": 101,
+      "bound_program": "76d95658e1a7649c827f4622e53153e88cb0dad700bce8d8a842d974c13aab7a",
+      "bound_release": "9426caa885ce16d690e7b5b01748110f570fdeb30413802ad79d3a4bbb611f44",
+      "episode": "222e5a179661462d9756f1d189d1b498",
+      "files": 24,
+      "outcome": {
+        "phase": "registration",
+        "reason": "backrest occlusion",
+        "status": "blocked"
+      },
+      "receipt_closed": "0c79adeb3fe6df242801659dbea909d9b5b0970036de1c023a48ded56b57f16f",
+      "run": "r3-g0002-13312",
+      "seed": 13312
+    }
+  ],
+  "source_release": "56f11021b1f2da571eee8450f64827ae5dd87342db265e6199cf790978467af2",
+  "task": "chair_approach_grip",
+  "tool_contract": "7e7d3d0c66edd391473cb109371870913288ca4ac8ee9e889ebd266442cee44c",
+  "tools": [
+    "change_stance",
+    "move_bimanual",
+    "observe",
+    "preview_bimanual"
+  ]
+}

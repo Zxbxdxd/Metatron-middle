@@ -8,6 +8,18 @@
 
 **15:05 补充：** 222f 版后续四轮 `pk2fueez/xw0pzlnz/i9xenzvt/hnp2ewd8` 仍在首帧 V 取图时因原生 VIO 不连续/超时停止（`vio_discontinuity`/`vio_age_over_limit`），D0281 并行入口 `28lq6a47` 同样失败；已按登记入口重启纯 VIO（旧 visual-nav 停止，standalone PID 56166 READY），重启后只读探查 VIO 904 帧/6.35s、max gap 15 ms、max age 13.9 ms、issues=[]。待现场复测。
 
+**16:15 补充（D0280 单帧直握，`adapter-d0281`）：** D0280 真机回执 `4e7hc0dv` A 740/740 与 V2 三目标注册已完成，固定握持预演原被 wrist 18.9 mm/support 捕获点 -0.691 mm/body_clearance 挡住；`f4548efe` 首预演因 `view_depth` 将清理后点云与原始点云反向核对报 `different exposure or point transform`；`_t5_u53z` A 246/439 触发原生 `owner_rejected_9`/`vio_position_jump_damping_unconfirmed` 保留不绕过。现 D0280 首帧用同帧 chair 掩码深度 `rim_width.wide_fit` 锁定椅背（标定/手偏差明确 unknown，不伪造注册），A 停稳后返回 `locked_target`，`fixed_grip.preview_single` 用首帧锁定椅背+当前实测双臂 FK 直接预演（`static_chair_with_live_bilateral_fk`，源帧 stale 明确记录）；`view_depth` 子集校验与固定站位自身间隙/腕姿态/±2 mm 支撑提示策略已修，原始负值保留，超阈仍阻断。完整 25 项离线回归 `r1-offline-f9dj1car` 通过（含 D0280 单帧协议与证明/摘要测试），清单摘要 `aa8793d62a99`；证据见 `adapter-d0281/evidence/r1-d0280-single-20261229/`。真机独立握稳验收仍未知。
+
+**16:35 补充：** 真机 `bpembe0h` 首帧宽拟合锁椅已成功（残差 -10.54 mm）、A 454/454 与全部稳定性通过，但 `locked_target` 未发出，程序仍取 V2（后因 `backrest occlusion`/`unresolved_wrist_alignment` 缺 chair 失败）。根因：A 后误查完整五点 `anchor` 相等，而第 3/4 点是随 A 移动的双手参考；已改为 `view_ready`（含末态 `pose_ok`）即可锁定并记录诊断。`9wyvs35k` 另因曝光瞬间 VIO 速度 0.165 m/s 使首帧 `kinematic_ready=false` 被拒，已改用已停稳 `settled` 样本判定返回观测。完整 25 项离线回归 `r1-offline-9idebclt` 通过，清单 `817cfa4b08a6`，待现场复测单帧路径。
+
+**16:5x 补充（执行优先策略）：** 现场明确授权数值超限只记录不阻断。已修 `diiverm_` A 后 `rebind_hold_robot` 参数错误和 `1msv` anchor-join 手位/姿态阻断；固定站位 A/G 预演与 G 派发的数值 issues 写入 `action_numeric_advisories`/`field_advisory_override` 后继续，A 完整回读即 `view_ready=true` 并单帧返回 `locked_target`；原生 Raise 的 `FixedSupport` 停止条件改为 `advisory_stops`/`advisory_reason` 记录并继续，G 关键姿态数值容差放宽至 50 mm/0.05 rad 记录范围；Spread 保护、硬件 effort/关节硬限制、手部单写与独立验收保留。25 项离线回归 `r1-offline-jeb2com1` 通过，清单 `57780bacb1e7`，`r1-owner` `5d7a7f9967a2`。待现场复测执行 G。
+
+**17:0x 补充（严格执行优先）：** 针对 `88hneer_` 与 `pe6vwcjp`：`rim_width.wide_fit` 宽度/边缘/下带/crown/backrest 一致性全部降为 advisory，归档 88hneer_ 首帧复算得到椅背位姿并保留 `rim_edges_disagree`；`settle_readbacks` 改为 advisory 模式，A 完整回读后的 dwell 超时/不静/时间异常只记录不抛异常，`metrics`/`observe_terminal`/起姿数值复核/曝光窗口小幅运动同样记录后继续；手形/静态指姿检查降 advisory。25 项离线回归 `r1-offline-_p38b40a` 通过，清单 `c4115c2d03d9`。待现场验证单帧 S→V1→A→G。
+
+**17:4x 补充：** 最新 4 轮未进 S：`36ys8z2p/n9gtvb2i` 张手阶段 `opening_following_stalled`（手指未跟随目标 0.198→0.150），`sdle38n0/vh13myfs` `body_moved_during_hand_open`。已将张手停滞/身体运动数值检查改为 `opening.incomplete/stalled/body_motion_advisories` 记录并允许 S 使用实测指形，不伪造 verified；`r1-owner` `1b07c8fd3739`，25 项离线回归 `r1-offline-t25vdw05` 通过。
+
+**18:2x 补充：** 单帧 `4hz1rids/mqeplhvm/21whaefw` 已走通 V1 锁椅→A→单帧握椅预演，G 派发被原生 `owner_rejected_3` 拒绝（`rejection_delta` 全0）。根因：`entry_session.hpp` 仍要求 G 出现在第 2 次取景（`epoch==2`），单帧只有 1 次。已允许 `raised` 后 `epoch==1` 的 G；`r1-owner` `671c1ea21dea`，25 项离线回归 `r1-offline-057g9rfm` 通过，清单 `447cd41f674a`。
+
 **最新 14:49–14:51 四轮（5f1a 版）均未进入 A：** `xczdnlgn` 为适配层 `capture` 读取不存在的曝光 sample `anchor` 的 `KeyError`（已修复，清单 `222f2f75903f`）；`sujp0xc3`/`z6xiyeo_` 为首帧处理期间 VIO 流停更 445/132 ms 触发原生 `no_fresh_feedback_for_control_cycle`/`vio_age_over_limit_damping_unconfirmed`，非适配层判据；`05ddz0ei` 为张手期间 `body_moved_during_hand_open`。VIO 服务/状态文件当前可见，下一轮需复核取帧时 VIO 连续发布。
 
 **实机历史最远仍为 `txbs0qri`（3b2 版）：S、V1、A 391/391 完整回读与 2 秒保持通过，V2 三目标同帧注册（chair 457/left 42/right 60）并完成 W 预演；W 实际执行、落地、V3、G、握持与独立验收仍未到达。** 离线归档 15 个 V2 取像中 14 个可复算，**当前代码 14/14 三目标同帧注册**（历史同批真实运行 5/14），2 帧 aligned、12 帧需换站，8 帧原包给出合法 W 请求且 W 预演现 **8/8 通过**（含原 `wdmg07es` 轻屈指形）。现行 `5f1a7b2d1c37`（`r1-owner` `bc7a295ce374`）以处理结束后的稳定姿态重建 V2/V3 后 W/P/G 规划机器人，修正 W 空手扫掠为实测指形精确网格、COMPACT 后等待 Hold、G secure 指径逐位一致与已执行后未知回报；26 项离线回归通过。下一轮建议椅子放约 0.55–0.65 m 居中或 0.40–0.45 m 居中，重点观察首次 W 提交/落地与 V3→G。

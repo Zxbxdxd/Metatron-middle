@@ -1,0 +1,190 @@
+{
+  "archived_sim_motor_checks": 641480,
+  "calibration_qualified": false,
+  "closed_sha256": "f03c112cafa070ebe1a344e288f81918b75ef75396fe9dced13024a6042eecb2",
+  "field_commands": 0,
+  "files": 57,
+  "fixed_from_start": false,
+  "fixed_through_secure": {
+    "both_opposed_rows": 200,
+    "first_policy_tick": 586,
+    "limited_packets": 0,
+    "min_support_n": [
+      174.2916781777342,
+      137.31796000189814
+    ],
+    "motor_rows": 8760,
+    "over_historical_limit_packets": 0,
+    "peak_ankle_distance_change_mm": 0.514550853906826,
+    "peak_axis": "right_ankle_pitch_joint",
+    "peak_foot_change_mm": [
+      0.30065175318626536,
+      0.28466536478781224
+    ],
+    "peak_historical_pd_ratio": 0.279938626247448,
+    "peak_recorded_control_times_gear_ratio": 0.2819894187388189,
+    "peak_tick": 589,
+    "policy_ticks": 1095,
+    "seconds": 21.9,
+    "stop_tick_exclusive": 1681
+  },
+  "frame": "1c77dc776d4377e5a8e8a27528cf852e392ef284a6eba54282e19a44e5966b09",
+  "full_policy_ticks": 2765,
+  "full_previous_actions_verified": 2765,
+  "full_q_dq_transitions": 2764,
+  "hardware_ready": false,
+  "independent_substep_receipts": false,
+  "new_experiments": 0,
+  "physical_grip_verified": null,
+  "plan": "63c4c10b404a0c6e3c103174eee1aa84ee77771056bf281a50d13f7cab1a9537",
+  "preceding_change_xy_m": [
+    0.13446505233881448,
+    0.10430190761814846
+  ],
+  "preceding_change_yaw_rad": 0.08618592046762252,
+  "program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+  "reach_to_secure": {
+    "both_opposed_rows": 200,
+    "first_policy_tick": 1309,
+    "limited_packets": 0,
+    "min_support_n": [
+      175.61686544300005,
+      137.31796000189814
+    ],
+    "motor_rows": 2976,
+    "over_historical_limit_packets": 0,
+    "peak_ankle_distance_change_mm": 0.19192476188402452,
+    "peak_axis": "right_shoulder_pitch_joint",
+    "peak_foot_change_mm": [
+      0.1220647841419512,
+      0.17755285566577322
+    ],
+    "peak_historical_pd_ratio": 0.2559918912892625,
+    "peak_recorded_control_times_gear_ratio": 0.25586424231747484,
+    "peak_tick": 1618,
+    "policy_ticks": 372,
+    "seconds": 7.44,
+    "stop_tick_exclusive": 1681
+  },
+  "schema": "chair3-grip-archive/1",
+  "simulation_only": true,
+  "single_writer_proven": false,
+  "stages": {
+    "grip": {
+      "both_opposed_rows": 56,
+      "first_policy_tick": 1631,
+      "limited_packets": 0,
+      "min_support_n": [
+        201.62367565775074,
+        137.74138591448354
+      ],
+      "motor_rows": 256,
+      "over_historical_limit_packets": 0,
+      "peak_ankle_distance_change_mm": 0.026842685102906216,
+      "peak_axis": "right_shoulder_pitch_joint",
+      "peak_foot_change_mm": [
+        0.0348730907821646,
+        0.026449599517247017
+      ],
+      "peak_historical_pd_ratio": 0.2503142046692563,
+      "peak_recorded_control_times_gear_ratio": 0.25033720125265385,
+      "peak_tick": 1634,
+      "policy_ticks": 32,
+      "seconds": 0.64,
+      "stop_tick_exclusive": 1663
+    },
+    "lower": {
+      "both_opposed_rows": 0,
+      "first_policy_tick": 1563,
+      "limited_packets": 0,
+      "min_support_n": [
+        200.69035550343054,
+        139.3849979602818
+      ],
+      "motor_rows": 544,
+      "over_historical_limit_packets": 0,
+      "peak_ankle_distance_change_mm": 0.01818280306252973,
+      "peak_axis": "right_shoulder_pitch_joint",
+      "peak_foot_change_mm": [
+        0.050516453354717286,
+        0.056349309859889354
+      ],
+      "peak_historical_pd_ratio": 0.2559918912892625,
+      "peak_recorded_control_times_gear_ratio": 0.25586424231747484,
+      "peak_tick": 1618,
+      "policy_ticks": 68,
+      "seconds": 1.36,
+      "stop_tick_exclusive": 1631
+    },
+    "over": {
+      "both_opposed_rows": 0,
+      "first_policy_tick": 1445,
+      "limited_packets": 0,
+      "min_support_n": [
+        199.3007747706316,
+        137.9083512075176
+      ],
+      "motor_rows": 944,
+      "over_historical_limit_packets": 0,
+      "peak_ankle_distance_change_mm": 0.16111640051735776,
+      "peak_axis": "right_shoulder_pitch_joint",
+      "peak_foot_change_mm": [
+        0.10565998493323232,
+        0.1266733057492282
+      ],
+      "peak_historical_pd_ratio": 0.2533608562293386,
+      "peak_recorded_control_times_gear_ratio": 0.2534320926528429,
+      "peak_tick": 1531,
+      "policy_ticks": 118,
+      "seconds": 2.36,
+      "stop_tick_exclusive": 1563
+    },
+    "raise": {
+      "both_opposed_rows": 0,
+      "first_policy_tick": 1309,
+      "limited_packets": 0,
+      "min_support_n": [
+        175.61686544300005,
+        139.98991591235483
+      ],
+      "motor_rows": 1088,
+      "over_historical_limit_packets": 0,
+      "peak_ankle_distance_change_mm": 0.09639969017842986,
+      "peak_axis": "right_ankle_pitch_joint",
+      "peak_foot_change_mm": [
+        0.1220647841419512,
+        0.10018173487638447
+      ],
+      "peak_historical_pd_ratio": 0.20934142024633257,
+      "peak_recorded_control_times_gear_ratio": 0.20923560006450231,
+      "peak_tick": 1353,
+      "policy_ticks": 136,
+      "seconds": 2.72,
+      "stop_tick_exclusive": 1445
+    },
+    "secure": {
+      "both_opposed_rows": 144,
+      "first_policy_tick": 1663,
+      "limited_packets": 0,
+      "min_support_n": [
+        202.26253996280644,
+        137.31796000189814
+      ],
+      "motor_rows": 144,
+      "over_historical_limit_packets": 0,
+      "peak_ankle_distance_change_mm": 0.030941790568078886,
+      "peak_axis": "right_shoulder_pitch_joint",
+      "peak_foot_change_mm": [
+        0.03543937120411688,
+        0.02166765730984695
+      ],
+      "peak_historical_pd_ratio": 0.2273222792866359,
+      "peak_recorded_control_times_gear_ratio": 0.22853854059101245,
+      "peak_tick": 1663,
+      "policy_ticks": 18,
+      "seconds": 0.36,
+      "stop_tick_exclusive": 1681
+    }
+  },
+  "total_limited": 108
+}

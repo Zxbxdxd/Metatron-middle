@@ -206,11 +206,15 @@ def view_depth(p):
     # Preserve the sensor readout and its uncertainty for every non-robot point.
     points=visible_points(z,cam['K'],cam['world_T_camera'],p.ep.readout,
                           p.calibration,centers,radii)
-    if not 0<=len(original)-len(points)<=n or (len(points) and
-            np.max(cKDTree(original).query(points)[0])>1.e-7):
+    # p.current_environment can be a filtered subset of this same exposure:
+    # clear_self_from_environment removes additional robot surfaces. Verify
+    # the kept cloud is still an exact subset, and plan on that filtered cloud
+    # so removed self points never re-enter the clearance tree.
+    if (len(original)>len(points) or
+            (len(original) and np.max(cKDTree(points).query(original)[0])>1.e-7)):
         raise ValueError('different exposure or point transform')
-    return points,dict(source='same_frame_before_registration',thumb_samples=n,
-                       original_points=len(original),kept_points=len(points))
+    return original.copy(),dict(source='same_frame_before_registration',thumb_samples=n,
+                       original_points=len(points),kept_points=len(original))
 
 
 def preview_view(p,profile,*,depth_source=None):

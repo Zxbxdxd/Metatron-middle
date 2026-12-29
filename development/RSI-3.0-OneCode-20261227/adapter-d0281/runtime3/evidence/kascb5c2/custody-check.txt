@@ -1,0 +1,21 @@
+test_child_still_holds_flock (__main__.Custody) ... 本轮进程已结束，运行锁已自动归档。保留中断和未知结果。下次启动时在现场确认交还。
+ok
+test_failure_does_not_return_success (__main__.Custody) ... 本轮进程已结束，运行锁已自动归档。保留中断和未知结果。下次启动时在现场确认交还。
+上轮 chair3-preflight-s0-temp 停止原因 late 阻尼返回 None 送达未知 True
+确认上次控制已退出、设备静止、无其他控制器，吊架独立承托全重，双手空载、全范围净空、监护和独立急停就位。保留原有故障结果。
+上轮 chair3-preflight-s0-temp 停止原因 late 阻尼返回 None 送达未知 True
+确认上次控制已退出、设备静止、无其他控制器，吊架独立承托全重，双手空载、全范围净空、监护和独立急停就位。保留原有故障结果。
+ok
+test_foreign_owner (__main__.Custody) ... ok
+test_incomplete_damping (__main__.Custody) ... 本轮进程已结束，运行锁已自动归档。保留中断和未知结果。下次启动时在现场确认交还。
+ok
+test_normal (__main__.Custody) ... ok
+test_parent_dies_after_writing_audit (__main__.Custody) ... 本轮进程已结束，运行锁已自动归档。保留中断和未知结果。下次启动时在现场确认交还。
+ok
+test_prior_records (__main__.Custody) ... ok
+test_zero_outputs (__main__.Custody) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.079s
+
+OK

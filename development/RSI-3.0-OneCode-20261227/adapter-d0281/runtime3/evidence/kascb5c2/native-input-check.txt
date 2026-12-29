@@ -1,0 +1,4 @@
+data/hardware/chair3-preflight-s0-fw5s6e7d/writes.bin rows=5611 orientation_1_abs_dot=1.11022e-15 anchor_m=2.43576e-10 angular_velocity_rad_s=8.88178e-16
+data/hardware/chair3-preflight-s0-o1ywnvhj/writes.bin rows=4123 orientation_1_abs_dot=9.99201e-16 anchor_m=2.60673e-10 angular_velocity_rad_s=8.88178e-16
+data/hardware/chair3-preflight-s0-kascb5c2/writes.bin rows=252 orientation_1_abs_dot=6.66134e-16 anchor_m=2.45524e-10 angular_velocity_rad_s=8.88178e-16
+PASS: native histories, heading rollback, sensor and anchor conversion

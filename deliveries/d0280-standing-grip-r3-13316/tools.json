@@ -1,0 +1,106 @@
+{
+  "move_bimanual": {
+    "description": "单次消费 plan_id，先抬手停稳，后握椅。握稳后保持。原控制端保留持握与退出语义。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "plan_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "type": "object"
+    }
+  },
+  "observe": {
+    "description": "单次 RGB-D。初始取景用于抬手净空。若握持目标已锁定，无需再曝光。否则只在抬手后拍一次。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "capture"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "type": "object"
+    }
+  },
+  "preview_bimanual": {
+    "description": "原地入镜或双手握椅预演。选择椅背的观测编号，手部起点取本次 FK。无需在椅背画面分别定位两只手。",
+    "parameters": {
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "motion",
+            "profile"
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "motion"
+                ]
+              },
+              {
+                "required": [
+                  "profile"
+                ]
+              }
+            ]
+          },
+          "required": [
+            "raise_outward_m"
+          ]
+        }
+      ],
+      "properties": {
+        "motion": {
+          "enum": [
+            "view_ready"
+          ],
+          "type": "string"
+        },
+        "observation_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "profile": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "type": "array"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array"
+        },
+        "raise_outward_m": {
+          "description": "原地接近椅背时左手第一路点向外侧的偏移量，后续握点不变。",
+          "maximum": 0.085,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "observation_id"
+      ],
+      "type": "object"
+    }
+  }
+}

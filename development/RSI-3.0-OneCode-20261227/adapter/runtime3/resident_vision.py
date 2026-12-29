@@ -95,8 +95,35 @@ def control(op):
     return result
 
 
-def read():
+def _status_or_rebind():
+    """Status of the resident daemon; if its GPU became busy while idle,
+    move the resident to any other free RTX 6000D. Never evict a job or
+    interrupt an active lease."""
     result = control("status")
+    if not result.get("running") or result.get("busy"):
+        return result
+    resource = result.get("resource") or {}
+    if resource.get("available") is not False:
+        return result
+    choice = COLD_READ()
+    if not (choice.get("available") and choice.get("index") != resource.get("index")):
+        return result
+    moved = False
+    try:
+        print("A4 GPU"+str(resource.get("index"))+" 常驻视觉不可用，切换到空闲 GPU"+str(choice["index"]),flush=True)
+        control("stop")
+        started = control("start")
+        moved = bool(started.get("running"))
+    except Exception as error:
+        print("A4 常驻视觉换 GPU 未完成，保留原状态",str(error)[:120],flush=True)
+    if not moved:
+        return result
+    fresh = control("status")
+    return fresh if fresh.get("running") else result
+
+
+def read():
+    result = _status_or_rebind()
     if not result["running"]:
         return COLD_READ()
     need(not result["busy"],"A4_GPU3_lease_busy")
@@ -107,7 +134,7 @@ class Once(vision.Once):
     """Inherit the signed single-exposure request and every frame identity check."""
     def __enter__(self):
         t = time.monotonic()
-        prior = control("status")
+        prior = _status_or_rebind()
         if prior.get("installed") is False:
             install()
         version,path,_,hashes = bundle()

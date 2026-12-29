@@ -1,0 +1,255 @@
+{
+  "code": "for stage_id in task.stage_ids():\n    task.run_stage(stage_id)",
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "continuation": "live_only/1",
+    "controller": "685e42747622cb6f36c55ee19afad03dd75500ae7c431b8988e3c87ebe1c0e96",
+    "environment": "observed",
+    "helper_hash": "00997723517a00bfc9397f7dc3bfcdcdc882c6e2c95d19ddeb1ebe5ac52fc540",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "simulation_space": "rgbd",
+    "task": "chair_approach_grip",
+    "tool_contract": "1383fbb76ed41bd9ea57c7e92f1d01d4b0705109b71769243cdf210890721f12"
+  },
+  "execution_policy": "experiment-capabilities/1",
+  "feedback_policy": {
+    "foot_force_estimation": false,
+    "foot_force_feedback": false,
+    "force_derived_readiness": false,
+    "force_fields_required": [],
+    "hand_fields": [
+      "fk",
+      "wrist_fk",
+      "encoder_rad",
+      "command_rad"
+    ],
+    "independent_scoring": "original_environment_only",
+    "pressure_admission": false,
+    "robot_fields": [
+      "time_s",
+      "base_T",
+      "q_rad",
+      "dq_rad_s",
+      "hands",
+      "control_phase",
+      "kinematic_ready"
+    ],
+    "source_sha256": "820323c37b633ff7317dff756710d98a338369d68dc7cfc9d8dccdb476e901d4",
+    "version": "kinematic-feedback/1"
+  },
+  "frame_policy": "single_exposure_per_action_state",
+  "initial_observation_required": true,
+  "origin": "rsi3-fixed-chair-sweep1",
+  "planning": {
+    "complete": true,
+    "mode": "stagewise",
+    "overall_intent": "原地抬手，双手握椅背并保持。不换站、不推行、不自动松手。"
+  },
+  "required_method": "observed_agent_hand_b74",
+  "resources": {
+    "active_harness": {
+      "execution_boundary.py": "b0e2dd88c25adfe2755b165df4fcf293753c6b46cab5f4a43408dacd2249b106",
+      "feedback.py": "820323c37b633ff7317dff756710d98a338369d68dc7cfc9d8dccdb476e901d4",
+      "outcome.py": "71cdb5ecf0999bc281515b4b484bfebadba0b357d94aafb705c3ea5cb09815ca",
+      "view_ready.py": "94afb9eba0ad8a16c1b7d0ef1fef019ca464ab2c80073625c56f13ba6996d3dd"
+    },
+    "body": "Metatron S0",
+    "fingers": "Revo2",
+    "foot_force_feedback": false,
+    "initial_frame_locked": true,
+    "model": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "natural": "natural-inward/2",
+    "parameters": {
+      "direct": true,
+      "elbow_m": 0.046,
+      "spawn": [
+        -0.013,
+        0.026,
+        0.035
+      ]
+    },
+    "profile": "sweep1",
+    "release": "hold_by_owner",
+    "source": "c2f9d3ccf0e76ab9aaf5a3ec2bb2e0dec03a0ee7e6e9a1d49b09c2b19af3f4e2",
+    "support": "fixed",
+    "version": "chair-standing/1",
+    "view_reference": "94afb9eba0ad8a16c1b7d0ef1fef019ca464ab2c80073625c56f13ba6996d3dd"
+  },
+  "schema_version": 2,
+  "stages": [
+    {
+      "cells": [
+        {
+          "code": "result = robo.call('observe', mode='capture')\nctx['initial_rgb'] = result['observation']['vision']",
+          "id": "capture",
+          "post": {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('capture')",
+      "id": "__initial_rgb",
+      "post": {
+        "eq": [
+          {
+            "path": "ctx.initial_rgb.status"
+          },
+          "captured"
+        ]
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "\"\"\"Two actions only. The simulation owner keeps the final double grip.\"\"\"\ndef run():\n    start=robo.observe()\n    first=start[\"vision\"][\"frame_id\"]\n    for path in [[[0.153, 0.213, -0.091, -0.76, 1.8], [0.232, 0.184, -0.048, -0.3, 1.7]], [[0.153, 0.213, -0.091, -0.76, 1.8], [0.212, 0.19, -0.051, -0.34, 1.9]], [[0.193, 0.211, -0.037, -0.3, 2.7]]]:\n        plan=robo.call(\"preview_bimanual\",motion=\"view_ready\",observation_id=first,profile=path)\n        if plan.get(\"plan_id\") and plan.get(\"assessment\",{}).get(\"feasible\"):\n            break\n    else:\n        return dict(status=\"blocked\",phase=\"raise\",reason=plan.get(\"reason\") or \"unreachable_view\")\n    raised=robo.call(\"move_bimanual\",plan_id=plan[\"plan_id\"])\n    if not raised.get(\"view_ready\"):\n        return dict(status=\"blocked\",phase=\"raise\",reason=\"not_stationary\")\n    # One explicitly selected fallback after moving. Never resample in place.\n    target=raised.get(\"locked_target\") if True else None\n    if not target:\n        frame=robo.call(\"observe\",mode=\"capture\")[\"observation\"][\"vision\"]\n        if not frame.get(\"registered\") or frame.get(\"stale\") or frame.get(\"calibration\")!=\"current\":\n            return dict(status=\"blocked\",phase=\"locate\",reason=frame.get(\"reason\") or \"missing_chair\")\n        target=frame[\"frame_id\"]\n    ctx[\"perception\"]=\"single_before_raise\" if first==target else \"after_raise\"\n    pair=robo.call(\"preview_bimanual\",observation_id=target,raise_outward_m=0.046)\n    if not pair.get(\"plan_id\") or not pair.get(\"assessment\",{}).get(\"feasible\"):\n        return dict(status=\"blocked\",phase=\"reach\",reason=pair.get(\"reason\") or pair.get(\"assessment\",{}).get(\"issues\"))\n    reply=robo.call(\"move_bimanual\",plan_id=pair[\"plan_id\"])\n    state=robo.observe()\n    if (reply.get(\"completed\") and state[\"robot\"].get(\"control_phase\")==\"grip\"\n            and state[\"task\"][\"success\"] and state[\"task\"][\"method_success\"][\"observed_agent_hand_b74\"]):\n        ctx[\"terminal\"]=\"grip\"\n        return dict(status=\"verified\",phase=\"secure\",reason=\"independent_grip_verified\")\n    return dict(status=\"blocked\",phase=\"secure\",reason=\"grip_not_verified\")\n\n\nctx[\"outcome\"]=run()\nctx[\"success\"]=ctx[\"outcome\"][\"status\"]==\"verified\"\n",
+          "id": "execute",
+          "post": {
+            "all": [
+              {
+                "eq": [
+                  {
+                    "path": "ctx.outcome.status"
+                  },
+                  "verified"
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "ctx.success"
+                  },
+                  true
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.success"
+                  },
+                  true
+                ]
+              }
+            ]
+          },
+          "pre": {
+            "all": [
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.id"
+                  },
+                  "chair_approach_grip"
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "obs.task.success"
+                  },
+                  false
+                ]
+              },
+              {
+                "eq": [
+                  {
+                    "path": "ctx.initial_rgb.status"
+                  },
+                  "captured"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "code": "stage.run_cell('execute')",
+      "id": "chair_approach_grip",
+      "post": {
+        "all": [
+          {
+            "eq": [
+              {
+                "path": "ctx.outcome.status"
+              },
+              "verified"
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "ctx.success"
+              },
+              true
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "obs.task.success"
+              },
+              true
+            ]
+          }
+        ]
+      },
+      "pre": {
+        "all": [
+          {
+            "eq": [
+              {
+                "path": "obs.task.id"
+              },
+              "chair_approach_grip"
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "obs.task.success"
+              },
+              false
+            ]
+          },
+          {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "task_id": "chair_approach_grip",
+  "view_ready": {
+    "first_motion": "view_ready",
+    "foot_force_feedback": false,
+    "hand_slots": [
+      3,
+      4
+    ],
+    "helper": "94afb9eba0ad8a16c1b7d0ef1fef019ca464ab2c80073625c56f13ba6996d3dd",
+    "hold_ticks": 100,
+    "natural_start": "natural-inward/2",
+    "prefix_ticks": 35,
+    "reference": "R1-direct-pose",
+    "requires_bound_preview": true,
+    "stance": "fixed",
+    "terminal": "grip",
+    "version": "fixed-stance-view/1"
+  }
+}

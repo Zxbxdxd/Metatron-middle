@@ -1,0 +1,104 @@
+{
+  "action_authorized": false,
+  "automatic_recovery_performed": false,
+  "camera_registration": null,
+  "classification": "archived_site_review_only",
+  "contact_and_slip": null,
+  "current_site_probe": false,
+  "exclusive_writer": null,
+  "hardware_ready": false,
+  "local_files": {
+    "changes": [
+      "task",
+      "program",
+      "tool_contract",
+      "controller",
+      "terminal_condition"
+    ],
+    "common_graph": "8022fb53f9d73d35ec6f15d92d7d9f8046c30ff7e98a0df35ff38eb42e5b9344",
+    "common_simulation_model": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "previous_stationary": 45,
+    "source_files": 24,
+    "targets": 11
+  },
+  "measured_feet": null,
+  "motion_confirmation": null,
+  "native_hold_and_handover": null,
+  "owner_binding": null,
+  "per_substep_ack": null,
+  "physical_commands": 0,
+  "previous_preflight": {
+    "blockers": [
+      "body_tick_gap",
+      "command_writer_present"
+    ],
+    "exit": 3,
+    "historical_slots": {
+      "400": {
+        "at_start_unavailable": 170,
+        "at_start_valid": 2230,
+        "checks": 2400
+      },
+      "50": {
+        "at_start_unavailable": 26,
+        "at_start_valid": 274,
+        "checks": 300
+      }
+    },
+    "later_traffic": "65339a66265ea5076d587bdb4bbca79e862c902c8468fa116e5ad56433887c1c",
+    "program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+    "receipt": "709f856592a955a0f37a13417139aec273e0c5878597d10852951e96acb82de0",
+    "separate_traffic_counts": {
+      "body": {
+        "first_match_us": 36364,
+        "incompatible": 0,
+        "lost": 0,
+        "matched_at_end": 1,
+        "matches": 1,
+        "rejected": 0,
+        "samples": 0
+      },
+      "left": {
+        "first_match_us": -1,
+        "incompatible": 0,
+        "lost": 0,
+        "matched_at_end": 0,
+        "matches": 0,
+        "rejected": 0,
+        "samples": 0
+      },
+      "right": {
+        "first_match_us": -1,
+        "incompatible": 0,
+        "lost": 0,
+        "matched_at_end": 0,
+        "matches": 0,
+        "rejected": 0,
+        "samples": 0
+      }
+    },
+    "simultaneous": false,
+    "task": "chair_push",
+    "tick_skips": [
+      {
+        "after": 6604466,
+        "before": 6604464,
+        "gap_at_receive_ms": 1.217351,
+        "gap_at_source_ms": 0.77496
+      },
+      {
+        "after": 6609262,
+        "before": 6609260,
+        "gap_at_receive_ms": 0.796248,
+        "gap_at_source_ms": 0.966002
+      }
+    ],
+    "tool_contract": "d34d1986a9eacf6f7a5a0767e5cf3e65e744e46cbdab6f8d22804a1d4178f6c5",
+    "transferable": false
+  },
+  "program": "2ac81dc2c60e52a75cb4a937a8d2f7bc60a9fea65bd99773152e7bf9f6932325",
+  "simulation_only": true,
+  "synchronized_fresh_streams": null,
+  "task": "chair_approach_grip",
+  "tool_contract": "7e7d3d0c66edd391473cb109371870913288ca4ac8ee9e889ebd266442cee44c"
+}
