@@ -12,6 +12,12 @@
 
 本次发布从 RSI 3.0 工作区按文件选择，保留工作区相对目录，便于核对原始源码与依赖。以 [runtime3 的部署复盘](development/RSI-3.0-OneCode-20261227/adapter/runtime3/S0_DEPLOYMENT_REVIEW.zh-CN.md)为主要现场说明。原开发文档中部分附件仅在原工作区存在，公开版将这些链接改为文字。
 
+## 2026-12-31 仿真一致纯五点通用适配层（`adapter-sim2real`）
+
+- 新增 `development/RSI-3.0-OneCode-20261227/adapter-sim2real/`：内置官方纯五点翻译层 `purefive/`（62 个模块，按 `onecode-pure-five/1` 校验和固定）、3 进程隔离桥接（`host_runner` / `worker_runner` / `native_bridge`）、通用单一 Metatron S0 原生宿主源码（`native/sim2real_station.cpp` + `target_ramp.hpp` + `build-sim2real.sh`）及通用 OneCode v2 包加载器。
+- 新增 `deliveries/d12-purefive-standing-grip/`：收录 `RSI3-PureFive-Deploy-20261230` 的 D12 纯五点示例程序、工具契约、最小编译采样请求与说明文档（不含大体积 ONNX 权重与 `.npz` 轨迹）。
+- 提供零硬件公开自检入口 `./sim2real-field.sh --purefive-check`，并在 `config.py` / `package_loader.py` / `sim2real-field.sh` / `native/build-sim2real.sh` 中增加便携路径回退与环境变量覆盖，方便独立工作站从 Git 克隆后快速部署和运行任意 OneCode 实验。所有已编译 ELF 二进制、`.pkg_cache/`、ONNX/TensorRT 引擎及现场回执仍不进入 Git。
+
 ## 2026-12-29 D0280 单帧真机部署分支
 
 - 新增 `development/RSI-3.0-OneCode-20261227/adapter-d0281`：D0280 首帧椅背锁定（`rim_width.wide_fit` 宽度/一致性检查降 advisory）、单帧握椅预演 `static_chair_with_live_bilateral_fk`、执行优先数值提示、启动张手与原生 FixedSupport Raise/G 数值 advisory、A4 任意空闲 GPU 常驻切换；部署与复现步骤见该目录 `README.zh-CN.md`。

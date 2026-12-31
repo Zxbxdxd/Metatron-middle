@@ -67,10 +67,16 @@ pending/
 **/adapter/.deepseek-backups/
 **/adapter/.r1-*/
 **/adapter/r1/evidence/
+**/adapter-sim2real/.pkg_cache/
+**/adapter-sim2real/native/sim2real-owner
+**/adapter-sim2real/g0001_field/bin/
+**/adapter-sim2real/stationary/ready3/bin/
 **/g0001_field/host/owner
 **/g0001_field/host/listen
 **/g0001_field/host/engine
 /data/hardware/chair3-*/
+/data/hardware/sim2real-s0-*/
+/data/hardware/sim2real-owner-unreconciled
 /data/hardware/put_cup-20261217/metatron/*
 !/data/hardware/put_cup-20261217/metatron/engine37.cpp
 !/data/hardware/put_cup-20261217/metatron/robot37.json

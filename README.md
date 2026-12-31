@@ -1,5 +1,24 @@
 # Metatron Middle
 
+## 2026-12-31 仿真一致纯五点通用适配层（`adapter-sim2real`）
+
+新增完全隔离的仿真一致通用真机适配层 [`development/RSI-3.0-OneCode-20261227/adapter-sim2real`](development/RSI-3.0-OneCode-20261227/adapter-sim2real/README.zh-CN.md)，直接内置仿真组官方纯五点翻译层 `purefive/`（`onecode-pure-five/1`，关闭运行期高频五点补偿），配合通用单一 Metatron S0 原生宿主（`native/sim2real-owner` + 8×2.5 ms `TargetRamp`）与仓库内置样例（[`deliveries/d12-purefive-standing-grip`](deliveries/d12-purefive-standing-grip/README.zh-CN.md)、[`onecodes/programs/c0020-chair-push`](onecodes/programs/c0020-chair-push/) 及任意 OneCode v2 ZIP），使其他工作站克隆仓库后即可开始 OneCode 验证与实验。
+
+```bash
+# 1. 克隆后零硬件、零私有资产直接校验 purefive 协议与 10,979B prompt 打包
+./development/RSI-3.0-OneCode-20261227/adapter-sim2real/sim2real-field.sh --purefive-check
+
+# 2. 放置工作站私有资产并编译本机原生宿主后，即可运行任意 OneCode（D12 / C0020 / --package）
+SIM2REAL_GPU_UUID=auto bash development/RSI-3.0-OneCode-20261227/adapter-sim2real/native/build-sim2real.sh
+cd development/RSI-3.0-OneCode-20261227/adapter-sim2real
+./sim2real-field.sh --check --case D12
+./sim2real-field.sh --feet --case D12 --hands-clear --login
+```
+
+完整克隆部署、环境变量与多 OneCode 实验指南见 [adapter-sim2real/README.zh-CN.md](development/RSI-3.0-OneCode-20261227/adapter-sim2real/README.zh-CN.md)。
+
+---
+
 **[R1 真机依赖独立部署与无动作自检](FIELD_DEPLOYMENT.zh-CN.md)**　已部署工作站使用 `./check.sh`。首次部署用 `./setup-field.sh --library "$LIBRARY" --kit "$KIT" --wheelhouse "$WHEELS"`。本机加载站位、双臂、视觉载荷和执行器，不接触机器人。
 
 ## 2026-12-29 新 OneCode 完整交付

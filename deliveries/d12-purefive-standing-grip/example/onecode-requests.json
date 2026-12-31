@@ -1,0 +1,709 @@
+[
+  {
+    "seq": 1,
+    "command": "observe",
+    "args": {
+      "mode": "capture"
+    }
+  },
+  {
+    "seq": 6,
+    "command": "grasp_candidates",
+    "args": {
+      "state_id": "bd7386cbcd29590470a66c7e2cd0ad096dc1d326c6b8b934ae1ba4d720485788",
+      "frame_id": "1d23582838818de7127e668e334264d2723f4a5d386f007c5714e30994a06912",
+      "requests": [
+        {
+          "side": "left",
+          "reserve_for": "right",
+          "grasp_type": "power_wrap",
+          "role": "push",
+          "intent": "grasp_and_push",
+          "loads": [
+            "push"
+          ],
+          "seed": 0,
+          "reference": {
+            "palm_normal": [
+              0,
+              -1,
+              0
+            ],
+            "wrist_to_knuckles": [
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "side": "right",
+          "reserve_for": "left",
+          "grasp_type": "power_wrap",
+          "role": "push",
+          "intent": "grasp_and_push",
+          "loads": [
+            "push"
+          ],
+          "seed": 0,
+          "reference": {
+            "palm_normal": [
+              0,
+              -1,
+              0
+            ],
+            "wrist_to_knuckles": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "seq": 7,
+    "command": "pair_hands",
+    "args": {
+      "state_id": "bd7386cbcd29590470a66c7e2cd0ad096dc1d326c6b8b934ae1ba4d720485788",
+      "relation": "co_grasp",
+      "left": {
+        "role": "candidate",
+        "candidate": "agent_hand-45c60d4ce98e71d9329ea6a8a59b5d8d126ce182ffee168792d688fdec9796dd"
+      },
+      "right": {
+        "role": "candidate",
+        "candidate": "agent_hand-c4b86b9ad729071a9e7b11bd95397dc3ecf2ea6892612937fefdec221f6f886b"
+      }
+    }
+  },
+  {
+    "seq": 10,
+    "command": "grasp_candidates",
+    "args": {
+      "state_id": "13dc1285ce708157d8b69a15dade49734f51ec3f187149371153ecc375688354",
+      "frame_id": "1d23582838818de7127e668e334264d2723f4a5d386f007c5714e30994a06912",
+      "requests": [
+        {
+          "side": "left",
+          "reserve_for": "right",
+          "grasp_type": "power_wrap",
+          "role": "push",
+          "intent": "grasp_and_push",
+          "loads": [
+            "push"
+          ],
+          "seed": 0,
+          "reference": {
+            "palm_normal": [
+              0,
+              -1,
+              0
+            ],
+            "wrist_to_knuckles": [
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "side": "right",
+          "reserve_for": "left",
+          "grasp_type": "power_wrap",
+          "role": "push",
+          "intent": "grasp_and_push",
+          "loads": [
+            "push"
+          ],
+          "seed": 0,
+          "reference": {
+            "palm_normal": [
+              0,
+              -1,
+              0
+            ],
+            "wrist_to_knuckles": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "seq": 11,
+    "command": "pair_hands",
+    "args": {
+      "state_id": "13dc1285ce708157d8b69a15dade49734f51ec3f187149371153ecc375688354",
+      "relation": "co_grasp",
+      "left": {
+        "role": "candidate",
+        "candidate": "agent_hand-718b46cb9165c146e902c7a961690f5aee71dc3ce71f019caa0609211e1907a9"
+      },
+      "right": {
+        "role": "candidate",
+        "candidate": "agent_hand-04d30c18c98d87a9456af43e1b32cb7073fd6a9ff0aa73e98e473730d47da146"
+      }
+    }
+  },
+  {
+    "seq": 30,
+    "command": "move_bimanual",
+    "args": {
+      "id": "view_fixed08",
+      "state_id": "01c4d69d16889ffde583ccafdcbe6bbc37d3c1e9f4bfd7f553bf144a0bbc1b39",
+      "hands": {
+        "left": {
+          "mode": "move",
+          "tracking": "native"
+        },
+        "right": {
+          "mode": "move",
+          "tracking": "native"
+        }
+      },
+      "chest": {
+        "mode": "track",
+        "adjustment_m": [
+          0.01,
+          0.01,
+          0.01
+        ]
+      },
+      "feet": {
+        "mode": "fixed"
+      },
+      "priority": [
+        "left",
+        "right",
+        "chest",
+        "feet"
+      ],
+      "segments": [
+        {
+          "label": "bend",
+          "seconds": 1.8,
+          "settle_s": 0.12,
+          "left": {
+            "frame": "chest",
+            "xyz": [
+              0.153,
+              0.213,
+              -0.091
+            ],
+            "xyzw": [
+              0.0,
+              0.8958468807596413,
+              0.0,
+              0.4443628767496459
+            ]
+          },
+          "right": {
+            "frame": "chest",
+            "xyz": [
+              0.153,
+              -0.213,
+              -0.091
+            ],
+            "xyzw": [
+              0.0,
+              0.8958468807596413,
+              0.0,
+              0.4443628767496459
+            ]
+          },
+          "chest": {
+            "frame": "world",
+            "xyz": [
+              -6.724935676550333,
+              -2.101525507972406,
+              0.8398662408461306
+            ],
+            "xyzw": [
+              -0.09454907745044645,
+              0.015712422774273222,
+              0.9819297128836234,
+              0.16317974960183346
+            ]
+          }
+        },
+        {
+          "label": "view",
+          "seconds": 1.7,
+          "settle_s": 0.54,
+          "left": {
+            "frame": "chest",
+            "xyz": [
+              0.232,
+              0.184,
+              -0.048
+            ],
+            "xyzw": [
+              0.0,
+              0.8022929282893954,
+              0.0,
+              0.5969305296404493
+            ]
+          },
+          "right": {
+            "frame": "chest",
+            "xyz": [
+              0.232,
+              -0.184,
+              -0.048
+            ],
+            "xyzw": [
+              0.0,
+              0.8022929282893954,
+              0.0,
+              0.5969305296404493
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "seq": 31,
+    "command": "observe",
+    "args": {
+      "mode": "capture"
+    }
+  },
+  {
+    "seq": 32,
+    "command": "grasp_candidates",
+    "args": {
+      "state_id": "df2d47172b4d2a8ced38f024b4ce6a193463292519343baf5f7f04d4be1f6a29",
+      "frame_id": "34d57a5f330ca5f9079b6d55c13c1df49308773d7c1981f3ebda4a12a56dac18",
+      "requests": [
+        {
+          "side": "left",
+          "reserve_for": "right",
+          "grasp_type": "power_wrap",
+          "role": "push",
+          "intent": "grasp_and_push",
+          "loads": [
+            "push"
+          ],
+          "seed": 0,
+          "reference": {
+            "palm_normal": [
+              0,
+              -1,
+              0
+            ],
+            "wrist_to_knuckles": [
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "side": "right",
+          "reserve_for": "left",
+          "grasp_type": "power_wrap",
+          "role": "push",
+          "intent": "grasp_and_push",
+          "loads": [
+            "push"
+          ],
+          "seed": 0,
+          "reference": {
+            "palm_normal": [
+              0,
+              -1,
+              0
+            ],
+            "wrist_to_knuckles": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "seq": 44,
+    "command": "grasp_candidates",
+    "args": {
+      "state_id": "2190cce63373b26f941c64767c914aeb635832f79e4d94234a8d53c0f3afd1df",
+      "frame_id": "34d57a5f330ca5f9079b6d55c13c1df49308773d7c1981f3ebda4a12a56dac18",
+      "requests": [
+        {
+          "side": "left",
+          "reserve_for": "right",
+          "grasp_type": "power_wrap",
+          "role": "push",
+          "intent": "grasp_and_push",
+          "loads": [
+            "push"
+          ],
+          "seed": 0,
+          "reference": {
+            "palm_normal": [
+              0,
+              -1,
+              0
+            ],
+            "wrist_to_knuckles": [
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "side": "right",
+          "reserve_for": "left",
+          "grasp_type": "power_wrap",
+          "role": "push",
+          "intent": "grasp_and_push",
+          "loads": [
+            "push"
+          ],
+          "seed": 0,
+          "reference": {
+            "palm_normal": [
+              0,
+              -1,
+              0
+            ],
+            "wrist_to_knuckles": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "seq": 45,
+    "command": "pair_hands",
+    "args": {
+      "state_id": "2190cce63373b26f941c64767c914aeb635832f79e4d94234a8d53c0f3afd1df",
+      "relation": "co_grasp",
+      "left": {
+        "role": "candidate",
+        "candidate": "agent_hand-3c8711503386cf684e545fa9ce5cced15403db68711367d2bdbe69568711cfba"
+      },
+      "right": {
+        "role": "candidate",
+        "candidate": "agent_hand-5cc59ea55516b9001f6333953bcc382d4d2b421a81d9678021c7ab543f2243d9"
+      }
+    }
+  },
+  {
+    "seq": 46,
+    "command": "move_bimanual",
+    "args": {
+      "id": "pure_grip_D12",
+      "state_id": "2190cce63373b26f941c64767c914aeb635832f79e4d94234a8d53c0f3afd1df",
+      "frame_id": "34d57a5f330ca5f9079b6d55c13c1df49308773d7c1981f3ebda4a12a56dac18",
+      "hands": {
+        "left": {
+          "mode": "move",
+          "tracking": "native"
+        },
+        "right": {
+          "mode": "move",
+          "tracking": "native"
+        }
+      },
+      "feet": {
+        "mode": "fixed"
+      },
+      "chest": {
+        "mode": "track",
+        "adjustment_m": [
+          0,
+          0,
+          0
+        ]
+      },
+      "priority": [
+        "left",
+        "right",
+        "chest",
+        "feet"
+      ],
+      "segments": [
+        {
+          "label": "raise",
+          "seconds": 2.36,
+          "settle_s": 0.46,
+          "chest": {
+            "xyzw": [
+              0.041458205411397,
+              -0.006646819990991398,
+              0.9865196456987675,
+              0.1581645524080914
+            ]
+          },
+          "left": {
+            "candidate": "agent_hand-3c8711503386cf684e545fa9ce5cced15403db68711367d2bdbe69568711cfba",
+            "finger_stage": "pregrasp",
+            "xyz": [
+              -7.014624360359745,
+              -2.1856971338002045,
+              1.0273673490727833
+            ],
+            "xyzw": [
+              0.5260414969131478,
+              -0.13698742803886155,
+              -0.7954749870668731,
+              -0.2678326586427251
+            ],
+            "reference_palm": {
+              "xyz": [
+                -7.008949434368506,
+                -2.2135235942289753,
+                1.0845673490727832
+              ],
+              "xyzw": [
+                0.6626828154734308,
+                -0.2042380180232095,
+                -0.6720285558683227,
+                -0.25983829234293937
+              ]
+            }
+          },
+          "right": {
+            "candidate": "agent_hand-5cc59ea55516b9001f6333953bcc382d4d2b421a81d9678021c7ab543f2243d9",
+            "finger_stage": "pregrasp",
+            "xyz": [
+              -6.902866425297494,
+              -1.8863934913218345,
+              1.0455592670490421
+            ],
+            "xyzw": [
+              0.5109228896190906,
+              -0.05307668805137812,
+              -0.8449163427564961,
+              -0.14918793447113163
+            ],
+            "reference_palm": {
+              "xyz": [
+                -6.894807809760025,
+                -1.9257192756066939,
+                1.088543267049042
+              ],
+              "xyzw": [
+                0.6506350233648839,
+                -0.13212632296278604,
+                -0.7177259074708203,
+                -0.20996719481028053
+              ]
+            }
+          }
+        },
+        {
+          "label": "over",
+          "seconds": 1.68,
+          "settle_s": 0.42,
+          "left": {
+            "candidate": "agent_hand-3c8711503386cf684e545fa9ce5cced15403db68711367d2bdbe69568711cfba",
+            "finger_stage": "pregrasp",
+            "xyz": [
+              -7.078068484445417,
+              -2.093605640604568,
+              0.9753673490727832
+            ],
+            "xyzw": [
+              0.6527539513855053,
+              -0.1411818149624415,
+              -0.7108151457965773,
+              -0.2207301578414491
+            ],
+            "reference_palm": {
+              "xyz": [
+                -7.067022190661037,
+                -2.083072382864004,
+                0.9889073490727832
+              ],
+              "xyzw": [
+                0.6971771517079658,
+                -0.1145772012498474,
+                -0.6921165213372492,
+                -0.14761708905863521
+              ]
+            }
+          },
+          "right": {
+            "candidate": "agent_hand-5cc59ea55516b9001f6333953bcc382d4d2b421a81d9678021c7ab543f2243d9",
+            "finger_stage": "pregrasp",
+            "xyz": [
+              -6.998330306507943,
+              -1.867614583360047,
+              0.9935592670490421
+            ],
+            "xyzw": [
+              0.6245920026020817,
+              -0.08697747871050593,
+              -0.7601775684716408,
+              -0.15636435935093623
+            ],
+            "reference_palm": {
+              "xyz": [
+                -7.005322282538227,
+                -1.8977447256629292,
+                0.992153267049042
+              ],
+              "xyzw": [
+                0.6194948130391191,
+                -0.1623330660568736,
+                -0.7312241446518599,
+                -0.2349157350207893
+              ]
+            }
+          }
+        },
+        {
+          "label": "lower",
+          "seconds": 1.28,
+          "settle_s": 0.32,
+          "left": {
+            "candidate": "agent_hand-3c8711503386cf684e545fa9ce5cced15403db68711367d2bdbe69568711cfba",
+            "stage": "grasp",
+            "delta_m": [
+              0.0018328146308462098,
+              -0.0008004939281194285,
+              0.019
+            ],
+            "joints_rad": [
+              0.795227172425547,
+              0.08036563497472012,
+              0.07064762215515269,
+              0.08272723531193422,
+              0.08074778971251073,
+              0.05695958664077775
+            ],
+            "reference_palm": {
+              "xyz": [
+                -7.063248775403849,
+                -2.046452528968927,
+                0.9131303490727833
+              ],
+              "xyzw": [
+                0.6919625801042077,
+                -0.041764680315487954,
+                -0.7190396288822847,
+                -0.04924948030689662
+              ]
+            }
+          },
+          "right": {
+            "candidate": "agent_hand-5cc59ea55516b9001f6333953bcc382d4d2b421a81d9678021c7ab543f2243d9",
+            "stage": "grasp",
+            "delta_m": [
+              0.0018328146308462098,
+              -0.0008004939281194285,
+              0.018
+            ],
+            "joints_rad": [
+              0.8605038031692996,
+              0.0871323182185924,
+              0.06756354511110878,
+              0.07814080029573553,
+              0.07866002841004055,
+              0.07087327657573173
+            ],
+            "reference_palm": {
+              "xyz": [
+                -7.001339180058423,
+                -1.925899482004183,
+                1.0017002670490422
+              ],
+              "xyzw": [
+                0.8429885677743885,
+                -0.21708663840616094,
+                -0.4135419929635601,
+                -0.26688328175988296
+              ]
+            }
+          }
+        },
+        {
+          "label": "grip",
+          "seconds": 0.72,
+          "settle_s": 0.12,
+          "left": {
+            "candidate": "agent_hand-3c8711503386cf684e545fa9ce5cced15403db68711367d2bdbe69568711cfba",
+            "stage": "grasp",
+            "delta_m": [
+              0.0018328146308462098,
+              -0.0008004939281194285,
+              0.009
+            ],
+            "joints_rad": [
+              1.204426175233639,
+              0.5357708998314674,
+              0.470984147701018,
+              0.5515149020795616,
+              0.5383185980834049,
+              0.379730577605185
+            ],
+            "reference_palm": {
+              "xyz": [
+                -7.0604221295185505,
+                -2.046841391462782,
+                0.8860383490727832
+              ],
+              "xyzw": [
+                0.6832599899747113,
+                -0.037894333702227084,
+                -0.727184058980594,
+                -0.05406616259297284
+              ]
+            }
+          },
+          "right": {
+            "candidate": "agent_hand-5cc59ea55516b9001f6333953bcc382d4d2b421a81d9678021c7ab543f2243d9",
+            "stage": "grasp",
+            "delta_m": [
+              0.0018328146308462098,
+              -0.0008004939281194285,
+              0.007
+            ],
+            "joints_rad": [
+              1.2691556316545822,
+              0.5808821214572827,
+              0.4504236340740585,
+              0.5209386686382369,
+              0.5244001894002703,
+              0.47248851050487817
+            ],
+            "reference_palm": {
+              "xyz": [
+                -6.996503227991766,
+                -1.9308771541116037,
+                0.9639642670490421
+              ],
+              "xyzw": [
+                0.8335532829398761,
+                -0.21815876871433584,
+                -0.42456357894693614,
+                -0.2781032965733574
+              ]
+            }
+          }
+        },
+        {
+          "label": "secure",
+          "seconds": 0.36,
+          "settle_s": 0
+        }
+      ],
+      "pair_id": "da5502a925f29091556de0021df5dc07a508c6b4fd92d27cbab653070a0eda09"
+    }
+  }
+]

@@ -7,6 +7,7 @@
 
 | 任务 | 交付 | 程序/工具 | 验收/录像 |
 | --- | --- | --- | --- |
+| `chair_approach_grip` 纯五点原地握椅（D12 示例） | [纯五点目录与说明](d12-purefive-standing-grip/README.zh-CN.md) | [OneCode.json](d12-purefive-standing-grip/example/OneCode.json) · [tools.json](d12-purefive-standing-grip/example/tools.json) | 配套 [adapter-sim2real](../development/RSI-3.0-OneCode-20261227/adapter-sim2real/README.zh-CN.md) `--purefive-check` |
 | `microwave_open_only` 独立开门（D0306） | [完整 ZIP](d0306-microwave-open-only-r3-512231/OneCode-microwave_open_only-r3-d0306-512231.zip) | [onecode.json](d0306-microwave-open-only-r3-512231/onecode.json) · [tools.json](d0306-microwave-open-only-r3-512231/tools.json) | [review.json](d0306-microwave-open-only-r3-512231/review.json) · 录像/回执在 ZIP 内 |
 | `still_grip` / 原地握椅（D0334 Agent 候选） | [完整候选 ZIP](d0334-standing-grip-agent-candidate/RSI3-D0334-StandingGrip-Agent-Candidate.zip) | [onecode.json](d0334-standing-grip-agent-candidate/onecode.json) · [tools.json](d0334-standing-grip-agent-candidate/tools.json) | [recorded-grip.json](d0334-standing-grip-agent-candidate/recorded-grip.json) · [simulation-50fps.mp4](d0334-standing-grip-agent-candidate/simulation-50fps.mp4) |
 | `still_grip` / 原地握椅（D0280 单帧直接握椅） | [完整 ZIP](d0280-standing-grip-r3-13316/RSI3-StandingGrip-r3-d0280-13316.zip) | [onecode.json](d0280-standing-grip-r3-13316/onecode.json) · [tools.json](d0280-standing-grip-r3-13316/tools.json) | [review.json](d0280-standing-grip-r3-13316/review.json) · [simulation-50fps.mp4](d0280-standing-grip-r3-13316/simulation-50fps.mp4) |

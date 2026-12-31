@@ -1,0 +1,103 @@
+{
+  "cases": {
+    "nominal": {
+      "cell_outcome": {
+        "phase": "push",
+        "reason": "confirmation_missing_or_expired",
+        "status": "blocked"
+      },
+      "denied_dispatch": "none",
+      "denied_reason": "confirmation_missing_or_expired",
+      "encountered": [
+        "observe",
+        "preview_bimanual",
+        "move_bimanual",
+        "push_bimanual"
+      ],
+      "exception": null,
+      "exposure_count_in_fixture": 1,
+      "host_failure": "cell_postcondition",
+      "host_status": "failed",
+      "local_denial": "push_bimanual",
+      "mock_motion_entries": [
+        "move_bimanual"
+      ],
+      "physical_commands": 0,
+      "program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+      "review": [
+        "move_bimanual",
+        "push_bimanual"
+      ],
+      "source": "synthetic"
+    },
+    "original": {
+      "cell_outcome": null,
+      "denied_dispatch": "none",
+      "denied_reason": "confirmation_missing_or_expired",
+      "encountered": [
+        "observe",
+        "change_stance"
+      ],
+      "exception": "rsi_code.runner.UnitFailure: motion_declined",
+      "exposure_count_in_fixture": 1,
+      "host_failure": "cell_exception",
+      "host_status": "failed",
+      "local_denial": "change_stance",
+      "mock_motion_entries": [],
+      "physical_commands": 0,
+      "program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+      "review": [
+        "change_stance"
+      ],
+      "source": "recorded_simulation"
+    },
+    "refused": {
+      "cell_outcome": null,
+      "denied_dispatch": "none",
+      "denied_reason": "confirmation_missing_or_expired",
+      "encountered": [
+        "observe",
+        "preview_bimanual",
+        "move_bimanual"
+      ],
+      "exception": "rsi_code.runner.UnitFailure: motion_declined",
+      "exposure_count_in_fixture": 1,
+      "host_failure": "cell_exception",
+      "host_status": "failed",
+      "local_denial": "move_bimanual",
+      "mock_motion_entries": [],
+      "physical_commands": 0,
+      "program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+      "review": [
+        "move_bimanual"
+      ],
+      "source": "synthetic"
+    },
+    "reposition": {
+      "cell_outcome": null,
+      "denied_dispatch": "none",
+      "denied_reason": "confirmation_missing_or_expired",
+      "encountered": [
+        "observe",
+        "preview_bimanual",
+        "change_stance"
+      ],
+      "exception": "rsi_code.runner.UnitFailure: motion_declined",
+      "exposure_count_in_fixture": 1,
+      "host_failure": "cell_exception",
+      "host_status": "failed",
+      "local_denial": "change_stance",
+      "mock_motion_entries": [],
+      "physical_commands": 0,
+      "program": "3faeb4f2102b5526e245ec37fbd15fff66f450c8f046717df2ac52841662cc5a",
+      "review": [
+        "change_stance"
+      ],
+      "source": "synthetic"
+    }
+  },
+  "field_actions": 0,
+  "hardware_ready": false,
+  "schema": "chair3-scope-replay/1",
+  "simulated_only": true
+}

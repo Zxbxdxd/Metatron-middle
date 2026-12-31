@@ -1,0 +1,158 @@
+{
+  "schema": "stationary-hand-review/1",
+  "source": "G1 SSH ControlMaster + systemd, serial node metadata and state topics only",
+  "ssh_probe_exit": 0,
+  "remote_script_sha256": "20607141ddced9ef4e836505186362f8923e8f26b411cac03a67d7d0b614f811",
+  "status": {
+    "journal": {
+      "categories": [
+        [
+          "failed ttyusb3",
+          4
+        ],
+        [
+          "ttyusb3 ttyusb2 ttyusb1 ttyusb0",
+          2
+        ],
+        [
+          "trying left ttyusb3",
+          2
+        ],
+        [
+          "trying left ttyusb2",
+          2
+        ],
+        [
+          "failed ttyusb2",
+          2
+        ],
+        [
+          "trying right ttyusb3",
+          2
+        ],
+        [
+          "trying right ttyusb1",
+          2
+        ],
+        [
+          "right bound ttyusb1",
+          2
+        ],
+        [
+          "starting worker right slave",
+          2
+        ],
+        [
+          "trying left ttyusb1",
+          1
+        ],
+        [
+          "failed ttyusb1",
+          1
+        ],
+        [
+          "trying left ttyusb0",
+          1
+        ],
+        [
+          "failed ttyusb0",
+          1
+        ],
+        [
+          "trying right ttyusb2",
+          1
+        ],
+        [
+          "stopped",
+          1
+        ],
+        [
+          "left bound ttyusb2",
+          1
+        ],
+        [
+          "starting worker left slave",
+          1
+        ]
+      ],
+      "lines": 45,
+      "returncode": 0
+    },
+    "onboard_time": "2026-12-27T13:18:47.305543+08:00",
+    "schema": "hand-status/1",
+    "serial": {
+      "ttyUSB0": {
+        "target": "ttyUSB0",
+        "usb_id": "0403:6011",
+        "usb_path": "1-2.1"
+      },
+      "ttyUSB1": {
+        "target": "ttyUSB1",
+        "usb_id": "0403:6011",
+        "usb_path": "1-2.1"
+      },
+      "ttyUSB2": {
+        "target": "ttyUSB2",
+        "usb_id": "0403:6011",
+        "usb_path": "1-2.1"
+      },
+      "ttyUSB3": {
+        "target": "ttyUSB3",
+        "usb_id": "0403:6011",
+        "usb_path": "1-2.1"
+      }
+    },
+    "service": {
+      "ActiveEnterTimestampMonotonic": "6055708410",
+      "ActiveState": "active",
+      "ExecMainStartTimestampMonotonic": "6055708099",
+      "LoadState": "loaded",
+      "MainPID": "42526",
+      "NRestarts": "0",
+      "Result": "success",
+      "SubState": "running",
+      "active_for_s": 13.07
+    },
+    "service_after": {
+      "ActiveEnterTimestampMonotonic": "6055708410",
+      "ActiveState": "active",
+      "ExecMainStartTimestampMonotonic": "6055708099",
+      "LoadState": "loaded",
+      "MainPID": "42526",
+      "NRestarts": "0",
+      "Result": "success",
+      "SubState": "running",
+      "active_for_s": 18.41
+    },
+    "status_topics": {
+      "left": {
+        "announced": 1,
+        "channel_counts": {
+          "6": 452
+        },
+        "expected_type": 1,
+        "read_gap_max_ms": 26.763456,
+        "samples": 452,
+        "sources": 1
+      },
+      "right": {
+        "announced": 1,
+        "channel_counts": {
+          "6": 450
+        },
+        "expected_type": 1,
+        "read_gap_max_ms": 26.038157,
+        "samples": 450,
+        "sources": 1
+      }
+    }
+  },
+  "physical_commands_from_probe": 0,
+  "serial_opened_by_probe": false,
+  "service_changes_by_probe": 0,
+  "control_acquired": false,
+  "hardware_ready": false,
+  "prior_noninteractive_sudo": "password required; no restart",
+  "operator_reported_restart": true,
+  "service_restarted_by_probe": false
+}

@@ -1,0 +1,207 @@
+{
+  "cell_helpers": {
+    "source": "0d92fce2287b18a8d88594b6221cbd75fb44106c427b5f597a679511a2f4cf84",
+    "version": "rsi-cell-helpers/1"
+  },
+  "code": "for stage_id in task.stage_ids():\n    task.run_stage(stage_id)",
+  "dependencies": {
+    "agent_hand": "B74",
+    "agent_hand_main": "43bea41c7e28fd897ea3077b57512c4f283e15ef593436ea61010e3575673c73",
+    "agent_runtime": "9b41aa4964d07d09d024edf43ce9cb15ae60605fd65cefa097617fd2c460e73b",
+    "continuation": "sim-branch/1",
+    "controller": "7b5eea8b52749eec4f548d65a91caccc6bcc6fe5feba2964161d787027a79641",
+    "demonstration": "f4a23f9a9667314bfdd8ebb4d4b0af0dfbcdc8eedce0b04940eb67ffe8898dd5",
+    "environment": "observed",
+    "foot_feedback": false,
+    "helper_hash": "0d92fce2287b18a8d88594b6221cbd75fb44106c427b5f597a679511a2f4cf84",
+    "model_sha256": "f0c5b5ed571b4d532a60a613258347642b6ec75e389da7c3f846c1213059d385",
+    "natural": "natural-inward/2",
+    "owner": "5ba1e78002453796eb1ec50408a29fd9f2e114475a86dc01e12176f3a37c632f",
+    "phase_reference": "5d11e6115a35e4773a7cac3cd8fc44bd0b43ade51242600c1be711f6c33f4049",
+    "simulation_space": "rgbd",
+    "task": "chair_approach_grip",
+    "tool_contract": "299b88b84db10d43aa477475545565ca3b74a2dad2de7e0761f0c79640e2032f"
+  },
+  "execution_policy": "experiment-capabilities/1",
+  "frame_policy": "single_exposure_per_action_state",
+  "initial_observation_required": true,
+  "origin": {
+    "kind": "development_candidate",
+    "source": "D0444",
+    "parent_sha256": "4e1ea7b97e8e5066b5ff9951191fa56a485fbca869ea93e4a5fefb62940a8125",
+    "scope": "offline fixed-vision simulation"
+  },
+  "planning": {
+    "complete": true,
+    "mode": "stagewise",
+    "overall_intent": "原地调整胸部姿态与双腕下落轨迹，验证双手握住椅背上沿并持续持稳。"
+  },
+  "schema_version": 2,
+  "stages": [
+    {
+      "cells": [
+        {
+          "code": "result = robo.call('observe', mode='capture')\nctx['initial_rgb'] = result['observation']['vision']",
+          "id": "capture",
+          "post": {
+            "eq": [
+              {
+                "path": "ctx.initial_rgb.status"
+              },
+              "captured"
+            ]
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('capture')",
+      "id": "__initial_rgb",
+      "post": {
+        "eq": [
+          {
+            "path": "ctx.initial_rgb.status"
+          },
+          "captured"
+        ]
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "m=robo.observe()['motion_state']\nreq=[dict(side=s,reserve_for=t,grasp_type='power_wrap',role='push',intent='grasp_and_push',loads=['push'],seed=0,reference=dict(palm_normal=[0,-1,0],wrist_to_knuckles=[0,0,1])) for s,t in [('left','right'),('right','left')]]\nr=robo.call('grasp_candidates',state_id=m['state_id'],frame_id=m['frame_id'],requests=req)\nctx['choices']=r.get('candidates',[])\nctx['query_status']=[r.get('status'),r.get('reason')]",
+          "id": "act",
+          "post": {
+            "const": true
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('act')",
+      "id": "stage_2",
+      "post": {
+        "const": true
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "m=robo.observe()['motion_state']\nsel={s:[c for c in ctx['choices'] if c['side']==s and c['frame_id']==m['frame_id']][0] for s in ('left','right')}\nctx['sel']=sel\np=robo.call('pair_hands',state_id=m['state_id'],relation='co_grasp',**{s:dict(role='candidate',candidate=c['candidate_id']) for s,c in sel.items()})\nctx['pair']=p.get('pairs')\nctx['targets']={s:c['geometry']['grasp'] for s,c in sel.items()}",
+          "id": "act",
+          "post": {
+            "const": true
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('act')",
+      "id": "stage_3",
+      "post": {
+        "const": true
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "import numpy as np\nfrom scipy.spatial.transform import Rotation\nm=robo.observe()['motion_state']\nreq=[dict(side=s,reserve_for=t,grasp_type='power_wrap',role='push',intent='grasp_and_push',loads=['push'],seed=0,reference=dict(palm_normal=[0,-1,0],wrist_to_knuckles=[0,0,1])) for s,t in [('left','right'),('right','left')]]\ncs=robo.call('grasp_candidates',state_id=m['state_id'],frame_id=m['frame_id'],requests=req)['candidates']\nsel={s:[c for c in cs if c['side']==s][0] for s in ['left','right']}\np=robo.call('pair_hands',state_id=robo.observe()['motion_state']['state_id'],relation='co_grasp',**{s:dict(role='candidate',candidate=c['candidate_id']) for s,c in sel.items()})\no=robo.observe()\nm=o['motion_state']\nR=np.array(m['objects']['chair_upper'])[:3,:3]\nseg=[dict(label=l,seconds=d,settle_s=t) for l,d,t in [('raise',2.16,.46),('over',1.42,.46),('lower',1.18,.32),('grip',.74,0),('secure',.36,0)]]\nseg[0]['chest']=robo.chest_target(o,12,-3,0,[.012,0,-.005])['spec']\nfor i,s in enumerate(['left','right']):\n c=sel[s]\n k=c['candidate_id']\n a=np.array(c['digits']['pregrasp'])\n b=np.clip(np.array(c['digits']['squeeze'])+[0,.078,.055,.055,.055,.055],0,m['finger_limits_rad'][s]['upper'])\n for j,st,off,q in [(0,'grasp',[[.060,.113,-.084],[-.032,.101,-.084]][i],[[.045,.149,.726,-.668],[.166,.105,.714,-.671]][i]),(1,'pregrasp',[[.006,.041,-.002],[-.006,.038,-.005]][i],[[-.0012,.0743,.7374,-.6714],[.0959,.051,.7227,-.6825]][i])]:\n  seg[j][s]=dict(candidate=k,finger_stage='pregrasp',xyz=(np.array(c['geometry'][st]['xyz'])+R@off).tolist(),xyzw=(Rotation.from_matrix(R)*Rotation.from_quat(q)).as_quat().tolist())\n seg[2][s]=dict(candidate=k,stage='grasp',delta_m=(R@[0,[.016,.022][i],-.002]).tolist(),joints_rad=(a+.15*(b-a)).tolist())\n seg[3][s]=dict(candidate=k,stage='squeeze',delta_m=(R@[0,[.007,.011][i],[-.001,-.003][i]]).tolist(),joints_rad=b.tolist())\nctx['plan']=dict(pair_id=p['pairs'][0]['pair_id'],hands={s:dict(mode='move',tracking='fk',fk_start_s=1.46) for s in sel},chest=dict(mode='track',adjustment_m=[.02,.02,.01]),feet=dict(mode='fixed'),priority=['left','right','chest','feet'],segments=seg)\nctx['cs']=cs\nctx['basis']=R.tolist()\nctx['selected']=sel",
+          "id": "act",
+          "post": {
+            "const": true
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('act')",
+      "id": "stage_4",
+      "post": {
+        "const": true
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "import numpy as np\nfrom scipy.spatial.transform import Rotation\no=robo.observe()\nm=o['motion_state']\nsegs=[]\nfor j,(x,w,h,slope,d) in enumerate([(.153,.213,-.091,-.76,1.8),(.232,.184,-.048,-.30,1.7)]):\n g=dict(label=['bend','view'][j],seconds=d,settle_s=[.12,.54][j])\n for s,sign in [('left',1),('right',-1)]:\n  z=np.array([1,0,slope])/np.hypot(1,slope)\n  y=np.array([0,1,0])\n  g[s]=dict(frame='chest',xyz=[x,sign*w,h],xyzw=Rotation.from_matrix(np.column_stack([np.cross(y,z),y,z])).as_quat().tolist())\n segs.append(g)\nsegs[0]['chest']=robo.chest_target(o,11,0,0,[.006,0,-.004])['spec']\nr=robo.call('move_bimanual',id='view_fixed08',state_id=m['state_id'],hands={s:dict(mode='move',tracking='native') for s in ['left','right']},chest=dict(mode='track',adjustment_m=[.01,.01,.01]),feet=dict(mode='fixed'),priority=['left','right','chest','feet'],segments=segs)\nif r.get('completed') and r['motion_receipt']['active']>0:\n v=robo.call('observe',mode='capture')\n ctx['vision2']=robo.observe()['vision']",
+          "id": "act",
+          "post": {
+            "const": true
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('act')",
+      "id": "stage_5",
+      "post": {
+        "const": true
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "m=robo.observe()['motion_state']\nreq=[dict(side=s,reserve_for=t,grasp_type='power_wrap',role='push',intent='grasp_and_push',loads=['push'],seed=0,reference=dict(palm_normal=[0,-1,0],wrist_to_knuckles=[0,0,1])) for s,t in [('left','right'),('right','left')]]\nr=robo.call('grasp_candidates',state_id=m['state_id'],frame_id=m['frame_id'],requests=req)\nctx['new_candidates']=r.get('candidates')\nctx['candidate_format']=str(r.get('candidates'))[:1600]",
+          "id": "act",
+          "post": {
+            "const": true
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('act')",
+      "id": "stage_6",
+      "post": {
+        "const": true
+      },
+      "pre": {
+        "const": true
+      }
+    },
+    {
+      "cells": [
+        {
+          "code": "import numpy as np\nfrom scipy.spatial.transform import Rotation\nsides=['left','right']\nm=robo.observe()['motion_state']\nreq=[dict(side=s,reserve_for=sides[1-i],grasp_type='power_wrap',role='push',intent='grasp_and_push',loads=['push'],seed=0,reference=dict(palm_normal=[0,-1,0],wrist_to_knuckles=[0,0,1])) for i,s in enumerate(sides)]\nv=robo.call('grasp_candidates',state_id=m['state_id'],frame_id=m['frame_id'],requests=req)\nm=robo.observe()['motion_state']\nc={s:[a for a in v['candidates'] if a['side']==s][0] for s in sides}\np=robo.call('pair_hands',state_id=m['state_id'],relation='co_grasp',**{s:dict(role='candidate',candidate=c[s]['candidate_id']) for s in sides})\nm=robo.observe()['motion_state']\nB=np.array(m['objects']['chair_upper'])[:3,:3]\nsegs=[dict(label=l,seconds=d,settle_s=t) for l,d,t in [('raise',2.36,.46),('over',1.68,.42),('lower',1.28,.32),('grip',.72,.12),('secure',.36,0)]]\nT=np.array(m['chest'])\nyaw=np.arctan2(T[1,0],T[0,0])\nsegs[0]['chest']=dict(xyzw=Rotation.from_euler('ZYX',[yaw,-0.084,0]).as_quat().tolist())\nfor i,s in enumerate(sides):\n a=c[s]\n k=a['candidate_id']\n pos=np.array(a['geometry']['grasp']['xyz'])\n for j,(off,quat) in enumerate([([[.068,-.03][i],.113,-.098],[[.0822,.2083,.7247,-.6517],[.2129,.1337,.6972,-.6714]][i]),([[.009,-.009][i],.061,-.003],[[-.0012,.0743,.7374,-.6714],[.0959,.051,.7227,-.6825]][i])]):\n  segs[j][s]=dict(candidate=k,finger_stage='pregrasp',xyz=(pos+B@np.array(off)).tolist(),xyzw=(Rotation.from_matrix(B)*Rotation.from_quat(quat)).as_quat().tolist())\n pre=np.array(a['digits']['pregrasp'])\n close=np.clip(np.array(a['digits']['squeeze'])+[0,.082,.066,.066,.066,.07],0,m['finger_limits_rad'][s]['upper'])\n for j,h,f in [(2,[.019,.018][i],.15),(3,[.009,.007][i],1)]:\n  segs[j][s]=dict(candidate=k,stage='grasp',delta_m=(B@np.array([0,h,-.002])).tolist(),joints_rad=(pre+f*(close-pre)).tolist())\n# Explicit S0 guide poses. The task poses, candidate identities and finger schedule stay independent.\nwaypoints=[[[0.023229, 0.0572, -0.016338, 0.374646, -0.087285, 0.080647], [0.032813, 0.042984, -0.023125, 0.373297, -0.208189, -0.023763]], [[-0.014074, 0.01354, -0.005907, 0.105264, 0.143161, 0.044197], [0.03041, -0.001406, -0.005652, 0.024981, -0.223975, 0.010834]], [[-0.040143, -0.020237, 0.004292, -0.053601, 0.336005, 0.094138], [0.045617, 0.051141, -0.021571, 0.302725, -0.339048, -0.173296]], [[-0.040918, -0.037329, 0.001546, -0.079414, 0.335865, 0.086253], [0.048243, 0.024405, -0.027995, 0.269822, -0.35327, -0.182848]]]\nfor j,row in enumerate(waypoints):\n for h,s in enumerate(sides):\n  goal=segs[j][s]\n  g=c[s]['geometry']['grasp']\n  xyz=np.array(goal['xyz']) if 'xyz' in goal else np.array(g['xyz'])+np.array(goal['delta_m'])\n  quat=goal['xyzw'] if 'xyzw' in goal else g['xyzw']\n  v=np.array(row[h])\n  guide=Rotation.from_rotvec(B@v[3:])*Rotation.from_quat(quat)\n  goal['reference_palm']=dict(xyz=(xyz+B@v[:3]).tolist(),xyzw=guide.as_quat().tolist())\nargs=dict(id='pure_grip_D12',state_id=m['state_id'],frame_id=m['frame_id'],hands={s:dict(mode='move',tracking='native') for s in sides},feet=dict(mode='fixed'),chest=dict(mode='track',adjustment_m=[0,0,0]),priority=['left','right','chest','feet'],segments=segs)\nif p.get('pairs'):\n pair=p['pairs'][0] if isinstance(p['pairs'],list) else p['pairs']\n if pair.get('pair_id'):\n  args['pair_id']=pair['pair_id']\nif p.get('completed'):\n r=robo.call('move_bimanual',**args)\n if r.get('completed'):\n  ctx['holds']=robo.observe()['motion_state']['grips']\n  e=robo.call('evaluate_grip',state_id=robo.observe()['motion_state']['state_id'])\n  ctx['result']=robo.observe()['task']",
+          "id": "act",
+          "post": {
+            "const": true
+          },
+          "pre": {
+            "const": true
+          }
+        }
+      ],
+      "code": "stage.run_cell('act')",
+      "id": "stage_7",
+      "post": {
+        "const": true
+      },
+      "pre": {
+        "const": true
+      }
+    }
+  ],
+  "task_id": "chair_approach_grip"
+}

@@ -1,0 +1,1500 @@
+{
+  "ack_unknown": {
+    "cache_reads": 25,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "1bc5821ac2f94fccbe03bdb4928ecadb33117b7a378c15c954d3dcee1ef7de00",
+        "phase": "free",
+        "raw_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "reason": null,
+        "reply_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "5d52d9e3955f8bcbe70ca50990e9e5b1d3aac845f5ac4b6a5b3ea1b3dea735e5",
+        "phase": "free",
+        "raw_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "reason": null,
+        "reply_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "request_sha256": "077c323bc70ce4bf9ab8cacd0f1baea4ad90b6a57d17e8c0d9a2911e9223d07a",
+        "sequence": 2,
+        "service": "owner.change_stance",
+        "tool": "change_stance",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "4470cc0a60a7a88221942e8529ad7a8ef7c29cc92885120877f45be32828b58f",
+        "phase": "free",
+        "raw_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "reason": null,
+        "reply_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 3,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "returned",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "a8327d978def8c7b8790a8c0d626df4e496a1d8cb22ccd55bcbedd3369fbadf9",
+        "phase": "free",
+        "raw_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "reason": null,
+        "reply_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "request_sha256": "26b756bd8b3cf1474a3bc8443cc08a388f5ef5148e4ebc8378c6ffa5630e95a3",
+        "sequence": 4,
+        "service": "chair.grip.preview",
+        "tool": "preview_bimanual",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "unknown",
+        "entered": true,
+        "kind": "unknown",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "a8327d978def8c7b8790a8c0d626df4e496a1d8cb22ccd55bcbedd3369fbadf9",
+        "phase": null,
+        "raw_sha256": "1e1f621172b9698874cdbf8aad481a4cd9e0badc65653c76f76429bbd4d14826",
+        "reason": "unknown",
+        "reply_sha256": "1e1f621172b9698874cdbf8aad481a4cd9e0badc65653c76f76429bbd4d14826",
+        "request_sha256": "9f00119bf2c12425f98fcc8a226c4efe7897687acb9bdac2f5c694dedcb1d94b",
+        "sequence": 5,
+        "service": "chair.grip.move",
+        "tool": "move_bimanual",
+        "unit": "chair_approach_grip/execute"
+      }
+    ],
+    "confirmation_checks": [
+      "change_stance",
+      "move_bimanual"
+    ],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": null,
+      "locked": "unknown",
+      "native_writes": null,
+      "original_owner_required": true,
+      "phase": null,
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": false,
+      "uncertain": true,
+      "verified": false
+    },
+    "exposure_count": 2,
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": "unknown",
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe",
+        "change_stance",
+        "observe",
+        "preview_bimanual",
+        "move_bimanual"
+      ],
+      "case": "ack_unknown",
+      "device_commands": 0,
+      "exception": "UnitFailure: atomic_failure",
+      "exit_or_release_requested": false,
+      "failure": "cell_exception",
+      "fixture": true,
+      "last_reply": {
+        "completed": false,
+        "dispatch": "unknown",
+        "physical_state_unknown": true,
+        "status": "unknown"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": null,
+      "preview_issues": null,
+      "status": "failed",
+      "terminal_phase": null
+    },
+    "simulated_motion_entries": [
+      "change_stance",
+      "move_bimanual"
+    ],
+    "source": "fixture",
+    "uncommitted_preview_issues": []
+  },
+  "aligned": {
+    "cache_reads": 27,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "4470cc0a60a7a88221942e8529ad7a8ef7c29cc92885120877f45be32828b58f",
+        "phase": "free",
+        "raw_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "reason": null,
+        "reply_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      },
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "returned",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "a8327d978def8c7b8790a8c0d626df4e496a1d8cb22ccd55bcbedd3369fbadf9",
+        "phase": "free",
+        "raw_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "reason": null,
+        "reply_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "request_sha256": "26b756bd8b3cf1474a3bc8443cc08a388f5ef5148e4ebc8378c6ffa5630e95a3",
+        "sequence": 2,
+        "service": "chair.grip.preview",
+        "tool": "preview_bimanual",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "4bb563888ac9e13b9d377cf2cb89863672d3f6b1758e3cf119685aad80a9d0f9",
+        "phase": "grip",
+        "raw_sha256": "a411bf9c2a5921b7a3661662704c1b6801dcb1c78649a62776151b11e8876ab9",
+        "reason": null,
+        "reply_sha256": "a411bf9c2a5921b7a3661662704c1b6801dcb1c78649a62776151b11e8876ab9",
+        "request_sha256": "9f00119bf2c12425f98fcc8a226c4efe7897687acb9bdac2f5c694dedcb1d94b",
+        "sequence": 3,
+        "service": "chair.grip.move",
+        "tool": "move_bimanual",
+        "unit": "chair_approach_grip/execute"
+      }
+    ],
+    "confirmation_checks": [
+      "move_bimanual"
+    ],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": true,
+      "locked": null,
+      "native_writes": null,
+      "original_owner_required": true,
+      "phase": "grip",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": true,
+      "uncertain": false,
+      "verified": true
+    },
+    "exposure_count": 1,
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": null,
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe",
+        "preview_bimanual",
+        "move_bimanual"
+      ],
+      "case": "aligned",
+      "device_commands": 0,
+      "exception": null,
+      "exit_or_release_requested": false,
+      "failure": null,
+      "fixture": true,
+      "last_reply": {
+        "completed": true,
+        "physical_state_changed": true,
+        "physics_advanced": true,
+        "status": "completed"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": {
+        "phase": "secure",
+        "reason": "independent_grip_verified",
+        "status": "verified"
+      },
+      "preview_issues": [],
+      "status": "passed",
+      "terminal_phase": "grip"
+    },
+    "simulated_motion_entries": [
+      "move_bimanual"
+    ],
+    "source": "fixture",
+    "uncommitted_preview_issues": null
+  },
+  "occluded": {
+    "cache_reads": 18,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "88e73376cf0d31c71c6930c8be823fb6cac77e4ed99761f0f9cbdc3e7497df5d",
+        "phase": "free",
+        "raw_sha256": "7f84813d991c5458e9302ec4d58f511eef9047242f4b61b1519dd785442a5f3c",
+        "reason": null,
+        "reply_sha256": "ba7b784ecdefeff08c096e28735c229b52118e1259d2aea299a9742f7687280d",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      }
+    ],
+    "confirmation_checks": [],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": null,
+      "locked": "support_or_registration_unconfirmed",
+      "native_writes": null,
+      "original_owner_required": false,
+      "phase": "free",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": false,
+      "uncertain": false,
+      "verified": false
+    },
+    "exposure_count": 1,
+    "host_cells_sha256": "592be6546a935fe82138228ca9692d74a77e644713270cef10046cd06c08b848",
+    "host_ledger": {
+      "by_call": [
+        {
+          "host_digest": "ba7b784ecdefeff08c096e28735c229b52118e1259d2aea299a9742f7687280d",
+          "public_digest": "ba7b784ecdefeff08c096e28735c229b52118e1259d2aea299a9742f7687280d",
+          "rpc_digest": "ba7b784ecdefeff08c096e28735c229b52118e1259d2aea299a9742f7687280d",
+          "rpc_time_s": 8.10000000000053,
+          "runner_annotation": {},
+          "sequence": 1,
+          "unit": "__initial_rgb/capture",
+          "version": "76d95658e1a7649c827f4622e53153e88cb0dad700bce8d8a842d974c13aab7a"
+        }
+      ],
+      "host_atomic_verified": 1,
+      "input_hashes": {
+        "events.jsonl": "bb702ab15de8d856fdf62ba641c996986bfe20193206ec6e95eb5d61e87c2c35",
+        "rpc-intents.jsonl": "e6cd8d0776640f8d8b3f4ec7882c32a4f33fecfc90316ab647237b88d15846b4",
+        "rpc.jsonl": "74a2668dd2c5eff17fd002e80ba308bda7624b43ccaa4208540271e0d58ae660"
+      },
+      "original_exceptions": [],
+      "original_programs": 1,
+      "original_version_changed_before_move": [],
+      "projection": {
+        "camera": 1
+      },
+      "public_verified": 1,
+      "relocated_tracebacks": [],
+      "rpc_verified": 1
+    },
+    "original_time": {
+      "elapsed_s": 13.104142276999482,
+      "full_s": 13.199381628999618,
+      "gaps_s": 0.09523935200013511,
+      "max_wall_or_physics_s": {
+        "perception": 13.104142276999482
+      },
+      "service_times_sha256": "1950f87111932b37dfbeb72b1f2f56b1a499b2032eb16a1cca60eeaefb165860",
+      "transport_isolated_s": null,
+      "wall_by_category_s": {
+        "perception": 13.104142276999482
+      }
+    },
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": "support_or_registration_unconfirmed",
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe"
+      ],
+      "case": "occluded",
+      "device_commands": 0,
+      "exception": null,
+      "exit_or_release_requested": false,
+      "failure": "cell_postcondition",
+      "fixture": false,
+      "last_reply": {
+        "completed": true,
+        "physical_state_changed": false,
+        "physics_advanced": true,
+        "status": "completed"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": {
+        "phase": "registration",
+        "reason": "backrest occlusion",
+        "status": "blocked"
+      },
+      "preview_issues": null,
+      "status": "failed",
+      "terminal_phase": "free"
+    },
+    "simulated_motion_entries": [],
+    "source": "recorded_simulation",
+    "source_run": "r3-g0002-13312",
+    "uncommitted_preview_issues": null
+  },
+  "old_hand_frame": {
+    "cache_reads": 23,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "1bc5821ac2f94fccbe03bdb4928ecadb33117b7a378c15c954d3dcee1ef7de00",
+        "phase": "free",
+        "raw_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "reason": null,
+        "reply_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "5d52d9e3955f8bcbe70ca50990e9e5b1d3aac845f5ac4b6a5b3ea1b3dea735e5",
+        "phase": "free",
+        "raw_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "reason": null,
+        "reply_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "request_sha256": "077c323bc70ce4bf9ab8cacd0f1baea4ad90b6a57d17e8c0d9a2911e9223d07a",
+        "sequence": 2,
+        "service": "owner.change_stance",
+        "tool": "change_stance",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "cbcdc62ef6eb2eb457e5400b76bfad27539476e235b188b9f1dba642d40c2316",
+        "phase": "free",
+        "raw_sha256": "4c1d6bafa14cec3159182ab7b7e338fb88a724e7d1b07cfe0cd1c50131449238",
+        "reason": null,
+        "reply_sha256": "4c1d6bafa14cec3159182ab7b7e338fb88a724e7d1b07cfe0cd1c50131449238",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 3,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "chair_approach_grip/execute"
+      }
+    ],
+    "confirmation_checks": [
+      "change_stance"
+    ],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": null,
+      "locked": "support_or_registration_unconfirmed",
+      "native_writes": null,
+      "original_owner_required": false,
+      "phase": "free",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": false,
+      "uncertain": false,
+      "verified": false
+    },
+    "exposure_count": 2,
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": "support_or_registration_unconfirmed",
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe",
+        "change_stance",
+        "observe"
+      ],
+      "case": "old_hand_frame",
+      "device_commands": 0,
+      "exception": null,
+      "exit_or_release_requested": false,
+      "failure": "cell_postcondition",
+      "fixture": true,
+      "last_reply": {
+        "completed": true,
+        "physical_state_changed": false,
+        "physics_advanced": true,
+        "status": "completed"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": {
+        "phase": "registration",
+        "reason": "right_registration_missing_or_stale",
+        "status": "blocked"
+      },
+      "preview_issues": null,
+      "status": "failed",
+      "terminal_phase": "free"
+    },
+    "simulated_motion_entries": [
+      "change_stance"
+    ],
+    "source": "fixture",
+    "uncommitted_preview_issues": null
+  },
+  "original": {
+    "cache_reads": 32,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "1bc5821ac2f94fccbe03bdb4928ecadb33117b7a378c15c954d3dcee1ef7de00",
+        "phase": "free",
+        "raw_sha256": "98c2e737696d7498c3792a2f8f26111841d0a14b7bff55ea26a652db97b005b4",
+        "reason": null,
+        "reply_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "5d52d9e3955f8bcbe70ca50990e9e5b1d3aac845f5ac4b6a5b3ea1b3dea735e5",
+        "phase": "free",
+        "raw_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "reason": null,
+        "reply_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "request_sha256": "077c323bc70ce4bf9ab8cacd0f1baea4ad90b6a57d17e8c0d9a2911e9223d07a",
+        "sequence": 2,
+        "service": "owner.change_stance",
+        "tool": "change_stance",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "4470cc0a60a7a88221942e8529ad7a8ef7c29cc92885120877f45be32828b58f",
+        "phase": "free",
+        "raw_sha256": "7165f7e4a292ef132f11e8342106b9e3262445f3eefbd928f2161e9e65e40a02",
+        "reason": null,
+        "reply_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 3,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "returned",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "a8327d978def8c7b8790a8c0d626df4e496a1d8cb22ccd55bcbedd3369fbadf9",
+        "phase": "free",
+        "raw_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "reason": null,
+        "reply_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "request_sha256": "26b756bd8b3cf1474a3bc8443cc08a388f5ef5148e4ebc8378c6ffa5630e95a3",
+        "sequence": 4,
+        "service": "chair.grip.preview",
+        "tool": "preview_bimanual",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 2,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "4bb563888ac9e13b9d377cf2cb89863672d3f6b1758e3cf119685aad80a9d0f9",
+        "phase": "grip",
+        "raw_sha256": "a411bf9c2a5921b7a3661662704c1b6801dcb1c78649a62776151b11e8876ab9",
+        "reason": null,
+        "reply_sha256": "a411bf9c2a5921b7a3661662704c1b6801dcb1c78649a62776151b11e8876ab9",
+        "request_sha256": "9f00119bf2c12425f98fcc8a226c4efe7897687acb9bdac2f5c694dedcb1d94b",
+        "sequence": 5,
+        "service": "chair.grip.move",
+        "tool": "move_bimanual",
+        "unit": "chair_approach_grip/execute"
+      }
+    ],
+    "confirmation_checks": [
+      "change_stance",
+      "move_bimanual"
+    ],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": true,
+      "locked": null,
+      "native_writes": null,
+      "original_owner_required": true,
+      "phase": "grip",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": true,
+      "uncertain": false,
+      "verified": true
+    },
+    "exposure_count": 2,
+    "host_cells_sha256": "14b91f046f8f3d21acf4a7c7d9f307e2e389153de8f42c0b6d00451653123b74",
+    "host_ledger": {
+      "by_call": [
+        {
+          "host_digest": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+          "public_digest": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+          "rpc_digest": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+          "rpc_time_s": 8.320000000000487,
+          "runner_annotation": {},
+          "sequence": 1,
+          "unit": "__initial_rgb/capture",
+          "version": "7405d76cd4ee9ecf08aa29b1d8078d263531183c360128e1e06a092f0c6402a8"
+        },
+        {
+          "host_digest": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+          "public_digest": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+          "rpc_digest": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+          "rpc_time_s": 12.039999999999747,
+          "runner_annotation": {},
+          "sequence": 2,
+          "unit": "chair_approach_grip/execute",
+          "version": "7405d76cd4ee9ecf08aa29b1d8078d263531183c360128e1e06a092f0c6402a8"
+        },
+        {
+          "host_digest": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+          "public_digest": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+          "rpc_digest": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+          "rpc_time_s": 13.359999999999484,
+          "runner_annotation": {},
+          "sequence": 3,
+          "unit": "chair_approach_grip/execute",
+          "version": "7405d76cd4ee9ecf08aa29b1d8078d263531183c360128e1e06a092f0c6402a8"
+        },
+        {
+          "host_digest": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+          "public_digest": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+          "rpc_digest": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+          "rpc_time_s": 22.320000000002192,
+          "runner_annotation": {},
+          "sequence": 4,
+          "unit": "chair_approach_grip/execute",
+          "version": "7405d76cd4ee9ecf08aa29b1d8078d263531183c360128e1e06a092f0c6402a8"
+        },
+        {
+          "host_digest": "a411bf9c2a5921b7a3661662704c1b6801dcb1c78649a62776151b11e8876ab9",
+          "public_digest": "a411bf9c2a5921b7a3661662704c1b6801dcb1c78649a62776151b11e8876ab9",
+          "rpc_digest": "a411bf9c2a5921b7a3661662704c1b6801dcb1c78649a62776151b11e8876ab9",
+          "rpc_time_s": 32.90000000000632,
+          "runner_annotation": {},
+          "sequence": 5,
+          "unit": "chair_approach_grip/execute",
+          "version": "7405d76cd4ee9ecf08aa29b1d8078d263531183c360128e1e06a092f0c6402a8"
+        }
+      ],
+      "host_atomic_verified": 5,
+      "input_hashes": {
+        "events.jsonl": "82d03ad30b2cde9b9851deea30bf0e3116ab9dea792d8a0ddd99e804056a0b48",
+        "rpc-intents.jsonl": "c8b4e90634ff31c4a6cd26aa3783dfe5c0ddf4b104a0e77087df02229ea1be97",
+        "rpc.jsonl": "a87871fc46c4a1bd61af0d66fa14b254a75c3caf734756069b94650d06796aba"
+      },
+      "original_exceptions": [],
+      "original_programs": 1,
+      "original_version_changed_before_move": [],
+      "projection": {
+        "at_return_view_stale": 2,
+        "camera": 2
+      },
+      "public_verified": 5,
+      "relocated_tracebacks": [],
+      "rpc_verified": 5
+    },
+    "original_time": {
+      "elapsed_s": 70.2209636799962,
+      "full_s": 70.38816949400098,
+      "gaps_s": 0.16720581400477386,
+      "max_wall_or_physics_s": {
+        "execution": 23.860340048999205,
+        "perception": 16.990136175998487,
+        "planning": 20.835038134999195,
+        "stance": 8.535449319999316
+      },
+      "service_times_sha256": "0dfe3477307a9b1dcb9a8191fb866c46df603f7043cc2868948956fd3966a3ed",
+      "transport_isolated_s": null,
+      "wall_by_category_s": {
+        "execution": 23.860340048999205,
+        "perception": 16.990136175998487,
+        "planning": 20.835038134999195,
+        "stance": 8.535449319999316
+      }
+    },
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": null,
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe",
+        "change_stance",
+        "observe",
+        "preview_bimanual",
+        "move_bimanual"
+      ],
+      "case": "original",
+      "device_commands": 0,
+      "exception": null,
+      "exit_or_release_requested": false,
+      "failure": null,
+      "fixture": false,
+      "last_reply": {
+        "completed": true,
+        "physical_state_changed": true,
+        "physics_advanced": true,
+        "status": "completed"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": {
+        "phase": "secure",
+        "reason": "independent_grip_verified",
+        "status": "verified"
+      },
+      "preview_issues": [],
+      "status": "passed",
+      "terminal_phase": "grip"
+    },
+    "simulated_motion_entries": [
+      "change_stance",
+      "move_bimanual"
+    ],
+    "source": "recorded_simulation",
+    "source_run": "r3-g0001-13316",
+    "uncommitted_preview_issues": null
+  },
+  "preview_declined": {
+    "cache_reads": 24,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "1bc5821ac2f94fccbe03bdb4928ecadb33117b7a378c15c954d3dcee1ef7de00",
+        "phase": "free",
+        "raw_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "reason": null,
+        "reply_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "5d52d9e3955f8bcbe70ca50990e9e5b1d3aac845f5ac4b6a5b3ea1b3dea735e5",
+        "phase": "free",
+        "raw_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "reason": null,
+        "reply_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "request_sha256": "077c323bc70ce4bf9ab8cacd0f1baea4ad90b6a57d17e8c0d9a2911e9223d07a",
+        "sequence": 2,
+        "service": "owner.change_stance",
+        "tool": "change_stance",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "4470cc0a60a7a88221942e8529ad7a8ef7c29cc92885120877f45be32828b58f",
+        "phase": "free",
+        "raw_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "reason": null,
+        "reply_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 3,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "declined",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "4470cc0a60a7a88221942e8529ad7a8ef7c29cc92885120877f45be32828b58f",
+        "phase": "free",
+        "raw_sha256": "2a1b0399df41eec7530435ef2c29ad4a837d5d03839ba357cc31cb53eafbf5f2",
+        "reason": "no_bimanual_candidate",
+        "reply_sha256": "2a1b0399df41eec7530435ef2c29ad4a837d5d03839ba357cc31cb53eafbf5f2",
+        "request_sha256": "26b756bd8b3cf1474a3bc8443cc08a388f5ef5148e4ebc8378c6ffa5630e95a3",
+        "sequence": 4,
+        "service": "chair.grip.preview",
+        "tool": "preview_bimanual",
+        "unit": "chair_approach_grip/execute"
+      }
+    ],
+    "confirmation_checks": [
+      "change_stance"
+    ],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": null,
+      "locked": "no_bimanual_candidate",
+      "native_writes": null,
+      "original_owner_required": false,
+      "phase": "free",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": false,
+      "uncertain": false,
+      "verified": false
+    },
+    "exposure_count": 2,
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": "no_bimanual_candidate",
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe",
+        "change_stance",
+        "observe",
+        "preview_bimanual"
+      ],
+      "case": "preview_declined",
+      "device_commands": 0,
+      "exception": null,
+      "exit_or_release_requested": false,
+      "failure": "cell_postcondition",
+      "fixture": true,
+      "last_reply": {
+        "completed": true,
+        "declined": true,
+        "dispatch": "none",
+        "physical_state_changed": false,
+        "physics_advanced": false,
+        "reason": "no_bimanual_candidate",
+        "status": "declined"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": {
+        "phase": "preview",
+        "reason": "no_bimanual_candidate",
+        "status": "blocked"
+      },
+      "preview_issues": null,
+      "status": "failed",
+      "terminal_phase": "free"
+    },
+    "simulated_motion_entries": [
+      "change_stance"
+    ],
+    "source": "fixture",
+    "uncommitted_preview_issues": null
+  },
+  "revoked": {
+    "cache_reads": 25,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "1bc5821ac2f94fccbe03bdb4928ecadb33117b7a378c15c954d3dcee1ef7de00",
+        "phase": "free",
+        "raw_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "reason": null,
+        "reply_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "5d52d9e3955f8bcbe70ca50990e9e5b1d3aac845f5ac4b6a5b3ea1b3dea735e5",
+        "phase": "free",
+        "raw_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "reason": null,
+        "reply_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "request_sha256": "077c323bc70ce4bf9ab8cacd0f1baea4ad90b6a57d17e8c0d9a2911e9223d07a",
+        "sequence": 2,
+        "service": "owner.change_stance",
+        "tool": "change_stance",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "4470cc0a60a7a88221942e8529ad7a8ef7c29cc92885120877f45be32828b58f",
+        "phase": "free",
+        "raw_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "reason": null,
+        "reply_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 3,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "returned",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "a8327d978def8c7b8790a8c0d626df4e496a1d8cb22ccd55bcbedd3369fbadf9",
+        "phase": "free",
+        "raw_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "reason": null,
+        "reply_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "request_sha256": "26b756bd8b3cf1474a3bc8443cc08a388f5ef5148e4ebc8378c6ffa5630e95a3",
+        "sequence": 4,
+        "service": "chair.grip.preview",
+        "tool": "preview_bimanual",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": false,
+        "kind": "declined",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "a8327d978def8c7b8790a8c0d626df4e496a1d8cb22ccd55bcbedd3369fbadf9",
+        "phase": "free",
+        "raw_sha256": null,
+        "reason": "confirmation_revoked",
+        "reply_sha256": "c3b178925615cd91287bae59e483ee1576a62b2006ded456951906aa6815d5d6",
+        "request_sha256": "9f00119bf2c12425f98fcc8a226c4efe7897687acb9bdac2f5c694dedcb1d94b",
+        "sequence": 5,
+        "service": "chair.grip.move",
+        "tool": "move_bimanual",
+        "unit": "chair_approach_grip/execute"
+      }
+    ],
+    "confirmation_checks": [
+      "change_stance",
+      "move_bimanual"
+    ],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": null,
+      "locked": "confirmation_revoked",
+      "native_writes": null,
+      "original_owner_required": false,
+      "phase": "free",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": false,
+      "uncertain": false,
+      "verified": false
+    },
+    "exposure_count": 2,
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": "confirmation_revoked",
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe",
+        "change_stance",
+        "observe",
+        "preview_bimanual",
+        "move_bimanual"
+      ],
+      "case": "revoked",
+      "device_commands": 0,
+      "exception": "UnitFailure: motion_declined",
+      "exit_or_release_requested": false,
+      "failure": "cell_exception",
+      "fixture": true,
+      "last_reply": {
+        "completed": true,
+        "declined": true,
+        "dispatch": "none",
+        "physical_state_changed": false,
+        "physics_advanced": false,
+        "reason": "confirmation_revoked",
+        "status": "declined"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": null,
+      "preview_issues": null,
+      "status": "failed",
+      "terminal_phase": "free"
+    },
+    "simulated_motion_entries": [
+      "change_stance"
+    ],
+    "source": "fixture",
+    "uncommitted_preview_issues": []
+  },
+  "support_missing": {
+    "cache_reads": 18,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "7a71db28d114b5b6b048a877647e3e70d9435d3eeb729ba709a9e08c8dd23585",
+        "phase": "free",
+        "raw_sha256": "60479e0047b3b1eb3c6e01701309554b1318a8f3a080a1c8ef377ea577abfb6b",
+        "reason": null,
+        "reply_sha256": "60479e0047b3b1eb3c6e01701309554b1318a8f3a080a1c8ef377ea577abfb6b",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      }
+    ],
+    "confirmation_checks": [],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": null,
+      "locked": "support_or_registration_unconfirmed",
+      "native_writes": null,
+      "original_owner_required": false,
+      "phase": "free",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": false,
+      "uncertain": false,
+      "verified": false
+    },
+    "exposure_count": 1,
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": "support_or_registration_unconfirmed",
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe"
+      ],
+      "case": "support_missing",
+      "device_commands": 0,
+      "exception": null,
+      "exit_or_release_requested": false,
+      "failure": "cell_postcondition",
+      "fixture": true,
+      "last_reply": {
+        "completed": true,
+        "physical_state_changed": false,
+        "physics_advanced": true,
+        "status": "completed"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": {
+        "phase": "stance",
+        "reason": "support_or_settle_unconfirmed",
+        "status": "blocked"
+      },
+      "preview_issues": null,
+      "status": "failed",
+      "terminal_phase": "free"
+    },
+    "simulated_motion_entries": [],
+    "source": "fixture",
+    "uncommitted_preview_issues": null
+  },
+  "unreachable": {
+    "cache_reads": 25,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "1bc5821ac2f94fccbe03bdb4928ecadb33117b7a378c15c954d3dcee1ef7de00",
+        "phase": "free",
+        "raw_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "reason": null,
+        "reply_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "5d52d9e3955f8bcbe70ca50990e9e5b1d3aac845f5ac4b6a5b3ea1b3dea735e5",
+        "phase": "free",
+        "raw_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "reason": null,
+        "reply_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "request_sha256": "077c323bc70ce4bf9ab8cacd0f1baea4ad90b6a57d17e8c0d9a2911e9223d07a",
+        "sequence": 2,
+        "service": "owner.change_stance",
+        "tool": "change_stance",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "4470cc0a60a7a88221942e8529ad7a8ef7c29cc92885120877f45be32828b58f",
+        "phase": "free",
+        "raw_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "reason": null,
+        "reply_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 3,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "infeasible",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "a8327d978def8c7b8790a8c0d626df4e496a1d8cb22ccd55bcbedd3369fbadf9",
+        "phase": "free",
+        "raw_sha256": "c7d31273de27ba3e9e6f08790b85d4f12be42329a9fc9ecf37eac412f9ddf2ab",
+        "reason": "preview_infeasible",
+        "reply_sha256": "c7d31273de27ba3e9e6f08790b85d4f12be42329a9fc9ecf37eac412f9ddf2ab",
+        "request_sha256": "26b756bd8b3cf1474a3bc8443cc08a388f5ef5148e4ebc8378c6ffa5630e95a3",
+        "sequence": 4,
+        "service": "chair.grip.preview",
+        "tool": "preview_bimanual",
+        "unit": "chair_approach_grip/execute"
+      }
+    ],
+    "confirmation_checks": [
+      "change_stance"
+    ],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": null,
+      "locked": "preview_not_admissible",
+      "native_writes": null,
+      "original_owner_required": false,
+      "phase": "free",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": false,
+      "uncertain": false,
+      "verified": false
+    },
+    "exposure_count": 2,
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": "preview_not_admissible",
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe",
+        "change_stance",
+        "observe",
+        "preview_bimanual"
+      ],
+      "case": "unreachable",
+      "device_commands": 0,
+      "exception": null,
+      "exit_or_release_requested": false,
+      "failure": "cell_postcondition",
+      "fixture": true,
+      "last_reply": {
+        "completed": true,
+        "physical_state_changed": false,
+        "physics_advanced": true,
+        "status": "completed"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": {
+        "phase": "preview",
+        "reason": "preview_infeasible",
+        "status": "blocked"
+      },
+      "preview_issues": [
+        "right_wrist_unreachable"
+      ],
+      "status": "failed",
+      "terminal_phase": "free"
+    },
+    "simulated_motion_entries": [
+      "change_stance"
+    ],
+    "source": "fixture",
+    "uncommitted_preview_issues": null
+  },
+  "unstable": {
+    "cache_reads": 28,
+    "calls": [
+      {
+        "action_epoch": 0,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "1bc5821ac2f94fccbe03bdb4928ecadb33117b7a378c15c954d3dcee1ef7de00",
+        "phase": "free",
+        "raw_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "reason": null,
+        "reply_sha256": "398784c9576179cc3cd616b13af1d9202a7e57bd966b7c02dd3564eb8ea8a2ac",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 1,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "__initial_rgb/capture"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "5d52d9e3955f8bcbe70ca50990e9e5b1d3aac845f5ac4b6a5b3ea1b3dea735e5",
+        "phase": "free",
+        "raw_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "reason": null,
+        "reply_sha256": "aed5320b24b065d830d9f1df5d867fb85f1aa3b17843aefcfd9e7f424562b025",
+        "request_sha256": "077c323bc70ce4bf9ab8cacd0f1baea4ad90b6a57d17e8c0d9a2911e9223d07a",
+        "sequence": 2,
+        "service": "owner.change_stance",
+        "tool": "change_stance",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "captured",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "4470cc0a60a7a88221942e8529ad7a8ef7c29cc92885120877f45be32828b58f",
+        "phase": "free",
+        "raw_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "reason": null,
+        "reply_sha256": "76d1b772530e28def17aeeb992255cdc9874aa4ab433fab503a765ec050fbe20",
+        "request_sha256": "a660f5dca842cdc40c9bad72a048ea35ae1aa78d3fd85be6be67e4d0eddf30b2",
+        "sequence": 3,
+        "service": "vision.capture",
+        "tool": "observe",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 1,
+        "dispatch": "none",
+        "entered": true,
+        "kind": "returned",
+        "mock_approved": false,
+        "native_ack": null,
+        "observation_sha256": "a8327d978def8c7b8790a8c0d626df4e496a1d8cb22ccd55bcbedd3369fbadf9",
+        "phase": "free",
+        "raw_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "reason": null,
+        "reply_sha256": "5e6d8cdeca5b70de095e88a4f693a47205f05075bbc1f5955f43370624bab4eb",
+        "request_sha256": "26b756bd8b3cf1474a3bc8443cc08a388f5ef5148e4ebc8378c6ffa5630e95a3",
+        "sequence": 4,
+        "service": "chair.grip.preview",
+        "tool": "preview_bimanual",
+        "unit": "chair_approach_grip/execute"
+      },
+      {
+        "action_epoch": 2,
+        "dispatch": "complete",
+        "entered": true,
+        "kind": "executed",
+        "mock_approved": true,
+        "native_ack": null,
+        "observation_sha256": "33d33f1d1c3b65a7778474f565745124e641b2f7f5171253ec56ecd773ef85b1",
+        "phase": "grip",
+        "raw_sha256": "c6a875753432f434543021560fe900c72e77214173d4aa89c83d4316cd7bca41",
+        "reason": null,
+        "reply_sha256": "c6a875753432f434543021560fe900c72e77214173d4aa89c83d4316cd7bca41",
+        "request_sha256": "9f00119bf2c12425f98fcc8a226c4efe7897687acb9bdac2f5c694dedcb1d94b",
+        "sequence": 5,
+        "service": "chair.grip.move",
+        "tool": "move_bimanual",
+        "unit": "chair_approach_grip/execute"
+      }
+    ],
+    "confirmation_checks": [
+      "change_stance",
+      "move_bimanual"
+    ],
+    "custody": {
+      "closed_to_calls": true,
+      "control_transfer_requested": false,
+      "device_commands": 0,
+      "exit_ack": null,
+      "handback_ack": null,
+      "hardware_ready": false,
+      "hold_ack": null,
+      "independent_result": false,
+      "locked": "grip_unverified",
+      "native_writes": null,
+      "original_owner_required": true,
+      "phase": "grip",
+      "release_requested": false,
+      "slip_observed": null,
+      "task_terminal": true,
+      "uncertain": false,
+      "verified": false
+    },
+    "exposure_count": 2,
+    "owner_followup": {
+      "device_commands": 0,
+      "dispatch_enabled": false,
+      "locked": "grip_unverified",
+      "matched_exit": null,
+      "matched_hold": false,
+      "robot_evidence": false,
+      "source": "no_followup"
+    },
+    "result": {
+      "backend_requests": [
+        "observe",
+        "change_stance",
+        "observe",
+        "preview_bimanual",
+        "move_bimanual"
+      ],
+      "case": "unstable",
+      "device_commands": 0,
+      "exception": null,
+      "exit_or_release_requested": false,
+      "failure": "cell_postcondition",
+      "fixture": true,
+      "last_reply": {
+        "completed": true,
+        "physical_state_changed": true,
+        "physics_advanced": true,
+        "status": "completed"
+      },
+      "no_retry": true,
+      "offline_only": true,
+      "outcome": {
+        "phase": "secure",
+        "reason": "independent_grip_not_verified",
+        "status": "blocked"
+      },
+      "preview_issues": [],
+      "status": "failed",
+      "terminal_phase": "grip"
+    },
+    "simulated_motion_entries": [
+      "change_stance",
+      "move_bimanual"
+    ],
+    "source": "fixture",
+    "uncommitted_preview_issues": null
+  }
+}
